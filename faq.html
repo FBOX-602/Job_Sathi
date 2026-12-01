@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0b3b2e">
+  <title>সাধারণ প্রশ্ন — চাকরি সাথী</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="topline">
+    <div class="container topline-inner">
+      <span data-i18n="topline">আপনার ঘরে বসেই সরকারি চাকরির আবেদন প্রস্তুতি ও সহায়তা</span>
+      <span class="top-contact">☎ 01XXXXXXXXX <i>•</i> 09:00 AM – 09:00 PM</span>
+    </div>
+  </div>
+
+  <header class="header">
+    <div class="container nav-wrap">
+      <a class="brand" href="index.html" aria-label="চাকরি সাথী হোম">
+        <span class="brand-mark">চা<span>সা</span></span>
+        <span class="brand-copy"><b>চাকরি সাথী</b><small>JOB SATHI</small></span>
+      </a>
+      <button class="menu-toggle" id="menuToggle" aria-label="Open menu">☰</button>
+      <nav id="mainNav">
+        <a href="jobs.html" data-i18n="navJobs">চাকরির বিজ্ঞপ্তি</a>
+        <a href="how-it-works.html" data-i18n="navHow">যেভাবে কাজ করে</a>
+        <a href="services.html" data-i18n="navServices">সার্ভিস</a>
+        <a href="profile.html" data-i18n="navProfile">আমার প্রোফাইল</a>
+        <a href="faq.html" class="active" data-i18n="navFaq">সাধারণ প্রশ্ন</a>
+      </nav>
+      <div class="nav-actions">
+        <button type="button" class="cart-nav-btn" id="navCartBtn" aria-label="Cart">🛒 <span data-i18n="navCart">কার্ট</span> <span class="cart-badge" id="navCartCount">০</span></button>
+        <button class="lang-btn" id="langToggle">EN</button>
+        <a class="btn btn-dark nav-cta" id="navAuthCta" href="profile.html" data-i18n="profileBtn">প্রোফাইল তৈরি করুন ↗</a>
+        <button type="button" class="btn btn-ghost nav-cta" id="navLogoutBtn" hidden data-i18n="logoutBtn">লগআউট</button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="page-hero">
+      <div class="container page-hero-inner">
+        <div>
+          <div class="breadcrumb">
+            <a href="index.html" data-i18n="navHome">হোম</a>
+            <span>/</span>
+            <span data-i18n="navFaq">সাধারণ প্রশ্ন</span>
+          </div>
+          <div class="eyebrow"><span class="live-dot"></span><span data-i18n="helpCenter">সহায়তা কেন্দ্র</span></div>
+          <h1 data-i18n="faqPageTitle">সাধারণ প্রশ্ন ও<br><em>সহায়তা কেন্দ্র</em></h1>
+          <p data-i18n="faqPageSub">চাকরির আবেদন, সার্ভিস চার্জ, প্রোফাইলের নিরাপত্তা এবং সরকারি ফি পরিশোধ নিয়ে সব প্রশ্নের উত্তর।</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container faq-layout">
+        <div>
+          <div class="eyebrow muted"><span class="live-dot"></span><span data-i18n="helpCenter">সহায়তা কেন্দ্র</span></div>
+          <h2 data-i18n="faqTitle">আপনার মনে<br>যা আসতে পারে</h2>
+          <p data-i18n="faqSub">আবেদন প্রক্রিয়া সম্পর্কে সাধারণ কিছু প্রশ্নের উত্তর।</p>
+
+          <div class="support-box">
+            <h3 data-i18n="supportBoxTitle">আপনার প্রশ্নের উত্তর খুঁজে পাননি?</h3>
+            <p data-i18n="supportBoxText">সকাল ০৯:০০ থেকে রাত ০৯:০০ পর্যন্ত আমাদের সহায়তা টিম WhatsApp ও Telegram-এ সক্রিয় রয়েছে।</p>
+            <div class="support-actions">
+              <a class="btn btn-primary" href="https://wa.me/8801XXXXXXXXX" target="_blank" rel="noopener" data-i18n="contactWa">WhatsApp-এ মেসেজ দিন ↗</a>
+              <a class="btn btn-ghost" href="https://t.me/YOUR_TELEGRAM_USERNAME" target="_blank" rel="noopener" data-i18n="contactTg">Telegram-এ কথা বলুন ↗</a>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <div class="faq-tabs">
+            <button type="button" class="faq-tab active" data-faq-cat="all" data-i18n="faqAll">সব প্রশ্ন</button>
+            <button type="button" class="faq-tab" data-faq-cat="app" data-i18n="faqApp">আবেদন ও পোর্টাল</button>
+            <button type="button" class="faq-tab" data-faq-cat="service" data-i18n="faqService">সার্ভিস ও প্রাইসিং</button>
+            <button type="button" class="faq-tab" data-faq-cat="privacy" data-i18n="faqPrivacy">তথ্য ও নিরাপত্তা</button>
+          </div>
+
+          <div class="faq-list">
+            <details open data-cat="app">
+              <summary data-i18n="q1">এই ওয়েবসাইট কি সরাসরি সরকারি আবেদন জমা দেয়?</summary>
+              <p data-i18n="a1">না। এটি চাকরির তথ্য, প্রোফাইল প্রস্তুতি ও আবেদন-সহায়তার প্ল্যাটফর্ম। চূড়ান্ত আবেদন সংশ্লিষ্ট সরকারি/Teletalk পোর্টালেই জমা দিতে হবে।</p>
+            </details>
+            <details data-cat="privacy">
+              <summary data-i18n="q2">আমার তথ্য কোথায় সংরক্ষিত হয়?</summary>
+              <p data-i18n="a2">এই ফ্রন্টএন্ড ডেমোতে তথ্য আপনার ব্রাউজারের Local Storage-এ থাকে। অন্য ডিভাইসে দেখা যাবে না। লাইভ সাইটে নিরাপদ ব্যাকএন্ড ও গোপনীয়তা নীতি দরকার।</p>
+            </details>
+            <details data-cat="app">
+              <summary data-i18n="q3">আবেদন ফি কি আপনাদের দিতে হবে?</summary>
+              <p data-i18n="a3">না। সরকারি আবেদন ফি কেবল বিজ্ঞপ্তিতে উল্লেখিত অনুমোদিত পদ্ধতিতে পরিশোধ করবেন। কাউকে ব্যক্তিগত নম্বরে টাকা পাঠাবেন না।</p>
+            </details>
+            <details data-cat="service">
+              <summary data-i18n="q4">সার্ভিস প্যাকেজের মূল্যে কি সরকারি ফি অন্তর্ভুক্ত থাকে?</summary>
+              <p data-i18n="a4">না। আমাদের বেসিক (৳৯৯), স্ট্যান্ডার্ড (৳২৯৯) ও প্রিমিয়ার (৳৫৯৯) প্যাকেজের মূল্য শুধুমাত্র প্রোফাইল প্রস্তুতি, ছবি-স্বাক্ষর রিসাইজ, ফর্ম রিভিউ ও সাপোর্ট সার্ভিসের জন্য। সরকারি আবেদন ফি আলাদা এবং তা সরাসরি Teletalk বা নির্ধারিত মাধ্যমে পরিশোধ করতে হয়।</p>
+            </details>
+            <details data-cat="service">
+              <summary data-i18n="q5">প্রিমিয়ার প্যাকেজে কী কী বাড়তি সুবিধা পাওয়া যায়?</summary>
+              <p data-i18n="a5">প্রিমিয়ার প্যাকেজে ৯০ দিনের মধ্যে আনলিমিটেড আবেদন সহায়তা, আপনার যোগ্যতা অনুযায়ী নতুন সার্কুলার অ্যালার্ট, ফর্ম ডাবল-চেক, ডেডিকেটেড সাপোর্ট প্রতিনিধি এবং অ্যাডমিট কার্ড ও পরীক্ষার আপডেট পাওয়া যায়।</p>
+            </details>
+            <details data-cat="app">
+              <summary data-i18n="q6">আবেদন করার পর Applicant's Copy এবং User ID কীভাবে পাব?</summary>
+              <p data-i18n="a6">প্রতিটি আবেদন শেষে সংশ্লিষ্ট অফিসিয়াল পোর্টাল থেকে প্রাপ্ত Applicant's Copy (PDF) ও User ID অবশ্যই ডাউনলোড করে রাখবেন এবং ফোনে/ইমেইলে ব্যাকআপ রাখবেন।</p>
+            </details>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="cta-strip">
+      <div class="container cta-inner">
+        <div>
+          <span data-i18n="ctaEyebrow">পরবর্তী পদক্ষেপ</span>
+          <h2 data-i18n="ctaTitle">আপনার চাকরির যাত্রা শুরু হোক আজই।</h2>
+        </div>
+        <a href="services.html" class="btn btn-light" data-i18n="ctaServicesBtn">সার্ভিস প্যাকেজ দেখুন ↗</a>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container footer-inner">
+      <a class="brand footer-brand" href="index.html">
+        <span class="brand-mark">চা<span>সা</span></span>
+        <span class="brand-copy"><b>চাকরি সাথী</b><small>JOB SATHI</small></span>
+      </a>
+      <p data-i18n="footerText">সরকারি চাকরির তথ্য ও আবেদন প্রস্তুতিতে আপনার সহায়ক সঙ্গী।</p>
+      <div class="footer-links">
+        <a href="jobs.html" data-i18n="navJobs">চাকরির বিজ্ঞপ্তি</a>
+        <a href="how-it-works.html" data-i18n="navHow">যেভাবে কাজ করে</a>
+        <a href="services.html" data-i18n="navServices">সার্ভিস</a>
+        <a href="profile.html" data-i18n="navProfile">আমার প্রোফাইল</a>
+        <a href="faq.html" data-i18n="navFaq">সাধারণ প্রশ্ন</a>
+      </div>
+      <small>© 2026 Job Sathi. <span data-i18n="rights">সর্বস্বত্ব সংরক্ষিত।</span></small>
+    </div>
+  </footer>
+
+  <script src="/vendor/supabase.js"></script>
+  <script src="script.js"></script>
+</body>
+</html>

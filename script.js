@@ -1,0 +1,2151 @@
+const jobs = [
+  {
+    id: 1,
+    org: "বাংলাদেশ সরকারি কর্ম কমিশন",
+    orgEn: "Bangladesh Public Service Commission",
+    short: "বিপিএসসি",
+    shortEn: "BPSC",
+    title: "অফিস সহকারী কাম কম্পিউটার মুদ্রাক্ষরিক",
+    titleEn: "Office Assistant cum Computer Typist",
+    ministry: "জনপ্রশাসন মন্ত্রণালয়",
+    ministryEn: "Ministry of Public Administration",
+    category: "admin",
+    vacancies: "৪৫টি",
+    vacanciesEn: "45",
+    grade: "১৬তম গ্রেড",
+    gradeEn: "Grade 16",
+    salary: "৯,৩০০–২২,৪৯০ টাকা",
+    salaryEn: "BDT 9,300–22,490",
+    start: "০১ ডিসেম্বর ২০২৬",
+    startEn: "01 Dec 2026",
+    end: "২০ ডিসেম্বর ২০২৬",
+    endEn: "20 Dec 2026",
+    deadline: "২০ ডিসেম্বর ২০২৬",
+    deadlineEn: "20 Dec 2026",
+    status: "open",
+    fee: 99,
+    description: "দাপ্তরিক নথি প্রস্তুত, কম্পিউটার টাইপিং, ডাটা এন্ট্রি এবং অফিসের দৈনন্দিন প্রশাসনিক কাজে সহায়তা করা।",
+    descriptionEn: "Assist with office documents, computer typing, data entry and day-to-day administrative tasks.",
+    requirements: [
+      "স্বীকৃত বোর্ড থেকে এইচএসসি বা সমমান পাস।",
+      "বাংলা ও ইংরেজি কম্পিউটার টাইপিংয়ে দক্ষতা।",
+      "বিজ্ঞপ্তিতে উল্লেখিত বয়সসীমা পূরণ করতে হবে।"
+    ],
+    requirementsEn: [
+      "HSC or equivalent from a recognized board.",
+      "Proficiency in Bangla and English computer typing.",
+      "Must meet the age limit stated in the official circular."
+    ],
+    duties: "দাপ্তরিক চিঠিপত্র টাইপ, ফাইল সংরক্ষণ, তথ্য এন্ট্রি ও সংশ্লিষ্ট কর্মকর্তাকে প্রশাসনিক সহায়তা।",
+    dutiesEn: "Typing official correspondence, maintaining files, data entry and administrative support.",
+    official: "#"
+  },
+  {
+    id: 2,
+    org: "প্রাথমিক শিক্ষা অধিদপ্তর",
+    orgEn: "Directorate of Primary Education",
+    short: "প্রাশিঅ",
+    shortEn: "DPE",
+    title: "সহকারী শিক্ষক",
+    titleEn: "Assistant Teacher",
+    ministry: "প্রাথমিক ও গণশিক্ষা মন্ত্রণালয়",
+    ministryEn: "Ministry of Primary and Mass Education",
+    category: "education",
+    vacancies: "১,২০০টি",
+    vacanciesEn: "1,200",
+    grade: "১৩তম গ্রেড",
+    gradeEn: "Grade 13",
+    salary: "১১,০০০–২৬,৫৯০ টাকা",
+    salaryEn: "BDT 11,000–26,590",
+    start: "২৮ নভেম্বর ২০২৬",
+    startEn: "28 Nov 2026",
+    end: "১৮ ডিসেম্বর ২০২৬",
+    endEn: "18 Dec 2026",
+    deadline: "১৮ ডিসেম্বর ২০২৬",
+    deadlineEn: "18 Dec 2026",
+    status: "open",
+    fee: 120,
+    description: "সরকারি প্রাথমিক বিদ্যালয়ে শিশুদের পাঠদান, শ্রেণিকক্ষ পরিচালনা এবং শিক্ষার্থীদের মূল্যায়ন করা।",
+    descriptionEn: "Teach children in government primary schools, manage classrooms and assess student progress.",
+    requirements: [
+      "স্বীকৃত বিশ্ববিদ্যালয় থেকে স্নাতক বা সমমান।",
+      "বিজ্ঞপ্তিতে নির্ধারিত ফলাফল ও বয়সের শর্ত পূরণ।",
+      "নিয়োগবিধি অনুযায়ী অন্যান্য যোগ্যতা।"
+    ],
+    requirementsEn: [
+      "Bachelor's degree or equivalent from a recognized university.",
+      "Meet result and age requirements in the circular.",
+      "Other qualifications under the recruitment rules."
+    ],
+    duties: "পাঠ পরিকল্পনা, পাঠদান, শিক্ষার্থীদের অগ্রগতি মূল্যায়ন ও অভিভাবকের সঙ্গে যোগাযোগ।",
+    dutiesEn: "Lesson planning, teaching, evaluating student progress and communicating with guardians.",
+    official: "#"
+  },
+  {
+    id: 3,
+    org: "স্বাস্থ্য অধিদপ্তর",
+    orgEn: "Directorate General of Health Services",
+    short: "স্বাঅ",
+    shortEn: "DGHS",
+    title: "স্বাস্থ্য সহকারী",
+    titleEn: "Health Assistant",
+    ministry: "স্বাস্থ্য ও পরিবার কল্যাণ মন্ত্রণালয়",
+    ministryEn: "Ministry of Health and Family Welfare",
+    category: "health",
+    vacancies: "৮০টি",
+    vacanciesEn: "80",
+    grade: "১৬তম গ্রেড",
+    gradeEn: "Grade 16",
+    salary: "৯,৩০০–২২,৪৯০ টাকা",
+    salaryEn: "BDT 9,300–22,490",
+    start: "২৫ নভেম্বর ২০২৬",
+    startEn: "25 Nov 2026",
+    end: "১০ ডিসেম্বর ২০২৬",
+    endEn: "10 Dec 2026",
+    deadline: "১০ ডিসেম্বর ২০২৬",
+    deadlineEn: "10 Dec 2026",
+    status: "soon",
+    fee: 99,
+    description: "কমিউনিটি পর্যায়ে স্বাস্থ্যসেবা, টিকাদান কর্মসূচি এবং জনস্বাস্থ্য সচেতনতামূলক কাজে সহায়তা করা।",
+    descriptionEn: "Support community health services, vaccination programmes and public health awareness.",
+    requirements: [
+      "এইচএসসি বা সমমান পাস।",
+      "নির্ধারিত এলাকার স্থায়ী বাসিন্দাদের অগ্রাধিকার প্রযোজ্য হতে পারে।",
+      "বিজ্ঞপ্তির অন্যান্য শর্ত পূরণ।"
+    ],
+    requirementsEn: [
+      "HSC or equivalent qualification.",
+      "Local residency preference may apply where stated.",
+      "Meet other conditions in the circular."
+    ],
+    duties: "স্বাস্থ্য জরিপ, টিকাদান সহায়তা, স্বাস্থ্যবিষয়ক তথ্য সংগ্রহ ও সচেতনতা কার্যক্রম।",
+    dutiesEn: "Health surveys, vaccination support, health data collection and awareness activities.",
+    official: "#"
+  },
+  {
+    id: 4,
+    org: "হিসাব মহানিয়ন্ত্রকের কার্যালয়",
+    orgEn: "Office of the Controller General of Accounts",
+    short: "সিজিএ",
+    shortEn: "CGA",
+    title: "অডিটর",
+    titleEn: "Auditor",
+    ministry: "অর্থ মন্ত্রণালয়",
+    ministryEn: "Ministry of Finance",
+    category: "finance",
+    vacancies: "৬৫টি",
+    vacanciesEn: "65",
+    grade: "১১তম গ্রেড",
+    gradeEn: "Grade 11",
+    salary: "১২,৫০০–৩০,২৩০ টাকা",
+    salaryEn: "BDT 12,500–30,230",
+    start: "০১ ডিসেম্বর ২০২৬",
+    startEn: "01 Dec 2026",
+    end: "২৮ ডিসেম্বর ২০২৬",
+    endEn: "28 Dec 2026",
+    deadline: "২৮ ডিসেম্বর ২০২৬",
+    deadlineEn: "28 Dec 2026",
+    status: "open",
+    fee: 149,
+    description: "সরকারি দপ্তরের আর্থিক নথি যাচাই, হিসাব পরীক্ষা এবং নিরীক্ষা-সংক্রান্ত প্রতিবেদন তৈরিতে কাজ করা।",
+    descriptionEn: "Review government financial records, examine accounts and assist in preparing audit reports.",
+    requirements: [
+      "স্বীকৃত বিশ্ববিদ্যালয় থেকে স্নাতক ডিগ্রি।",
+      "কম্পিউটার ব্যবহারে মৌলিক দক্ষতা।",
+      "বিজ্ঞপ্তির বয়স ও অন্যান্য শর্ত পূরণ।"
+    ],
+    requirementsEn: [
+      "Bachelor's degree from a recognized university.",
+      "Basic computer skills.",
+      "Meet age and other circular requirements."
+    ],
+    duties: "ভাউচার যাচাই, হিসাব মিলানো, নিরীক্ষা নথি প্রস্তুত ও আর্থিক অনিয়ম চিহ্নিতকরণে সহায়তা।",
+    dutiesEn: "Verify vouchers, reconcile accounts, prepare audit documents and flag discrepancies.",
+    official: "#"
+  },
+  {
+    id: 5,
+    org: "বাংলাদেশ পরিসংখ্যান ব্যুরো",
+    orgEn: "Bangladesh Bureau of Statistics",
+    short: "বিবিএস",
+    shortEn: "BBS",
+    title: "পরিসংখ্যান সহকারী",
+    titleEn: "Statistical Assistant",
+    ministry: "পরিকল্পনা মন্ত্রণালয়",
+    ministryEn: "Ministry of Planning",
+    category: "admin",
+    vacancies: "৩০টি",
+    vacanciesEn: "30",
+    grade: "১৪তম গ্রেড",
+    gradeEn: "Grade 14",
+    salary: "১০,২০০–২৪,৬৮০ টাকা",
+    salaryEn: "BDT 10,200–24,680",
+    start: "০২ ডিসেম্বর ২০২৬",
+    startEn: "02 Dec 2026",
+    end: "২৫ ডিসেম্বর ২০২৬",
+    endEn: "25 Dec 2026",
+    deadline: "২৫ ডিসেম্বর ২০২৬",
+    deadlineEn: "25 Dec 2026",
+    status: "open",
+    fee: 110,
+    description: "তথ্য সংগ্রহ, জরিপ পরিচালনা, উপাত্ত যাচাই এবং পরিসংখ্যান প্রতিবেদন তৈরিতে সহায়তা করা।",
+    descriptionEn: "Assist with data collection, surveys, data validation and statistical reporting.",
+    requirements: [
+      "পরিসংখ্যান/গণিত/অর্থনীতি বা সংশ্লিষ্ট বিষয়ে স্নাতক অগ্রাধিকার।",
+      "কম্পিউটার ও স্প্রেডশিট ব্যবহারে দক্ষতা।",
+      "অফিসিয়াল বিজ্ঞপ্তির শর্ত প্রযোজ্য।"
+    ],
+    requirementsEn: [
+      "A degree in Statistics, Mathematics, Economics or related field preferred.",
+      "Computer and spreadsheet skills.",
+      "Official circular conditions apply."
+    ],
+    duties: "জরিপের তথ্য এন্ট্রি, ডেটা ক্লিনিং, টেবিল তৈরি ও প্রতিবেদন প্রস্তুত।",
+    dutiesEn: "Survey data entry, data cleaning, table preparation and reporting.",
+    official: "#"
+  },
+  {
+    id: 6,
+    org: "বাংলাদেশ রেলওয়ে",
+    orgEn: "Bangladesh Railway",
+    short: "বিআর",
+    shortEn: "BR",
+    title: "টিকিট কালেক্টর",
+    titleEn: "Ticket Collector",
+    ministry: "রেলপথ মন্ত্রণালয়",
+    ministryEn: "Ministry of Railways",
+    category: "admin",
+    vacancies: "৫০টি",
+    vacanciesEn: "50",
+    grade: "১৫তম গ্রেড",
+    gradeEn: "Grade 15",
+    salary: "৯,৭০০–২৩,৪৯০ টাকা",
+    salaryEn: "BDT 9,700–23,490",
+    start: "০৩ ডিসেম্বর ২০২৬",
+    startEn: "03 Dec 2026",
+    end: "৩০ ডিসেম্বর ২০২৬",
+    endEn: "30 Dec 2026",
+    deadline: "৩০ ডিসেম্বর ২০২৬",
+    deadlineEn: "30 Dec 2026",
+    status: "open",
+    fee: 99,
+    description: "ট্রেনে যাত্রীদের টিকিট যাচাই, ভ্রমণ-সংক্রান্ত সহায়তা এবং রেলওয়ের নিয়ম বাস্তবায়নে কাজ করা।",
+    descriptionEn: "Check passenger tickets, assist travellers and enforce railway travel rules.",
+    requirements: [
+      "এইচএসসি বা সমমান পাস।",
+      "শারীরিক সক্ষমতা ও যোগাযোগ দক্ষতা।",
+      "বিজ্ঞপ্তিতে উল্লিখিত অন্যান্য শর্ত।"
+    ],
+    requirementsEn: [
+      "HSC or equivalent.",
+      "Physical fitness and communication skills.",
+      "Other conditions listed in the circular."
+    ],
+    duties: "টিকিট পরীক্ষা, যাত্রী সহায়তা, ভাড়া-সংক্রান্ত নথি এবং যাত্রাপথে শৃঙ্খলা বজায় রাখা।",
+    dutiesEn: "Ticket inspection, passenger assistance, fare documentation and maintaining order.",
+    official: "#"
+  }
+];
+
+const copy = {
+  bn: {
+    topline: "আপনার ঘরে বসেই সরকারি চাকরির আবেদন প্রস্তুতি ও সহায়তা",
+    navHome: "হোম",
+    navJobs: "চাকরির বিজ্ঞপ্তি",
+    navHow: "যেভাবে কাজ করে",
+    navServices: "সার্ভিস",
+    navProfile: "আমার প্রোফাইল",
+    navFaq: "সাধারণ প্রশ্ন",
+    profileBtn: "প্রোফাইল তৈরি করুন ↗",
+    heroEyebrow: "আপনার চাকরির প্রস্তুতির বিশ্বস্ত সঙ্গী",
+    heroTitle: 'সরকারি চাকরির আবেদন,<br><em>এখন আরও সহজ।</em>',
+    heroText: "বারবার তথ্য পূরণ নয়। একবার আপনার প্রোফাইল তৈরি করুন, পছন্দের চাকরি খুঁজুন এবং আবেদন প্রক্রিয়ায় ঘরে বসেই সহায়তা নিন।",
+    browseJobs: "চাকরি খুঁজুন",
+    howWorks: "কীভাবে কাজ করে?",
+    trustText: "সহজ গাইড • ব্যক্তিগত সহায়তা • সময় বাঁচান",
+    profileReady: "আপনার ক্যারিয়ার প্রোফাইল",
+    ready: "প্রস্তুত",
+    candidate: "আপনার নাম",
+    candidateSub: "চাকরিপ্রার্থী • বাংলাদেশ",
+    profileProgress: "প্রোফাইল সম্পন্ন",
+    personalInfo: "ব্যক্তিগত তথ্য",
+    education: "শিক্ষাগত যোগ্যতা",
+    documents: "ডকুমেন্ট",
+    access: "প্রোফাইল অ্যাক্সেস",
+    easyApply: "সহজ আবেদন",
+    guidedSupport: "ধাপে ধাপে সহায়তা",
+    stat1: "একবার প্রোফাইল তৈরি",
+    stat2: "চাকরি অনুযায়ী তথ্য প্রস্তুত",
+    stat3: "সহায়তা নিয়ে আবেদন সম্পন্ন",
+    notice: "সর্বশেষ আপডেট",
+    ticker: "নতুন নিয়োগ বিজ্ঞপ্তি নিয়মিত যুক্ত হচ্ছে — আবেদন করার আগে অবশ্যই মূল বিজ্ঞপ্তি যাচাই করুন।",
+    opportunities: "ক্যারিয়ারের সুযোগ",
+    jobsTitle: "চলমান চাকরির বিজ্ঞপ্তি",
+    jobsSub: "আপনার যোগ্যতা ও পছন্দ অনুযায়ী সুযোগ খুঁজে নিন।",
+    viewAll: "সব বিজ্ঞপ্তি দেখুন ↗",
+    searchPlaceholder: "পদ, মন্ত্রণালয় বা প্রতিষ্ঠানের নাম লিখুন",
+    allCategory: "সব ক্যাটাগরি",
+    admin: "প্রশাসন",
+    educationCat: "শিক্ষা",
+    health: "স্বাস্থ্য",
+    finance: "অর্থ ও হিসাব",
+    allStatus: "সব অবস্থা",
+    openOnly: "আবেদন চলছে",
+    closingSoon: "শিগগির শেষ",
+    noJobs: "কোনো বিজ্ঞপ্তি পাওয়া যায়নি। অন্য শব্দ দিয়ে খুঁজুন।",
+    demoNote: "* এখানে নমুনা বিজ্ঞপ্তি দেখানো হয়েছে। প্রকাশের আগে প্রতিটি চাকরির তথ্য ও তারিখ অফিসিয়াল সার্কুলার থেকে যাচাই করুন।",
+    simpleProcess: "সহজ প্রক্রিয়া",
+    howTitle: "মাত্র ৩ ধাপে এগিয়ে যান",
+    howSub: "চাকরির আবেদন প্রস্তুতির ঝামেলা কমাতে আমরা পাশে আছি।",
+    viewProcessDetails: "বিস্তারিত প্রক্রিয়া দেখুন →",
+    step1Title: "প্রোফাইল তৈরি করুন",
+    step1Text: "ব্যক্তিগত, যোগাযোগ ও শিক্ষাগত তথ্য একবার সংরক্ষণ করুন।",
+    step2Title: "পছন্দের চাকরি বাছুন",
+    step2Text: "যোগ্যতা, পদ, বেতন ও সময়সীমা দেখে সিদ্ধান্ত নিন।",
+    step3Title: "আবেদনে সহায়তা নিন",
+    step3Text: "WhatsApp বা Telegram-এ যোগাযোগ করে পরবর্তী ধাপ জানুন।",
+
+    /* Services & Pricing */
+    servicesEyebrow: "আমাদের সার্ভিস ও প্যাকেজ",
+    servicesTitle: "আপনার প্রয়োজন অনুযায়ী সার্ভিস ও প্রিমিয়ার প্রাইসিং",
+    servicesSub: "প্রোফাইল প্রস্তুতি, ছবি-স্বাক্ষর রিসাইজ থেকে শুরু করে ধাপে ধাপে আবেদন সহায়তা — স্বচ্ছ মূল্যে।",
+    viewAllServices: "সার্ভিস ও প্রাইসিং দেখুন ↗",
+    srvPageTitle: 'আমাদের সার্ভিস ও<br><em>প্রিমিয়ার প্রাইসিং</em>',
+    srvPageSub: "সরকারি চাকরির আবেদন প্রক্রিয়া নির্ভুল, ঝামেলামুক্ত ও দ্রুত করতে আমাদের চার ধরনের সার্ভিস এবং তিনটি স্বচ্ছ প্যাকেজ।",
+    srvBadge1: "৪টি সার্ভিস টাইপ",
+    srvBadge2: "৳৯৯ থেকে শুরু",
+    srvBadge3: "স্বচ্ছ প্যাকেজ মূল্য",
+    srvTypesEyebrow: "সার্ভিস সমূহ",
+    srvTypesTitle: "আমরা যে সার্ভিসগুলো প্রদান করি",
+    srvTypesSub: "আবেদন প্রস্তুতি থেকে শুরু করে অ্যাডমিট কার্ড আপডেট পর্যন্ত পূর্ণাঙ্গ সহায়তা।",
+    srvType1Title: "প্রোফাইল ও ডকুমেন্ট প্রস্তুতি",
+    srvType1Desc: "সরকারি পোর্টালের নিয়ম অনুযায়ী ৩০০×৩০০ ছবি ও ৩০০×৮০ স্বাক্ষর রিসাইজ, শিক্ষাগত তথ্য ও কাগজপত্র যাচাই করে সাজিয়ে দেওয়া।",
+    srvType2Title: "আবেদন ফর্ম প্রস্তুতি ও যাচাই",
+    srvType2Desc: "সার্কুলারের শর্ত অনুযায়ী যোগ্যতা মিলিয়ে দেখা, ফর্মের তথ্য ডাবল-চেক এবং নির্ভুলভাবে আবেদন করতে ধাপে ধাপে গাইড।",
+    srvType3Title: "সার্কুলার ও অ্যাডমিট অ্যালার্ট",
+    srvType3Desc: "আপনার শিক্ষাগত যোগ্যতা অনুযায়ী নতুন চাকরির বিজ্ঞপ্তি, আবেদনের শেষ তারিখ, অ্যাডমিট কার্ড ও পরীক্ষার তারিখ মনে করিয়ে দেওয়া।",
+    srvType4Title: "প্রায়োরিটি ১-অন-১ সাপোর্ট",
+    srvType4Desc: "WhatsApp, Telegram ও ফোনে সরাসরি যোগাযোগ, কোটা ও বয়সসীমা সংক্রান্ত সাধারণ প্রশ্নে সহায়তা এবং Applicant's Copy সংরক্ষণ গাইড।",
+
+    pricingEyebrow: "প্রাইসিং কলাম",
+    pricingTitle: "আপনার জন্য উপযুক্ত প্যাকেজ বেছে নিন",
+    pricingSub: "একক আবেদন থেকে শুরু করে প্রিমিয়ার আনলিমিটেড সহায়তা — কোনো গোপন চার্জ নেই।",
+    pkg1Tier: "বেসিক সার্ভিস",
+    pkg1Badge: "একক আবেদন",
+    pkg1Title: "সিঙ্গেল আবেদন সহায়তা",
+    pkg1Desc: "যারা কেবল একটি নির্দিষ্ট চাকরির আবেদন নির্ভুলভাবে প্রস্তুত করতে চান।",
+    pkg1Price: "৳৯৯",
+    pkg1Unit: "/ প্রতি আবেদন",
+    pkg1F1: "১টি চাকরির সম্পূর্ণ আবেদন প্রস্তুতি সহায়তা",
+    pkg1F2: "ছবি (300×300) ও স্বাক্ষর (300×80) নির্ধারিত সাইজে রিসাইজ",
+    pkg1F3: "যোগ্যতা ও ফর্মের তথ্য একবার ক্রস-চেক",
+    pkg1F4: "WhatsApp-এ ধাপে ধাপে আবেদন গাইডলাইন",
+    pkg1Btn: "বেসিক সার্ভিস নিন ↗",
+
+    pkg2Tier: "স্ট্যান্ডার্ড প্যাকেজ",
+    pkg2Badge: "সবচেয়ে জনপ্রিয়",
+    pkg2Title: "মাসিক স্মার্ট প্যাক",
+    pkg2Desc: "নিয়মিত চাকরিতে আবেদনকারীদের জন্য সাশ্রয়ী এবং পূর্ণাঙ্গ মাসিক প্যাকেজ।",
+    pkg2Price: "৳২৯৯",
+    pkg2Unit: "/ ৩০ দিন",
+    pkg2F1: "সর্বোচ্চ ৫টি চাকরির আবেদন প্রস্তুতি ও সহায়তা",
+    pkg2F2: "সম্পূর্ণ ক্যারিয়ার প্রোফাইল ও ডকুমেন্ট ফোল্ডার রেডি",
+    pkg2F3: "সকল পোর্টালের জন্য ছবি ও স্বাক্ষর একবারে প্রস্তুত",
+    pkg2F4: "আবেদনের শেষ তারিখ ও অ্যাডমিট কার্ড রিমাইন্ডার",
+    pkg2F5: "অগ্রাধিকার ভিত্তিতে WhatsApp ও Telegram সাপোর্ট",
+    pkg2Btn: "স্ট্যান্ডার্ড প্যাক নিন ↗",
+
+    pkg3Tier: "প্রিমিয়ার প্রাইস",
+    pkg3Badge: "প্রিমিয়ার / সেরা ভ্যালু",
+    pkg3Title: "প্রিমিয়ার আনলিমিটেড",
+    pkg3Desc: "বিসিএস, প্রাথমিক শিক্ষক, মন্ত্রণালয়সহ সব আবেদনে সর্বোচ্চ প্রায়োরিটি ও ডেডিকেটেড সাপোর্ট।",
+    pkg3Price: "৳৫৯৯",
+    pkg3Unit: "/ ৯০ দিন",
+    pkg3F1: "৯০ দিনে আনলিমিটেড চাকরির আবেদন প্রস্তুতি সহায়তা",
+    pkg3F2: "যোগ্যতা অনুযায়ী পার্সোনালাইজড সার্কুলার অ্যালার্ট",
+    pkg3F3: "প্রতিটি ফর্ম ২ বার ক্রস-চেক ও ভুল প্রতিরোধ রিভিউ",
+    pkg3F4: "ডেডিকেটেড সাপোর্ট প্রতিনিধি (সকাল ৯টা – রাত ৯টা)",
+    pkg3F5: "অ্যাডমিট কার্ড, সিট প্ল্যান ও রেজাল্ট আপডেট",
+    pkg3Btn: "প্রিমিয়ার প্যাকেজ নিন ↗",
+
+    compareTitle: "প্যাকেজসমূহের বিস্তারিত তুলনা",
+    compareSub: "প্রতিটি সার্ভিস কলামে কী কী সুবিধা থাকছে তা এক নজরে দেখে নিন।",
+    cmpColFeature: "সুবিধাসমূহ",
+    cmpColBasic: "বেসিক (৳৯৯)",
+    cmpColStandard: "স্ট্যান্ডার্ড (৳২৯৯)",
+    cmpColPremier: "প্রিমিয়ার (৳৫৯৯)",
+    cmpRow1: "আবেদন সহায়তা সংখ্যা",
+    cmpRow1B: "১টি আবেদন",
+    cmpRow1S: "সর্বোচ্চ ৫টি আবেদন",
+    cmpRow1P: "আনলিমিটেড আবেদন",
+    cmpRow2: "মেয়াদকাল",
+    cmpRow2B: "১টি সার্কুলার পর্যন্ত",
+    cmpRow2S: "৩০ দিন",
+    cmpRow2P: "৯০ দিন",
+    cmpRow3: "ছবি ও স্বাক্ষর রিসাইজ",
+    cmpRow3B: "১ বার",
+    cmpRow3S: "সকল পোর্টাল উপযোগী",
+    cmpRow3P: "আনলিমিটেড আপডেট",
+    cmpRow4: "ফর্ম ডাবল-চেক ও ভুল যাচাই",
+    cmpRow4B: "বেসিক চেক",
+    cmpRow4S: "পূর্ণ যাচাই",
+    cmpRow4P: "ডাবল-চেক ও প্রায়োরিটি",
+    cmpRow5: "সার্কুলার ও অ্যাডমিট অ্যালার্ট",
+    cmpRow5B: "প্রযোজ্য নয়",
+    cmpRow5S: "অ্যাডমিট ও ডেডলাইন",
+    cmpRow5P: "পার্সোনালাইজড + রেজাল্ট",
+    cmpRow6: "সাপোর্ট চ্যানেল",
+    cmpRow6B: "WhatsApp",
+    cmpRow6S: "WhatsApp + Telegram",
+    cmpRow6P: "ডেডিকেটেড কল + WhatsApp",
+
+    srvNoticeTitle: "সার্ভিস চার্জ ও সরকারি ফি সম্পর্কিত স্বচ্ছতা",
+    srvNoticeText: "উপরে উল্লেখিত প্রাইসগুলো কেবল চাকরি সাথী-র প্রোফাইল প্রস্তুতি, ডকুমেন্ট রিসাইজ ও আবেদন গাইডলাইন সার্ভিসের জন্য। সরকারি চাকরির নির্ধারিত আবেদন ফি (যেমন: Teletalk SMS বা ব্যাংক ড্রাফট) প্রার্থীকে সরাসরি অফিসিয়াল সার্কুলারে উল্লেখিত অনুমোদিত মাধ্যমেই পরিশোধ করতে হবে।",
+
+    /* Subpage Heroes & Detailed Content */
+    jobsPageTitle: 'চলমান সরকারি<br><em>চাকরির বিজ্ঞপ্তি</em>',
+    jobsPageSub: "মন্ত্রণালয়, অধিদপ্তর ও কমিশন ভিত্তিক হালনাগাদ নমুনা সার্কুলার খুঁজুন, যোগ্যতা দেখুন এবং আবেদন সহায়তার জন্য প্রস্তুতি নিন।",
+    jobsStatTotal: "চলমান বিজ্ঞপ্তি",
+    jobsStatCats: "৪টি ক্যাটাগরি",
+    jobsStatVerified: "সার্কুলার তথ্যসহ",
+    jobsCountLabel: "প্রদর্শিত বিজ্ঞপ্তি:",
+    jobsPrepTitle: "আবেদনের আগে যে প্রস্তুতি রাখবেন",
+    jobsPrepSub: "যেকোনো সরকারি সার্কুলারে আবেদন শুরু করার আগে নিচের বিষয়গুলো মিলিয়ে নিন।",
+    prepBox1Title: "অপরিহার্য কাগজপত্র",
+    prepBox1I1: "জাতীয় পরিচয়পত্র (NID) বা জন্ম নিবন্ধন নম্বর",
+    prepBox1I2: "সদ্য তোলা রঙিন ছবি (৩০০×৩০০ পিক্সেল, ১০০ কেবির নিচে)",
+    prepBox1I3: "সাদা কাগজে স্বাক্ষর (৩০০×৮০ পিক্সেল, ৬০ কেবির নিচে)",
+    prepBox1I4: "SSC, HSC ও স্নাতক/সমমান পরীক্ষার রোল, বোর্ড, পাশের বছর ও GPA/CGPA",
+    prepBox2Title: "আবেদন করার পূর্বশর্ত",
+    prepBox2I1: "সার্কুলারে উল্লিখিত বয়সসীমা (যেমন ১৮–৩০ বা ৩২ বছর) যাচাই করুন",
+    prepBox2I2: "নিজ জেলা ও কোটার প্রাপ্যতা (যদি প্রযোজ্য হয়) নিশ্চিত করুন",
+    prepBox2I3: "Teletalk বা নির্ধারিত ফি পরিশোধের সময়সীমা জেনে রাখুন",
+    prepBox2I4: "আবেদন শেষে User ID ও Applicant's Copy সংরক্ষণ করুন",
+
+    howPageTitle: 'চাকরি সাথী<br><em>যেভাবে কাজ করে</em>',
+    howPageSub: "তথ্য সংরক্ষণ থেকে শুরু করে আবেদন সম্পন্ন ও অ্যাডমিট কার্ড সংগ্রহ পর্যন্ত প্রতিটি ধাপের বিস্তারিত গাইডলাইন।",
+    how4Title: "৪টি ধাপে সম্পূর্ণ আবেদন প্রস্তুতি",
+    how4Sub: "সহজ, স্বচ্ছ এবং ভুলমুক্ত আবেদন প্রস্তুতির পুরো প্রক্রিয়া।",
+    step4Title: "অফিসিয়াল পোর্টালে জমা ও ফি",
+    step4Text: "নির্ধারিত সরকারি/Teletalk পোর্টালে জমা ও অনুমোদিত SMS/পেমেন্ট সম্পন্ন করে কপি সংরক্ষণ।",
+    howDetailTitle: "প্রতিটি ধাপে আমরা কীভাবে সাহায্য করি",
+    howDetailSub: "প্রার্থীর দায়িত্ব ও আমাদের সহায়তার স্পষ্ট বিভাজন।",
+    howCol1Title: "আপনি যা করবেন",
+    howCol1I1: "আপনার সঠিক ব্যক্তিগত ও শিক্ষাগত তথ্য প্রোফাইল পেজে সংরক্ষণ করবেন।",
+    howCol1I2: "পছন্দের চাকরির বিজ্ঞপ্তি বাছাই করে আমাদের WhatsApp/Telegram-এ জানাবেন।",
+    howCol1I3: "ছবি ও স্বাক্ষরের স্পষ্ট কপি পাঠাবেন এবং প্রয়োজনে রিভিউ কনফার্ম করবেন।",
+    howCol1I4: "চূড়ান্ত সরকারি আবেদন ফি নির্ধারিত Teletalk/অফিসিয়াল মাধ্যমে পরিশোধ করবেন।",
+    howCol2Title: "চাকরি সাথী যা করবে",
+    howCol2I1: "আপনার যোগ্যতা, বয়স ও জেলার শর্ত সার্কুলারের সাথে মিলিয়ে যাচাই করবে।",
+    howCol2I2: "ছবি (৩০০×৩০০) ও স্বাক্ষর (৩০০×৮০) পোর্টালের সঠিক মাপ ও সাইজে প্রস্তুত করবে।",
+    howCol2I3: "আবেদন ফর্মের প্রতিটি তথ্য ডাবল-চেক করে ভুলের ঝুঁকি কমাবে।",
+    howCol2I4: "প্যাকেজ অনুযায়ী ডেডলাইন, অ্যাডমিট কার্ড ও পরীক্ষার তারিখ জানিয়ে দেবে।",
+
+    profilePageTitle: 'আপনার ব্যক্তিগত<br><em>ক্যারিয়ার প্রোফাইল</em>',
+    profilePageSub: "একবার আপনার ব্যক্তিগত ও শিক্ষাগত তথ্য সংরক্ষণ করুন। প্রতিবার নতুন আবেদন করার সময় আর নতুন করে খুঁজতে হবে না।",
+    profileSpace: "আপনার ব্যক্তিগত স্পেস",
+    profileTitle: 'একবার তথ্য দিন,<br><em>বারবার নয়।</em>',
+    profileText: "আপনার বেসিক তথ্য ও শিক্ষাগত যোগ্যতা এই ব্রাউজারে সংরক্ষণ করে রাখুন। পরবর্তীতে আবেদন সহায়তা চাইলে তথ্যগুলো সহজে হাতের কাছে পাবেন।",
+    privacyTitle: "আপনার তথ্য, আপনার নিয়ন্ত্রণে",
+    privacyText: "ডেমো সংস্করণে তথ্য শুধু এই ডিভাইসের ব্রাউজারে থাকে। সার্ভারে পাঠানো হয় না।",
+    profileCompletionLabel: "প্রোফাইল সম্পূর্ণতা",
+    profileCompletionHint: "সবগুলো তথ্য পূরণ করলে আবেদন প্রস্তুতি আরও দ্রুত হবে।",
+    formTitle: "প্রোফাইল তথ্য",
+    formSub: "তারকা (*) চিহ্নিত ঘরগুলো পূরণ করুন।",
+    fullName: "পূর্ণ নাম *",
+    mobile: "মোবাইল নম্বর *",
+    email: "ইমেইল",
+    dob: "জন্ম তারিখ",
+    nid: "NID / জন্ম নিবন্ধন নম্বর",
+    gender: "লিঙ্গ",
+    educationLevel: "সর্বোচ্চ শিক্ষাগত যোগ্যতা",
+    sscResult: "SSC ফলাফল ও বোর্ড",
+    hscResult: "HSC ফলাফল ও বোর্ড",
+    gradSubject: "স্নাতক/বিষয় ও ফলাফল",
+    district: "জেলা",
+    address: "ঠিকানা",
+    localHint: "তথ্য আপনার ব্রাউজারে সংরক্ষিত হবে।",
+    copySummary: "তথ্য কপি করুন",
+    copiedSummary: "প্রোফাইল সারাংশ ক্লিপবোর্ডে কপি হয়েছে!",
+    clear: "মুছে ফেলুন",
+    saveProfile: "প্রোফাইল সেভ করুন ↗",
+
+    faqPageTitle: 'সাধারণ প্রশ্ন ও<br><em>সহায়তা কেন্দ্র</em>',
+    faqPageSub: "চাকরির আবেদন, সার্ভিস চার্জ, প্রোফাইলের নিরাপত্তা এবং সরকারি ফি পরিশোধ নিয়ে সব প্রশ্নের উত্তর।",
+    helpCenter: "সহায়তা কেন্দ্র",
+    faqTitle: 'আপনার মনে<br>যা আসতে পারে',
+    faqSub: "আবেদন প্রক্রিয়া সম্পর্কে সাধারণ কিছু প্রশ্নের উত্তর।",
+    faqAll: "সব প্রশ্ন",
+    faqApp: "আবেদন ও পোর্টাল",
+    faqService: "সার্ভিস ও প্রাইসিং",
+    faqPrivacy: "তথ্য ও নিরাপত্তা",
+    q1: "এই ওয়েবসাইট কি সরাসরি সরকারি আবেদন জমা দেয়?",
+    a1: "না। এটি চাকরির তথ্য, প্রোফাইল প্রস্তুতি ও আবেদন-সহায়তার প্ল্যাটফর্ম। চূড়ান্ত আবেদন সংশ্লিষ্ট সরকারি/Teletalk পোর্টালেই জমা দিতে হবে।",
+    q2: "আমার তথ্য কোথায় সংরক্ষিত হয়?",
+    a2: "এই ফ্রন্টএন্ড ডেমোতে তথ্য আপনার ব্রাউজারের Local Storage-এ থাকে। অন্য ডিভাইসে দেখা যাবে না। লাইভ সাইটে নিরাপদ ব্যাকএন্ড ও গোপনীয়তা নীতি দরকার।",
+    q3: "আবেদন ফি কি আপনাদের দিতে হবে?",
+    a3: "না। সরকারি আবেদন ফি কেবল বিজ্ঞপ্তিতে উল্লেখিত অনুমোদিত পদ্ধতিতে পরিশোধ করবেন। কাউকে ব্যক্তিগত নম্বরে টাকা পাঠাবেন না।",
+    q4: "সার্ভিস প্যাকেজের মূল্যে কি সরকারি ফি অন্তর্ভুক্ত থাকে?",
+    a4: "না। আমাদের বেসিক (৳৯৯), স্ট্যান্ডার্ড (৳২৯৯) ও প্রিমিয়ার (৳৫৯৯) প্যাকেজের মূল্য শুধুমাত্র প্রোফাইল প্রস্তুতি, ছবি-স্বাক্ষর রিসাইজ, ফর্ম রিভিউ ও সাপোর্ট সার্ভিসের জন্য। সরকারি আবেদন ফি আলাদা এবং তা সরাসরি Teletalk বা নির্ধারিত মাধ্যমে পরিশোধ করতে হয়।",
+    q5: "প্রিমিয়ার প্যাকেজে কী কী বাড়তি সুবিধা পাওয়া যায়?",
+    a5: "প্রিমিয়ার প্যাকেজে ৯০ দিনের মধ্যে আনলিমিটেড আবেদন সহায়তা, আপনার যোগ্যতা অনুযায়ী নতুন সার্কুলার অ্যালার্ট, ফর্ম ডাবল-চেক, ডেডিকেটেড সাপোর্ট প্রতিনিধি এবং অ্যাডমিট কার্ড ও পরীক্ষার আপডেট পাওয়া যায়।",
+    q6: "আবেদন করার পর Applicant's Copy এবং User ID কীভাবে পাব?",
+    a6: "প্রতিটি আবেদন শেষে সংশ্লিষ্ট অফিসিয়াল পোর্টাল থেকে প্রাপ্ত Applicant's Copy (PDF) ও User ID অবশ্যই ডাউনলোড করে রাখবেন এবং ফোনে/ইমেইলে ব্যাকআপ রাখবেন।",
+    supportBoxTitle: "আপনার প্রশ্নের উত্তর খুঁজে পাননি?",
+    supportBoxText: "সকাল ০৯:০০ থেকে রাত ০৯:০০ পর্যন্ত আমাদের সহায়তা টিম WhatsApp ও Telegram-এ সক্রিয় রয়েছে।",
+    contactWa: "WhatsApp-এ মেসেজ দিন ↗",
+    contactTg: "Telegram-এ কথা বলুন ↗",
+
+    ctaEyebrow: "পরবর্তী পদক্ষেপ",
+    ctaTitle: "আপনার চাকরির যাত্রা শুরু হোক আজই।",
+    ctaButton: "প্রোফাইল তৈরি করুন ↗",
+    ctaServicesBtn: "সার্ভিস প্যাকেজ দেখুন ↗",
+    footerText: "সরকারি চাকরির তথ্য ও আবেদন প্রস্তুতিতে আপনার সহায়ক সঙ্গী।",
+    rights: "সর্বস্বত্ব সংরক্ষিত।",
+    vacancies: "পদসংখ্যা",
+    grade: "গ্রেড",
+    salary: "বেতন স্কেল",
+    start: "আবেদন শুরু",
+    end: "আবেদনের শেষ তারিখ",
+    ministry: "মন্ত্রণালয়",
+    description: "পদের কাজ",
+    requirements: "যোগ্যতা",
+    duties: "দায়িত্ব",
+    apply: "আবেদন সহায়তা নিন",
+    official: "অফিসিয়াল বিজ্ঞপ্তি",
+    closing: "আবেদন চলছে",
+    soon: "শিগগির শেষ",
+    details: "বিস্তারিত দেখুন",
+    disclaimer: "এই প্ল্যাটফর্ম সরকারি নিয়োগকারী সংস্থা নয়। এখানে দেওয়া তথ্য নমুনা; অফিসিয়াল সার্কুলার ও আবেদন পোর্টাল যাচাই না করে আবেদন বা অর্থ প্রদান করবেন না।",
+    saved: "প্রোফাইল এই ব্রাউজারে সেভ হয়েছে।",
+    cleared: "প্রোফাইল তথ্য মুছে ফেলা হয়েছে।",
+    applyMessage: "আসসালামু আলাইকুম, আমি [চাকরির নাম]-এ আবেদন সহায়তা চাই।",
+    salaryUnit: "প্রতি মাস",
+
+    /* Cart, Save & Checkout */
+    navCart: "কার্ট",
+    serviceChargeLabel: "আবেদন সার্ভিস ফি",
+    saveJob: "সেভ",
+    savedJob: "সেভড",
+    addToCart: "কার্টে যোগ করুন +",
+    addedToCart: "✓ কার্টে আছে",
+    removeFromCart: "সরান",
+    sideCartTitle: "আবেদন কার্ট",
+    selectedCountSuffix: "টি নির্বাচিত",
+    cartEmptyText: "এখনো কোনো চাকরি কার্টে যোগ করা হয়নি। বাম পাশের যেকোনো সার্কুলার থেকে 'কার্টে যোগ করুন +' বাটনে ক্লিক করুন।",
+    subtotalLabel: "মোট সার্ভিস ফি",
+    totalPayableLabel: "সর্বমোট পরিশোধযোগ্য",
+    checkoutBtn: "চেকআউট ও পেমেন্ট করুন →",
+    clearCartBtn: "কার্ট খালি করুন",
+    viewSavedInProfile: "সেভ করা চাকরি প্রোফাইলে দেখুন →",
+    savedJobsTitle: "সংরক্ষিত চাকরি (Saved Jobs)",
+    savedJobsEmpty: "আপনি এখনো কোনো চাকরি সেভ করেননি। চাকরির বিজ্ঞপ্তি পেজ থেকে পছন্দের সার্কুলার সেভ করুন।",
+    browseCircularsBtn: "বিজ্ঞপ্তি দেখুন ↗",
+    ordersTitle: "সম্পন্ন অর্ডার ও পেমেন্ট",
+    ordersEmpty: "এখনো কোনো চেকআউট অর্ডার সম্পন্ন হয়নি।",
+    orderPaidBadge: "যাচাই অপেক্ষমাণ (Pending)",
+    checkoutTitle: "চেকআউট ও পেমেন্ট সাবমিশন",
+    checkoutSub: "আপনার নির্বাচিত চাকরির আবেদন ফি পাঠিয়ে নিচের ফর্মে Transaction ID জমা দিন। এডমিন ম্যানুয়ালি যাচাই করবেন।",
+    applicantInfoTitle: "আবেদনকারীর তথ্য",
+    selectedJobsSummary: "নির্বাচিত চাকরিসমূহ",
+    gatewayTitle: "পেমেন্ট বিবরণ ও ট্রানজেকশন আইডি",
+    emailRequiredLabel: "ইমেইল ঠিকানা *",
+    trxIdLabel: "ট্রানজেকশন আইডি (Transaction ID) *",
+    trxIdPlaceholder: "যেমন: BKA8X92K10",
+    paymentAmountLabel: "পেমেন্টের পরিমাণ *",
+    orderIdInputLabel: "অর্ডার আইডি *",
+    gatewayDemoNote: "আপনার পেমেন্ট এডমিনের ম্যানুয়াল যাচাইয়ের পর Verified করা হবে। কোনো স্বয়ংক্রিয় কনফার্মেশন ইমেইল পাঠানো হয় না।",
+    payNowBtn: "পেমেন্ট তথ্য জমা দিন ✓",
+    submittingPaymentBtn: "জমা হচ্ছে...",
+    paymentSuccessTitle: "পেমেন্ট তথ্য জমা হয়েছে (Pending Verification)",
+    paymentSuccessText: "আপনার তথ্য যাচাইয়ের জন্য সংরক্ষণ করা হয়েছে। এডমিন ম্যানুয়ালি যাচাই করার পর স্ট্যাটাস আপডেট হবে।",
+    paymentPendingSetupNote: "দ্রষ্টব্য: Google Form সংযোগ এখনো সম্পন্ন হয়নি — তথ্য আপনার ব্রাউজারে সংরক্ষিত হয়েছে।",
+    openPrefilledFormBtn: "Google Form-এ দেখুন ↗",
+    orderIdLabel: "অর্ডার আইডি",
+    paymentMethodLabel: "পেমেন্ট মাধ্যম",
+    sendOrderWaBtn: "WhatsApp-এ অর্ডার পাঠান ↗",
+    goToProfileOrdersBtn: "প্রোফাইলে অর্ডার দেখুন →",
+
+    /* Google Auth & Personal Dashboard */
+    continueWithGoogle: "Continue with Google",
+    logoutBtn: "লগআউট",
+    dashboardCta: "ড্যাশবোর্ড",
+    googleGateTitle: "Google দিয়ে আপনার ড্যাশবোর্ডে প্রবেশ করুন",
+    googleGateDesc: "কোনো পাসওয়ার্ড বা OTP-এর প্রয়োজন নেই। সরাসরি আপনার Google অ্যাকাউন্ট ব্যবহার করে সাইন-আপ বা লগইন করুন।",
+    authBullet1: "✓ পাসওয়ার্ড বা OTP নেই",
+    authBullet2: "✓ অটো Client ID তৈরি",
+    authBullet3: "✓ নিরাপদ প্রোফাইল ও ডকুমেন্ট",
+    cloudPrivacyText: "আপনার প্রোফাইল তথ্য ও ডকুমেন্ট কেবল আপনার নিজস্ব অ্যাকাউন্টের জন্য সুরক্ষিত থাকে।",
+    cloudSaveHint: "তথ্য আপনার নিরাপদ ক্লায়েন্ট অ্যাকাউন্টে সংরক্ষিত হবে।",
+    cloudSaved: "প্রোফাইল ডাটাবেসে সেভ হয়েছে।",
+    savingProfile: "সেভ হচ্ছে...",
+    uploadPhotoBtn: "ছবি আপলোড / পরিবর্তন",
+    uploadingPhoto: "ছবি আপলোড হচ্ছে...",
+    photoUploaded: "প্রোফাইল ছবি আপলোড হয়েছে।",
+    docsEyebrow: "ডকুমেন্ট ভল্ট",
+    docsTitle: "আপনার প্রয়োজনীয় ডকুমেন্ট আপলোড করুন",
+    docsSub: "সকল ফাইল প্রাইভেটভাবে সংরক্ষিত থাকে (PDF, JPG, PNG বা WEBP — সর্বোচ্চ ৫ এমবি)।",
+    docEduTitle: "শিক্ষাগত সনদপত্র",
+    docEduDesc: "SSC, HSC বা স্নাতক সনদ/মার্কশিট আপলোড করুন।",
+    docNidTitle: "NID / জন্ম নিবন্ধন",
+    docNidDesc: "জাতীয় পরিচয়পত্র বা জন্ম নিবন্ধনের স্পষ্ট কপি।",
+    docOtherTitle: "অন্যান্য ডকুমেন্ট",
+    docOtherDesc: "অভিজ্ঞতা সনদ, কোটা বা অন্যান্য সহায়ক কাগজপত্র।",
+    uploadBtn: "ফাইল আপলোড করুন +",
+    docsEmpty: "এখনো কোনো ডকুমেন্ট আপলোড করা হয়নি।",
+    docViewBtn: "দেখুন",
+    docDownloadBtn: "ডাউনলোড",
+    docReplaceBtn: "পরিবর্তন",
+    docDeleteBtn: "মুছুন",
+    docTypePhoto: "প্রোফাইল ছবি",
+    docTypeEdu: "শিক্ষাগত সনদ",
+    docTypeNid: "NID / জন্ম নিবন্ধন",
+    docTypeOther: "অন্যান্য ডকুমেন্ট"
+  },
+  en: {
+    topline: "Government job application preparation and support, from home",
+    navHome: "Home",
+    navJobs: "Job Circulars",
+    navHow: "How It Works",
+    navServices: "Services",
+    navProfile: "My Profile",
+    navFaq: "FAQs",
+    profileBtn: "Create Profile ↗",
+    heroEyebrow: "Your trusted job preparation partner",
+    heroTitle: 'Government job applications,<br><em>made simpler.</em>',
+    heroText: "No need to fill in your details again and again. Create your profile once, find a suitable job and get guided application support from home.",
+    browseJobs: "Explore Jobs",
+    howWorks: "How does it work?",
+    trustText: "Simple guidance • Personal support • Save time",
+    profileReady: "Your career profile",
+    ready: "Ready",
+    candidate: "Your Name",
+    candidateSub: "Job seeker • Bangladesh",
+    profileProgress: "Profile completed",
+    personalInfo: "Personal information",
+    education: "Education",
+    documents: "Documents",
+    access: "Profile access",
+    easyApply: "Easy application",
+    guidedSupport: "Step-by-step support",
+    stat1: "Create profile once",
+    stat2: "Prepare details for each job",
+    stat3: "Complete application with support",
+    notice: "LATEST UPDATE",
+    ticker: "New circulars are added regularly — always verify the original notice before applying.",
+    opportunities: "CAREER OPPORTUNITIES",
+    jobsTitle: "Current job circulars",
+    jobsSub: "Find opportunities that match your qualifications and interests.",
+    viewAll: "View all circulars ↗",
+    searchPlaceholder: "Search by post, ministry or organization",
+    allCategory: "All categories",
+    admin: "Administration",
+    educationCat: "Education",
+    health: "Healthcare",
+    finance: "Finance & Accounts",
+    allStatus: "All statuses",
+    openOnly: "Applications open",
+    closingSoon: "Closing soon",
+    noJobs: "No circulars found. Try another search term.",
+    demoNote: "* Sample listings are shown here. Verify every job detail and date against the official circular before publishing.",
+    simpleProcess: "A SIMPLE PROCESS",
+    howTitle: "Move forward in 3 steps",
+    howSub: "We help make preparing your job application less complicated.",
+    viewProcessDetails: "View detailed process →",
+    step1Title: "Create your profile",
+    step1Text: "Save your personal, contact and education details once.",
+    step2Title: "Choose a suitable job",
+    step2Text: "Review eligibility, post, salary and deadline before deciding.",
+    step3Title: "Get application support",
+    step3Text: "Contact us on WhatsApp or Telegram for the next steps.",
+
+    /* Services & Pricing */
+    servicesEyebrow: "SERVICES & PACKAGES",
+    servicesTitle: "Our services & premier pricing",
+    servicesSub: "From profile setup and photo/signature resizing to step-by-step application support at transparent rates.",
+    viewAllServices: "View full services & pricing ↗",
+    srvPageTitle: 'Our Services &<br><em>Premier Pricing</em>',
+    srvPageSub: "Four dedicated service types and three transparent pricing packages to make government job preparation accurate and stress-free.",
+    srvBadge1: "4 Service Types",
+    srvBadge2: "Starting at BDT 99",
+    srvBadge3: "Transparent Pricing",
+    srvTypesEyebrow: "WHAT WE PROVIDE",
+    srvTypesTitle: "Services we offer",
+    srvTypesSub: "Complete support from preparing your profile and documents to exam and admit card reminders.",
+    srvType1Title: "Profile & Document Prep",
+    srvType1Desc: "Resize photos (300×300px) and signatures (300×80px) to official portal specs and organize your academic details in one place.",
+    srvType2Title: "Form Prep & Verification",
+    srvType2Desc: "Check circular eligibility conditions, double-check form entries, and guide you step-by-step for error-free submission.",
+    srvType3Title: "Circular & Admit Alerts",
+    srvType3Desc: "Timely reminders for new job notices matching your education, upcoming deadlines, admit card releases, and exam schedules.",
+    srvType4Title: "Priority 1-on-1 Support",
+    srvType4Desc: "Direct WhatsApp, Telegram and phone support for quota/age queries and guidance on saving your Applicant's Copy.",
+
+    pricingEyebrow: "PRICING COLUMNS",
+    pricingTitle: "Choose the package that fits you",
+    pricingSub: "From single-application help to premier unlimited support — no hidden charges.",
+    pkg1Tier: "Basic Service",
+    pkg1Badge: "Single Apply",
+    pkg1Title: "Single Application Support",
+    pkg1Desc: "Ideal if you want accurate preparation for one specific government job circular.",
+    pkg1Price: "৳99",
+    pkg1Unit: "/ per application",
+    pkg1F1: "Complete preparation support for 1 job application",
+    pkg1F2: "Photo (300×300) & signature (300×80) resized to spec",
+    pkg1F3: "Eligibility & form details cross-check",
+    pkg1F4: "Step-by-step guidance via WhatsApp",
+    pkg1Btn: "Choose Basic ↗",
+
+    pkg2Tier: "Standard Package",
+    pkg2Badge: "Most Popular",
+    pkg2Title: "Monthly Smart Pack",
+    pkg2Desc: "Cost-effective monthly support for active candidates applying to multiple posts.",
+    pkg2Price: "৳299",
+    pkg2Unit: "/ 30 days",
+    pkg2F1: "Application prep & support for up to 5 circulars",
+    pkg2F2: "Complete career profile & document folder ready",
+    pkg2F3: "Portal-ready photo & signature prepared once",
+    pkg2F4: "Deadline & admit card download reminders",
+    pkg2F5: "Priority WhatsApp & Telegram support",
+    pkg2Btn: "Choose Standard ↗",
+
+    pkg3Tier: "Premier Price",
+    pkg3Badge: "Premier / Best Value",
+    pkg3Title: "Premier Unlimited",
+    pkg3Desc: "Maximum priority & dedicated guidance across BCS, DPE, ministries, and all circulars.",
+    pkg3Price: "৳599",
+    pkg3Unit: "/ 90 days",
+    pkg3F1: "Unlimited job application prep support for 90 days",
+    pkg3F2: "Personalized circular alerts matching your profile",
+    pkg3F3: "Double-check review on every form to prevent errors",
+    pkg3F4: "Dedicated support coordinator (9 AM – 9 PM)",
+    pkg3F5: "Admit card, seat plan & result updates",
+    pkg3Btn: "Choose Premier ↗",
+
+    compareTitle: "Detailed Package Comparison",
+    compareSub: "Review what is included across every service tier side by side.",
+    cmpColFeature: "Features",
+    cmpColBasic: "Basic (৳99)",
+    cmpColStandard: "Standard (৳299)",
+    cmpColPremier: "Premier (৳599)",
+    cmpRow1: "Applications Supported",
+    cmpRow1B: "1 application",
+    cmpRow1S: "Up to 5 applications",
+    cmpRow1P: "Unlimited applications",
+    cmpRow2: "Validity Period",
+    cmpRow2B: "1 circular",
+    cmpRow2S: "30 days",
+    cmpRow2P: "90 days",
+    cmpRow3: "Photo & Signature Resize",
+    cmpRow3B: "1 time",
+    cmpRow3S: "Ready for all portals",
+    cmpRow3P: "Unlimited updates",
+    cmpRow4: "Form Error Check",
+    cmpRow4B: "Basic check",
+    cmpRow4S: "Full review",
+    cmpRow4P: "Double-check & priority",
+    cmpRow5: "Circular & Admit Alerts",
+    cmpRow5B: "Not included",
+    cmpRow5S: "Admit & deadline",
+    cmpRow5P: "Personalized + results",
+    cmpRow6: "Support Channel",
+    cmpRow6B: "WhatsApp",
+    cmpRow6S: "WhatsApp + Telegram",
+    cmpRow6P: "Dedicated Call + WhatsApp",
+
+    srvNoticeTitle: "Pricing & Official Fee Transparency",
+    srvNoticeText: "Prices listed above cover Job Sathi's profile setup, document formatting, and guided application support only. Official government application fees (e.g., Teletalk SMS or bank draft) must always be paid directly through the authorized channel specified in the circular.",
+
+    /* Subpage Heroes & Detailed Content */
+    jobsPageTitle: 'Current Government<br><em>Job Circulars</em>',
+    jobsPageSub: "Browse sample circulars by ministry, directorate, or category, review eligibility, and prepare your application.",
+    jobsStatTotal: "Active Circulars",
+    jobsStatCats: "4 Categories",
+    jobsStatVerified: "With Full Details",
+    jobsCountLabel: "Showing circulars:",
+    jobsPrepTitle: "Before You Apply Checklist",
+    jobsPrepSub: "Verify these essentials before starting any government job application.",
+    prepBox1Title: "Essential Documents",
+    prepBox1I1: "National ID (NID) or Birth Registration number",
+    prepBox1I2: "Recent color photo (300×300 pixels, under 100 KB)",
+    prepBox1I3: "Signature on white paper (300×80 pixels, under 60 KB)",
+    prepBox1I4: "SSC, HSC & Bachelor's roll, board, passing year & GPA/CGPA",
+    prepBox2Title: "Pre-Application Checks",
+    prepBox2I1: "Check the circular's age limit (e.g., 18–30 or 32 years)",
+    prepBox2I2: "Confirm home district eligibility and quota rules (if applicable)",
+    prepBox2I3: "Note the deadline for Teletalk SMS or authorized fee payment",
+    prepBox2I4: "Save your User ID and Applicant's Copy after submission",
+
+    howPageTitle: 'How Job Sathi<br><em>Works For You</em>',
+    howPageSub: "A complete walkthrough from saving your profile once to submitting on the official portal and tracking admit cards.",
+    how4Title: "4-Step Application Preparation",
+    how4Sub: "A simple, transparent, and error-free workflow.",
+    step4Title: "Official Portal & Fee Guide",
+    step4Text: "Submit on the official/Teletalk portal, pay via authorized SMS/method, and save your Applicant's Copy.",
+    howDetailTitle: "Role Breakdown at Every Step",
+    howDetailSub: "Clear division between what you provide and how Job Sathi supports you.",
+    howCol1Title: "What You Do",
+    howCol1I1: "Enter and save your accurate personal and academic info on the Profile page.",
+    howCol1I2: "Pick a circular you like and message us on WhatsApp or Telegram.",
+    howCol1I3: "Send clear copies of your photo and signature and confirm your details.",
+    howCol1I4: "Pay the official government fee directly via Teletalk or the circular's authorized method.",
+    howCol2Title: "What Job Sathi Does",
+    howCol2I1: "Verifies your eligibility, age limit, and district criteria against the circular.",
+    howCol2I2: "Resizes photo (300×300) and signature (300×80) to exact portal requirements.",
+    howCol2I3: "Double-checks every form field to minimize costly mistakes.",
+    howCol2I4: "Sends deadline, admit card, and exam schedule reminders based on your package.",
+
+    profilePageTitle: 'Your Personal<br><em>Career Profile</em>',
+    profilePageSub: "Save your personal and educational information once so it is always ready whenever a new circular drops.",
+    profileSpace: "YOUR PERSONAL SPACE",
+    profileTitle: 'Enter details once,<br><em>not every time.</em>',
+    profileText: "Save your basic information and education details in this browser. They will be easy to access when you need application support later.",
+    privacyTitle: "Your data, your control",
+    privacyText: "In this demo, information stays in this device's browser. It is not sent to a server.",
+    profileCompletionLabel: "Profile Completeness",
+    profileCompletionHint: "Completing all fields speeds up application preparation.",
+    formTitle: "Profile information",
+    formSub: "Please complete fields marked with (*).",
+    fullName: "Full name *",
+    mobile: "Mobile number *",
+    email: "Email",
+    dob: "Date of birth",
+    nid: "NID / Birth Reg. No.",
+    gender: "Gender",
+    educationLevel: "Highest education",
+    sscResult: "SSC Result & Board",
+    hscResult: "HSC Result & Board",
+    gradSubject: "Bachelor's Subject & Result",
+    district: "District",
+    address: "Address",
+    localHint: "Your information will be saved in this browser.",
+    copySummary: "Copy Summary",
+    copiedSummary: "Profile summary copied to clipboard!",
+    clear: "Clear",
+    saveProfile: "Save profile ↗",
+
+    faqPageTitle: 'Frequently Asked<br><em>Questions</em>',
+    faqPageSub: "Clear answers about government job applications, our service packages, profile privacy, and official fee payments.",
+    helpCenter: "HELP CENTER",
+    faqTitle: 'Questions you<br>may have',
+    faqSub: "Answers to common questions about the application process.",
+    faqAll: "All Questions",
+    faqApp: "Applications & Portals",
+    faqService: "Services & Pricing",
+    faqPrivacy: "Data & Privacy",
+    q1: "Does this website submit government applications directly?",
+    a1: "No. This is a job information, profile preparation and application support platform. Final applications must be submitted through the relevant government/Teletalk portal.",
+    q2: "Where is my information stored?",
+    a2: "In this frontend demo, information is stored in your browser's Local Storage and is not available on other devices. A live site needs a secure backend and privacy policy.",
+    q3: "Do I pay the application fee to you?",
+    a3: "No. Pay government application fees only through the authorized method stated in the circular. Never send money to a personal number.",
+    q4: "Are government application fees included in the service package price?",
+    a4: "No. Our Basic (৳99), Standard (৳299), and Premier (৳599) packages cover profile setup, photo/signature formatting, form review, and support only. Official government fees must be paid separately via Teletalk or the circular's authorized method.",
+    q5: "What extra benefits are included in the Premier package?",
+    a5: "The Premier package includes unlimited application prep support for 90 days, personalized circular alerts, double-check form reviews, a dedicated support coordinator, and admit card/result updates.",
+    q6: "How do I keep my Applicant's Copy and User ID after applying?",
+    a6: "Always download the Applicant's Copy (PDF) and note your User ID from the official portal right after submission, and keep a backup on your phone or email.",
+    supportBoxTitle: "Still have a question?",
+    supportBoxText: "Our support team is available from 09:00 AM to 09:00 PM on WhatsApp and Telegram.",
+    contactWa: "Message on WhatsApp ↗",
+    contactTg: "Chat on Telegram ↗",
+
+    ctaEyebrow: "YOUR NEXT STEP",
+    ctaTitle: "Start your job journey today.",
+    ctaButton: "Create your profile ↗",
+    ctaServicesBtn: "Explore Service Packages ↗",
+    footerText: "Your helpful companion for government job information and application preparation.",
+    rights: "All rights reserved.",
+    vacancies: "Vacancies",
+    grade: "Grade",
+    salary: "Salary scale",
+    start: "Application starts",
+    end: "Application deadline",
+    ministry: "Ministry",
+    description: "About the role",
+    requirements: "Eligibility",
+    duties: "Responsibilities",
+    apply: "Get application support",
+    official: "Official circular",
+    closing: "Applications open",
+    soon: "Closing soon",
+    details: "View details",
+    disclaimer: "This platform is not a government recruiting agency. Listings are samples; verify the official circular and application portal before applying or making any payment.",
+    saved: "Profile saved in this browser.",
+    cleared: "Profile information cleared.",
+    applyMessage: "Hello, I need application support for [job title].",
+    salaryUnit: "per month",
+
+    /* Cart, Save & Checkout */
+    navCart: "Cart",
+    serviceChargeLabel: "Application Service Fee",
+    saveJob: "Save",
+    savedJob: "Saved",
+    addToCart: "Add to Cart +",
+    addedToCart: "✓ In Cart",
+    removeFromCart: "Remove",
+    sideCartTitle: "Application Cart",
+    selectedCountSuffix: " selected",
+    cartEmptyText: "No circulars in your cart yet. Click 'Add to Cart +' on any job card on the left to select 1 or more circulars.",
+    subtotalLabel: "Service Fee Subtotal",
+    totalPayableLabel: "Total Payable",
+    checkoutBtn: "Checkout & Pay →",
+    clearCartBtn: "Clear Cart",
+    viewSavedInProfile: "View saved jobs in Profile →",
+    savedJobsTitle: "Saved Jobs",
+    savedJobsEmpty: "You haven't saved any circulars yet. Save jobs you are interested in from the Job Circulars page.",
+    browseCircularsBtn: "Browse Circulars ↗",
+    ordersTitle: "Submitted Orders & Payments",
+    ordersEmpty: "No checkout orders submitted yet.",
+    orderPaidBadge: "Pending Verification",
+    checkoutTitle: "Checkout & Payment Submission",
+    checkoutSub: "Transfer the service fee via bKash, Nagad, or Rocket and submit your Transaction ID below for manual admin verification.",
+    applicantInfoTitle: "Applicant Information",
+    selectedJobsSummary: "Selected Circulars",
+    gatewayTitle: "Payment Details & Transaction ID",
+    emailRequiredLabel: "Email Address *",
+    trxIdLabel: "Transaction ID *",
+    trxIdPlaceholder: "e.g. BKA8X92K10",
+    paymentAmountLabel: "Payment Amount *",
+    orderIdInputLabel: "Order ID *",
+    gatewayDemoNote: "All payments start as Pending and are manually verified by an admin. No automatic confirmation email is sent.",
+    payNowBtn: "Submit Payment Details ✓",
+    submittingPaymentBtn: "Submitting...",
+    paymentSuccessTitle: "Payment Submission Received (Pending)",
+    paymentSuccessText: "Your payment details have been recorded with status Pending. An admin will manually verify your Transaction ID.",
+    paymentPendingSetupNote: "Note: Google Form connection is awaiting final entry ID configuration — saved locally in your browser.",
+    openPrefilledFormBtn: "Open Prefilled Google Form ↗",
+    orderIdLabel: "Order ID",
+    paymentMethodLabel: "Payment Method",
+    sendOrderWaBtn: "Send Order on WhatsApp ↗",
+    goToProfileOrdersBtn: "View Orders in Profile →",
+
+    /* Google Auth & Personal Dashboard */
+    continueWithGoogle: "Continue with Google",
+    logoutBtn: "Logout",
+    dashboardCta: "Dashboard",
+    googleGateTitle: "Sign in to Your Personal Dashboard",
+    googleGateDesc: "No password or Email OTP required. Sign up or log in directly with your Google Account.",
+    authBullet1: "✓ No password or OTP",
+    authBullet2: "✓ Auto Client ID",
+    authBullet3: "✓ Private Profile & Documents",
+    cloudPrivacyText: "Your profile data and documents remain private and accessible only to your signed-in account.",
+    cloudSaveHint: "Your profile is saved securely in your client account.",
+    cloudSaved: "Profile saved to database.",
+    savingProfile: "Saving...",
+    uploadPhotoBtn: "Upload / Change Photo",
+    uploadingPhoto: "Uploading photo...",
+    photoUploaded: "Profile photo updated.",
+    docsEyebrow: "DOCUMENT VAULT",
+    docsTitle: "Upload Your Required Documents",
+    docsSub: "All files are stored privately (PDF, JPG, PNG, or WEBP — max 5 MB).",
+    docEduTitle: "Educational Certificates",
+    docEduDesc: "Upload your SSC, HSC, or graduation certificates / marksheets.",
+    docNidTitle: "NID / Birth Certificate",
+    docNidDesc: "Upload a clear scan of your NID or Birth Registration.",
+    docOtherTitle: "Other Documents",
+    docOtherDesc: "Experience certificates, quota papers, or supporting files.",
+    uploadBtn: "Upload File +",
+    docsEmpty: "No documents uploaded yet.",
+    docViewBtn: "View",
+    docDownloadBtn: "Download",
+    docReplaceBtn: "Replace",
+    docDeleteBtn: "Delete",
+    docTypePhoto: "Profile Photo",
+    docTypeEdu: "Educational Certificate",
+    docTypeNid: "NID / Birth Certificate",
+    docTypeOther: "Other Document"
+  }
+};
+
+const langKey = "jobsathi_lang_v1";
+const profileKey = "jobsathi_profile_v1";
+const cartKey = "jobsathi_cart_v1";
+const savedKey = "jobsathi_saved_v1";
+const ordersKey = "jobsathi_orders_v1";
+const contactLinks = {
+  whatsapp: "https://wa.me/8801XXXXXXXXX?text=",
+  telegram: "https://t.me/YOUR_TELEGRAM_USERNAME"
+};
+
+// Public Google Form endpoint & entry IDs only (never place API keys, OAuth secrets, or Sheet IDs here)
+const GOOGLE_FORM_CONFIG = {
+  formViewUrl: "",
+  formActionUrl: "",
+  entries: {
+    name: "",
+    phone: "",
+    email: "",
+    method: "",
+    trxId: "",
+    amount: "",
+    orderId: ""
+  }
+};
+
+let lang = localStorage.getItem(langKey) === "en" ? "en" : "bn";
+const $ = s => document.querySelector(s);
+
+function tr(k) {
+  return (copy[lang] && copy[lang][k]) || k;
+}
+
+function toBnDigits(val) {
+  const map = ["০", "১", "২", "৩", "৪", "৫", "৬", "৭", "৮", "৯"];
+  return String(val).replace(/\d/g, d => map[d]);
+}
+
+function formatPrice(amount) {
+  return "৳" + (lang === "bn" ? toBnDigits(amount) : String(amount));
+}
+
+function readList(key) {
+  try {
+    const arr = JSON.parse(localStorage.getItem(key) || "[]");
+    return Array.isArray(arr) ? arr : [];
+  } catch (e) {
+    return [];
+  }
+}
+
+function writeList(key, arr) {
+  localStorage.setItem(key, JSON.stringify(arr));
+}
+
+function getCartIds() {
+  return readList(cartKey);
+}
+
+function getSavedIds() {
+  return readList(savedKey);
+}
+
+function getOrders() {
+  return readList(ordersKey);
+}
+
+function toggleSave(id) {
+  const saved = getSavedIds();
+  const idx = saved.indexOf(id);
+  if (idx >= 0) saved.splice(idx, 1);
+  else saved.push(id);
+  writeList(savedKey, saved);
+  renderJobs();
+  renderSavedAndOrders();
+  if (!$("#jobModal")?.hidden) openJob(id);
+}
+
+function toggleCart(id) {
+  const cart = getCartIds();
+  const idx = cart.indexOf(id);
+  if (idx >= 0) cart.splice(idx, 1);
+  else cart.push(id);
+  writeList(cartKey, cart);
+  renderJobs();
+  renderCart();
+  renderSavedAndOrders();
+  if (!$("#jobModal")?.hidden) openJob(id);
+}
+
+function removeFromCart(id) {
+  const cart = getCartIds().filter(x => x !== id);
+  writeList(cartKey, cart);
+  renderJobs();
+  renderCart();
+  renderSavedAndOrders();
+}
+
+function clearCart() {
+  writeList(cartKey, []);
+  renderJobs();
+  renderCart();
+  renderSavedAndOrders();
+}
+
+function ensureJobModal() {
+  if ($("#jobModal")) return;
+  const wrap = document.createElement("div");
+  wrap.className = "modal-backdrop";
+  wrap.id = "jobModal";
+  wrap.hidden = true;
+  wrap.innerHTML = `<section class="job-modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle"><button class="modal-close" id="modalClose" aria-label="Close">×</button><div id="modalContent"></div></section>`;
+  document.body.appendChild(wrap);
+  $("#modalClose").addEventListener("click", closeModal);
+  $("#jobModal").addEventListener("click", e => {
+    if (e.target.id === "jobModal") closeModal();
+  });
+}
+
+function ensureCheckoutModal() {
+  if ($("#checkoutModal")) return;
+  const wrap = document.createElement("div");
+  wrap.className = "modal-backdrop";
+  wrap.id = "checkoutModal";
+  wrap.hidden = true;
+  wrap.innerHTML = `<section class="job-modal checkout-modal" role="dialog" aria-modal="true" aria-labelledby="checkoutTitle"><button class="modal-close" id="checkoutClose" aria-label="Close">×</button><div id="checkoutContent"></div></section>`;
+  document.body.appendChild(wrap);
+  $("#checkoutClose").addEventListener("click", closeCheckout);
+  $("#checkoutModal").addEventListener("click", e => {
+    if (e.target.id === "checkoutModal") closeCheckout();
+  });
+}
+
+function renderJobs() {
+  const grid = $("#jobsGrid");
+  if (!grid) return;
+
+  const q = ($("#searchInput")?.value || "").toLowerCase().trim();
+  const cat = $("#categoryFilter")?.value || "all";
+  const status = $("#statusFilter")?.value || "all";
+  const cartIds = getCartIds();
+  const savedIds = getSavedIds();
+
+  const filtered = jobs.filter(j => {
+    const title = lang === "bn" ? j.title : j.titleEn;
+    const org = lang === "bn" ? j.org : j.orgEn;
+    const min = lang === "bn" ? j.ministry : j.ministryEn;
+    return (!q || (title + " " + org + " " + min).toLowerCase().includes(q)) &&
+      (cat === "all" || j.category === cat) &&
+      (status === "all" || j.status === status);
+  });
+
+  grid.innerHTML = filtered.map(j => {
+    const inCart = cartIds.includes(j.id);
+    const isSaved = savedIds.includes(j.id);
+    return `
+      <article class="job-card ${inCart ? "in-cart" : ""}" data-job="${j.id}">
+        <div class="job-card-top">
+          <div class="org-logo">${lang === "bn" ? j.short : j.shortEn}</div>
+          <div class="job-card-top-actions">
+            <button type="button" class="save-job-btn ${isSaved ? "saved" : ""}" data-save-job="${j.id}" aria-pressed="${isSaved}">
+              ${isSaved ? "♥" : "♡"} ${tr(isSaved ? "savedJob" : "saveJob")}
+            </button>
+            <span class="job-status ${j.status === "soon" ? "soon" : ""}">${tr(j.status === "soon" ? "soon" : "closing")}</span>
+          </div>
+        </div>
+        <h3>${lang === "bn" ? j.title : j.titleEn}</h3>
+        <div class="job-org">${lang === "bn" ? j.org : j.orgEn}</div>
+        <div class="job-meta">
+          <span>▣ ${lang === "bn" ? j.vacancies : j.vacanciesEn} ${lang === "bn" ? "পদ" : "posts"}</span>
+          <span>⌑ ${lang === "bn" ? j.grade : j.gradeEn}</span>
+          <span>৳ ${lang === "bn" ? j.salary : j.salaryEn}</span>
+        </div>
+        <div class="job-price-row">
+          <span class="job-price-label">${tr("serviceChargeLabel")}</span>
+          <span class="job-price-val">${formatPrice(j.fee || 99)}</span>
+        </div>
+        <div class="job-card-bottom">
+          <span class="job-deadline">${tr("end")}: ${lang === "bn" ? j.deadline : j.deadlineEn}</span>
+        </div>
+        <div class="job-card-actions">
+          <button type="button" class="btn btn-ghost" data-view-job="${j.id}">${tr("details")}</button>
+          <button type="button" class="btn ${inCart ? "btn-cart-added" : "btn-primary"}" data-cart-job="${j.id}">
+            ${tr(inCart ? "addedToCart" : "addToCart")}
+          </button>
+        </div>
+      </article>
+    `;
+  }).join("");
+
+  if ($("#emptyState")) $("#emptyState").hidden = filtered.length > 0;
+  if ($("#jobsCount")) {
+    $("#jobsCount").textContent = lang === "bn" ? toBnDigits(filtered.length) : String(filtered.length);
+  }
+  if ($("#jobsTotalBadge")) {
+    $("#jobsTotalBadge").textContent = lang === "bn" ? toBnDigits(jobs.length) : String(jobs.length);
+  }
+
+  grid.querySelectorAll("[data-view-job]").forEach(btn => {
+    btn.addEventListener("click", e => {
+      e.stopPropagation();
+      openJob(+btn.dataset.viewJob);
+    });
+  });
+
+  grid.querySelectorAll("[data-save-job]").forEach(btn => {
+    btn.addEventListener("click", e => {
+      e.stopPropagation();
+      toggleSave(+btn.dataset.saveJob);
+    });
+  });
+
+  grid.querySelectorAll("[data-cart-job]").forEach(btn => {
+    btn.addEventListener("click", e => {
+      e.stopPropagation();
+      toggleCart(+btn.dataset.cartJob);
+    });
+  });
+
+  grid.querySelectorAll(".job-card").forEach(card => {
+    card.addEventListener("click", () => openJob(+card.dataset.job));
+  });
+}
+
+function renderCart() {
+  const cartJobs = getCartIds().map(id => jobs.find(j => j.id === id)).filter(Boolean);
+  const total = cartJobs.reduce((sum, j) => sum + (j.fee || 99), 0);
+
+  if ($("#navCartCount")) {
+    $("#navCartCount").textContent = lang === "bn" ? toBnDigits(cartJobs.length) : String(cartJobs.length);
+  }
+
+  const listEl = $("#sideCartItems");
+  if (!listEl) return;
+
+  if ($("#sideCartCount")) {
+    $("#sideCartCount").textContent = (lang === "bn" ? toBnDigits(cartJobs.length) : String(cartJobs.length)) + tr("selectedCountSuffix");
+  }
+
+  if (cartJobs.length === 0) {
+    listEl.innerHTML = "";
+    listEl.hidden = true;
+    if ($("#sideCartEmpty")) $("#sideCartEmpty").hidden = false;
+  } else {
+    listEl.hidden = false;
+    if ($("#sideCartEmpty")) $("#sideCartEmpty").hidden = true;
+    listEl.innerHTML = cartJobs.map(j => `
+      <div class="cart-item">
+        <div class="cart-item-info">
+          <b>${lang === "bn" ? j.title : j.titleEn}</b>
+          <small>${lang === "bn" ? j.org : j.orgEn}</small>
+        </div>
+        <div class="cart-item-right">
+          <span class="cart-item-price">${formatPrice(j.fee || 99)}</span>
+          <button type="button" class="cart-remove-btn" data-remove-cart="${j.id}" aria-label="${tr("removeFromCart")}">×</button>
+        </div>
+      </div>
+    `).join("");
+
+    listEl.querySelectorAll("[data-remove-cart]").forEach(btn => {
+      btn.addEventListener("click", () => removeFromCart(+btn.dataset.removeCart));
+    });
+  }
+
+  if ($("#sideCartSubtotal")) $("#sideCartSubtotal").textContent = formatPrice(total);
+  if ($("#sideCartTotal")) $("#sideCartTotal").textContent = formatPrice(total);
+  if ($("#checkoutBtn")) $("#checkoutBtn").disabled = cartJobs.length === 0;
+  if ($("#clearCartBtn")) $("#clearCartBtn").hidden = cartJobs.length === 0;
+}
+
+function renderSavedAndOrders() {
+  const savedContainer = $("#profileSavedList");
+  const ordersContainer = $("#profileOrdersList");
+  if (!savedContainer && !ordersContainer) return;
+
+  const savedJobs = getSavedIds().map(id => jobs.find(j => j.id === id)).filter(Boolean);
+  const cartIds = getCartIds();
+
+  if ($("#savedCountBadge")) {
+    $("#savedCountBadge").textContent = lang === "bn" ? toBnDigits(savedJobs.length) : String(savedJobs.length);
+  }
+
+  if (savedContainer) {
+    if (savedJobs.length === 0) {
+      savedContainer.innerHTML = `
+        <div class="cart-empty">
+          <p style="margin:0 0 12px;">${tr("savedJobsEmpty")}</p>
+          <a class="btn btn-primary" href="jobs.html">${tr("browseCircularsBtn")}</a>
+        </div>
+      `;
+    } else {
+      savedContainer.innerHTML = savedJobs.map(j => {
+        const inCart = cartIds.includes(j.id);
+        return `
+          <div class="saved-job-row">
+            <div>
+              <h4>${lang === "bn" ? j.title : j.titleEn}</h4>
+              <small>${lang === "bn" ? j.org : j.orgEn} • ${tr("end")}: ${lang === "bn" ? j.deadline : j.deadlineEn} • <b>${formatPrice(j.fee || 99)}</b></small>
+            </div>
+            <div class="saved-job-btns">
+              <button type="button" class="btn btn-ghost" data-saved-view="${j.id}">${tr("details")}</button>
+              <button type="button" class="btn ${inCart ? "btn-cart-added" : "btn-primary"}" data-saved-cart="${j.id}">
+                ${tr(inCart ? "addedToCart" : "addToCart")}
+              </button>
+              <button type="button" class="btn btn-ghost" data-saved-remove="${j.id}">×</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      savedContainer.querySelectorAll("[data-saved-view]").forEach(btn => {
+        btn.addEventListener("click", () => openJob(+btn.dataset.savedView));
+      });
+      savedContainer.querySelectorAll("[data-saved-cart]").forEach(btn => {
+        btn.addEventListener("click", () => toggleCart(+btn.dataset.savedCart));
+      });
+      savedContainer.querySelectorAll("[data-saved-remove]").forEach(btn => {
+        btn.addEventListener("click", () => toggleSave(+btn.dataset.savedRemove));
+      });
+    }
+  }
+
+  const orders = getOrders();
+  if ($("#ordersCountBadge")) {
+    $("#ordersCountBadge").textContent = lang === "bn" ? toBnDigits(orders.length) : String(orders.length);
+  }
+
+  if (ordersContainer) {
+    if (orders.length === 0) {
+      ordersContainer.innerHTML = `<div class="cart-empty">${tr("ordersEmpty")}</div>`;
+    } else {
+      ordersContainer.innerHTML = orders.slice().reverse().map(ord => `
+        <article class="order-card">
+          <div class="order-card-top">
+            <span class="order-id">${ord.id}</span>
+            <span class="order-status-pill pending">⏳ ${ord.status || tr("orderPaidBadge")}</span>
+          </div>
+          <ul class="order-jobs-list">
+            ${ord.items.map(it => `<li>${lang === "bn" ? it.title : it.titleEn} — <b>${formatPrice(it.fee)}</b></li>`).join("")}
+          </ul>
+          <div class="order-card-foot">
+            <span>${ord.method}${ord.trxId ? ` • TrxID: ${ord.trxId}` : ""} • ${ord.date}</span>
+            <strong>${formatPrice(ord.total)}</strong>
+          </div>
+        </article>
+      `).join("");
+    }
+  }
+}
+
+function openJob(id) {
+  ensureJobModal();
+  const j = jobs.find(x => x.id === id);
+  if (!j || !$("#jobModal")) return;
+  const bn = lang === "bn";
+  const title = bn ? j.title : j.titleEn;
+  const org = bn ? j.org : j.orgEn;
+  const req = bn ? j.requirements : j.requirementsEn;
+  const inCart = getCartIds().includes(j.id);
+  const isSaved = getSavedIds().includes(j.id);
+  const detail = (label, value) => `<div class="detail-item"><small>${label}</small><b>${value}</b></div>`;
+
+  $("#modalContent").innerHTML = `
+    <div class="modal-org">${org}</div>
+    <h2 class="modal-title" id="modalTitle">${title}</h2>
+    <p class="modal-description">${bn ? j.description : j.descriptionEn}</p>
+    <div class="detail-grid">
+      ${detail(tr("vacancies"), bn ? j.vacancies : j.vacanciesEn)}
+      ${detail(tr("grade"), bn ? j.grade : j.gradeEn)}
+      ${detail(tr("salary"), bn ? j.salary : j.salaryEn)}
+      ${detail(tr("start"), bn ? j.start : j.startEn)}
+      ${detail(tr("end"), bn ? j.end : j.endEn)}
+      ${detail(tr("serviceChargeLabel"), formatPrice(j.fee || 99))}
+    </div>
+    <h3 class="modal-section-title">${tr("duties")}</h3>
+    <p class="modal-description">${bn ? j.duties : j.dutiesEn}</p>
+    <h3 class="modal-section-title">${tr("requirements")}</h3>
+    <ul class="modal-list">${req.map(x => `<li>${x}</li>`).join("")}</ul>
+    <div class="modal-actions">
+      <button type="button" class="btn ${inCart ? "btn-cart-added" : "btn-primary"}" id="modalCartBtn">
+        ${tr(inCart ? "addedToCart" : "addToCart")}
+      </button>
+      <button type="button" class="btn btn-outline" id="modalSaveBtn">
+        ${isSaved ? "♥" : "♡"} ${tr(isSaved ? "savedJob" : "saveJob")}
+      </button>
+      <a class="btn btn-ghost" href="${contactLinks.whatsapp}${encodeURIComponent((bn ? "আসসালামু আলাইকুম, আমি " : "Hello, I need support applying for ") + title)}" target="_blank" rel="noopener">${tr("apply")} ↗</a>
+    </div>
+    <p class="modal-disclaimer">${tr("disclaimer")}</p>
+  `;
+
+  $("#modalCartBtn").addEventListener("click", () => toggleCart(j.id));
+  $("#modalSaveBtn").addEventListener("click", () => toggleSave(j.id));
+  $("#jobModal").hidden = false;
+  document.body.style.overflow = "hidden";
+}
+
+function closeModal() {
+  if (!$("#jobModal")) return;
+  $("#jobModal").hidden = true;
+  document.body.style.overflow = "";
+}
+
+function openCheckout() {
+  ensureCheckoutModal();
+  const cartJobs = getCartIds().map(id => jobs.find(j => j.id === id)).filter(Boolean);
+  if (cartJobs.length === 0) {
+    $("#checkoutContent").innerHTML = `
+      <h2 class="modal-title" id="checkoutTitle">${tr("sideCartTitle")}</h2>
+      <div class="cart-empty" style="margin-top:16px;">${tr("cartEmptyText")}</div>
+      <div class="modal-actions">
+        <a class="btn btn-primary" href="jobs.html">${tr("browseCircularsBtn")}</a>
+      </div>
+    `;
+    $("#checkoutModal").hidden = false;
+    document.body.style.overflow = "hidden";
+    return;
+  }
+
+  let profile = {};
+  try {
+    profile = JSON.parse(localStorage.getItem(profileKey) || "{}");
+  } catch (e) {}
+
+  const total = cartJobs.reduce((sum, j) => sum + (j.fee || 99), 0);
+  const orderId = "JS-" + new Date().getFullYear() + "-" + Math.floor(1000 + Math.random() * 9000);
+  const amountText = "BDT " + total;
+
+  $("#checkoutContent").innerHTML = `
+    <h2 class="modal-title" id="checkoutTitle">${tr("checkoutTitle")}</h2>
+    <p class="modal-description">${tr("checkoutSub")}</p>
+    <form id="checkoutForm">
+      <div class="checkout-grid">
+        <div class="checkout-box">
+          <h3>${tr("applicantInfoTitle")}</h3>
+          <div class="checkout-fields">
+            <label><span>${tr("fullName")}</span><input name="name" required value="${(profile.name || "").replace(/"/g, "&quot;")}" placeholder="${lang === "bn" ? "আপনার নাম" : "Your name"}"></label>
+            <label><span>${tr("mobile")}</span><input name="phone" required inputmode="tel" value="${(profile.phone || "").replace(/"/g, "&quot;")}" placeholder="01XXXXXXXXX"></label>
+            <label><span>${tr("emailRequiredLabel")}</span><input name="email" type="email" required value="${(profile.email || "").replace(/"/g, "&quot;")}" placeholder="name@example.com"></label>
+          </div>
+          <h3 style="margin-top:16px;">${tr("selectedJobsSummary")} (${lang === "bn" ? toBnDigits(cartJobs.length) : cartJobs.length})</h3>
+          <div class="checkout-summary-list">
+            ${cartJobs.map(j => `
+              <div class="checkout-summary-item">
+                <span>${lang === "bn" ? j.title : j.titleEn}</span>
+                <b>${formatPrice(j.fee || 99)}</b>
+              </div>
+            `).join("")}
+          </div>
+          <div class="checkout-total-row">
+            <span>${tr("totalPayableLabel")}</span>
+            <b>${formatPrice(total)}</b>
+          </div>
+        </div>
+
+        <div class="checkout-box">
+          <h3>${tr("gatewayTitle")}</h3>
+          <div class="gateway-methods">
+            <label class="gateway-option selected"><input type="radio" name="gateway" value="bKash" required checked><span>bKash</span></label>
+            <label class="gateway-option"><input type="radio" name="gateway" value="Nagad" required><span>Nagad</span></label>
+            <label class="gateway-option"><input type="radio" name="gateway" value="Rocket" required><span>Rocket</span></label>
+          </div>
+          <div class="checkout-fields">
+            <label><span>${tr("trxIdLabel")}</span><input name="trxId" required placeholder="${tr("trxIdPlaceholder")}"></label>
+            <div class="checkout-session-row">
+              <label><span>${tr("paymentAmountLabel")}</span><input name="amount" required readonly value="${amountText}"></label>
+              <label><span>${tr("orderIdInputLabel")}</span><input name="orderId" required readonly value="${orderId}"></label>
+            </div>
+          </div>
+          <p class="modal-disclaimer" style="margin-top:10px;">${tr("gatewayDemoNote")}</p>
+          <button type="submit" id="checkoutSubmitBtn" class="btn btn-primary" style="width:100%;margin-top:10px;">
+            ${tr("payNowBtn")} (${formatPrice(total)})
+          </button>
+        </div>
+      </div>
+    </form>
+  `;
+
+  $("#checkoutForm").querySelectorAll('input[name="gateway"]').forEach(radio => {
+    radio.addEventListener("change", () => {
+      $("#checkoutForm").querySelectorAll(".gateway-option").forEach(opt => {
+        opt.classList.toggle("selected", opt.contains(radio) && radio.checked);
+      });
+    });
+  });
+
+  $("#checkoutForm").addEventListener("submit", async e => {
+    e.preventDefault();
+    const submitBtn = $("#checkoutSubmitBtn");
+    if (submitBtn) {
+      submitBtn.disabled = true;
+      submitBtn.textContent = tr("submittingPaymentBtn");
+    }
+
+    const fd = new FormData(e.target);
+    const name = String(fd.get("name") || "").trim();
+    const phone = String(fd.get("phone") || "").trim();
+    const email = String(fd.get("email") || "").trim();
+    const method = String(fd.get("gateway") || "bKash");
+    const trxId = String(fd.get("trxId") || "").trim();
+    const submittedOrderId = String(fd.get("orderId") || orderId).trim();
+    const submittedAmount = String(fd.get("amount") || amountText).trim();
+    const dateStr = new Date().toLocaleDateString(lang === "bn" ? "bn-BD" : "en-GB");
+
+    const isFormConfigured = Boolean(
+      GOOGLE_FORM_CONFIG.formActionUrl &&
+      GOOGLE_FORM_CONFIG.entries &&
+      GOOGLE_FORM_CONFIG.entries.orderId
+    );
+
+    let prefilledFormUrl = "";
+    if (isFormConfigured) {
+      const params = new URLSearchParams();
+      const map = GOOGLE_FORM_CONFIG.entries;
+      if (map.name) params.append(map.name, name);
+      if (map.phone) params.append(map.phone, phone);
+      if (map.email) params.append(map.email, email);
+      if (map.method) params.append(map.method, method);
+      if (map.trxId) params.append(map.trxId, trxId);
+      if (map.amount) params.append(map.amount, submittedAmount);
+      if (map.orderId) params.append(map.orderId, submittedOrderId);
+
+      if (GOOGLE_FORM_CONFIG.formViewUrl) {
+        const sep = GOOGLE_FORM_CONFIG.formViewUrl.includes("?") ? "&" : "?";
+        prefilledFormUrl = `${GOOGLE_FORM_CONFIG.formViewUrl}${sep}usp=pp_url&${params.toString()}`;
+      }
+
+      try {
+        await fetch(GOOGLE_FORM_CONFIG.formActionUrl, {
+          method: "POST",
+          mode: "no-cors",
+          headers: { "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8" },
+          body: params.toString()
+        });
+      } catch (err) {}
+    }
+
+    const order = {
+      id: submittedOrderId,
+      date: dateStr,
+      name,
+      phone,
+      email,
+      method,
+      trxId,
+      total,
+      status: "Pending",
+      items: cartJobs.map(j => ({
+        id: j.id,
+        title: j.title,
+        titleEn: j.titleEn,
+        fee: j.fee || 99
+      }))
+    };
+
+    const orders = getOrders();
+    orders.push(order);
+    writeList(ordersKey, orders);
+    clearCart();
+
+    const jobNamesText = order.items.map((it, idx) => `${idx + 1}. ${lang === "bn" ? it.title : it.titleEn} (৳${it.fee})`).join("\n");
+    const waText = lang === "bn"
+      ? `আসসালামু আলাইকুম, আমি চাকরি সাথীতে পেমেন্ট তথ্য জমা দিয়েছি (Status: Pending)।\nঅর্ডার আইডি: ${submittedOrderId}\nনাম: ${name}\nমোবাইল: ${phone}\nইমেইল: ${email}\nপেমেন্ট: ${method} (${submittedAmount})\nTrxID: ${trxId}\nনির্বাচিত চাকরি:\n${jobNamesText}`
+      : `Hello, I submitted payment details on Job Sathi (Status: Pending).\nOrder ID: ${submittedOrderId}\nName: ${name}\nMobile: ${phone}\nEmail: ${email}\nPayment: ${method} (${submittedAmount})\nTrxID: ${trxId}\nSelected Jobs:\n${jobNamesText}`;
+
+    $("#checkoutContent").innerHTML = `
+      <div class="payment-success">
+        <div class="success-badge">⏳</div>
+        <h2 class="modal-title" id="checkoutTitle">${tr("paymentSuccessTitle")}</h2>
+        <p class="modal-description">${tr("paymentSuccessText")}</p>
+        ${!isFormConfigured ? `<p class="modal-disclaimer">${tr("paymentPendingSetupNote")}</p>` : ""}
+        <div class="detail-grid" style="text-align:left;">
+          <div class="detail-item"><small>${tr("orderIdLabel")}</small><b>${submittedOrderId}</b></div>
+          <div class="detail-item"><small>${tr("paymentMethodLabel")}</small><b>${method} • ${formatPrice(total)}</b></div>
+          <div class="detail-item"><small>${tr("trxIdLabel")}</small><b>${trxId}</b></div>
+          <div class="detail-item"><small>Status</small><b>Pending</b></div>
+        </div>
+        <div class="modal-actions" style="justify-content:center;">
+          ${prefilledFormUrl ? `<a class="btn btn-ghost" href="${prefilledFormUrl}" target="_blank" rel="noopener">${tr("openPrefilledFormBtn")}</a>` : ""}
+          <a class="btn btn-primary" href="${contactLinks.whatsapp}${encodeURIComponent(waText)}" target="_blank" rel="noopener">${tr("sendOrderWaBtn")}</a>
+          <a class="btn btn-outline" href="profile.html#saved-jobs">${tr("goToProfileOrdersBtn")}</a>
+        </div>
+      </div>
+    `;
+  });
+
+  $("#checkoutModal").hidden = false;
+  document.body.style.overflow = "hidden";
+}
+
+function closeCheckout() {
+  if (!$("#checkoutModal")) return;
+  $("#checkoutModal").hidden = true;
+  document.body.style.overflow = "";
+}
+
+function updateServiceLinks() {
+  document.querySelectorAll("[data-package]").forEach(btn => {
+    const pkgKey = btn.dataset.package;
+    const pkgNames = {
+      basic: lang === "bn" ? "সিঙ্গেল আবেদন সহায়তা (৳৯৯)" : "Single Application Support (BDT 99)",
+      standard: lang === "bn" ? "মাসিক স্মার্ট প্যাকেজ (৳২৯৯)" : "Monthly Smart Pack (BDT 299)",
+      premier: lang === "bn" ? "প্রিমিয়ার আনলিমিটেড প্যাকেজ (৳৫৯৯)" : "Premier Unlimited Package (BDT 599)"
+    };
+    const msg = lang === "bn"
+      ? `আসসালামু আলাইকুম, আমি চাকরি সাথীর ${pkgNames[pkgKey] || ""} নিতে আগ্রহী।`
+      : `Hello, I am interested in Job Sathi's ${pkgNames[pkgKey] || ""}.`;
+    btn.href = contactLinks.whatsapp + encodeURIComponent(msg);
+  });
+}
+
+function updateProfileCompletion(data) {
+  const form = $("#profileForm");
+  if (!form) return;
+  const fields = Array.from(form.elements).filter(el => el.name);
+  const filled = fields.filter(el => String(data[el.name] || el.value || "").trim().length > 0).length;
+  const pct = fields.length ? Math.round((filled / fields.length) * 100) : 0;
+  if ($("#profileProgressPct")) {
+    $("#profileProgressPct").textContent = (lang === "bn" ? toBnDigits(pct) : pct) + "%";
+  }
+  if ($("#profileProgressBar")) {
+    $("#profileProgressBar").style.width = Math.max(pct, 6) + "%";
+  }
+}
+
+function applyLang() {
+  document.documentElement.lang = lang;
+  document.querySelectorAll("[data-i18n]").forEach(el => {
+    const k = el.dataset.i18n;
+    if (copy[lang][k]) el.innerHTML = copy[lang][k];
+  });
+  document.querySelectorAll("[data-placeholder]").forEach(el => {
+    el.placeholder = tr(el.dataset.placeholder);
+  });
+  if ($("#langToggle")) {
+    $("#langToggle").textContent = lang === "bn" ? "EN" : "বাংলা";
+  }
+  renderJobs();
+  renderCart();
+  renderSavedAndOrders();
+  renderDocuments();
+  updateHeaderAuthUI();
+  updateServiceLinks();
+  try {
+    const data = $("#profileForm")
+      ? Object.fromEntries(new FormData($("#profileForm")).entries())
+      : JSON.parse(localStorage.getItem(profileKey) || "{}");
+    updateProfileCompletion(data);
+  } catch (e) {}
+}
+
+function highlightActiveNav() {
+  const current = (window.location.pathname.split("/").pop() || "index.html").toLowerCase();
+  document.querySelectorAll("#mainNav a").forEach(a => {
+    const href = (a.getAttribute("href") || "").toLowerCase();
+    a.classList.toggle("active", href === current);
+  });
+}
+
+if ($("#langToggle")) {
+  $("#langToggle").addEventListener("click", () => {
+    lang = lang === "bn" ? "en" : "bn";
+    localStorage.setItem(langKey, lang);
+    applyLang();
+  });
+}
+
+if ($("#navCartBtn")) {
+  $("#navCartBtn").addEventListener("click", openCheckout);
+}
+if ($("#checkoutBtn")) {
+  $("#checkoutBtn").addEventListener("click", openCheckout);
+}
+if ($("#clearCartBtn")) {
+  $("#clearCartBtn").addEventListener("click", clearCart);
+}
+
+if ($("#searchInput")) $("#searchInput").addEventListener("input", renderJobs);
+if ($("#categoryFilter")) $("#categoryFilter").addEventListener("change", renderJobs);
+if ($("#statusFilter")) $("#statusFilter").addEventListener("change", renderJobs);
+
+if ($("#modalClose")) $("#modalClose").addEventListener("click", closeModal);
+if ($("#jobModal")) {
+  $("#jobModal").addEventListener("click", e => {
+    if (e.target.id === "jobModal") closeModal();
+  });
+}
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape") {
+    closeModal();
+    closeCheckout();
+  }
+});
+
+if ($("#menuToggle") && $("#mainNav")) {
+  $("#menuToggle").addEventListener("click", () => $("#mainNav").classList.toggle("open"));
+  document.querySelectorAll("#mainNav a").forEach(a => {
+    a.addEventListener("click", () => $("#mainNav").classList.remove("open"));
+  });
+}
+
+function loadProfile() {
+  const form = $("#profileForm");
+  if (!form) return;
+  try {
+    const data = JSON.parse(localStorage.getItem(profileKey) || "{}");
+    Object.entries(data).forEach(([k, v]) => {
+      const el = form.elements[k];
+      if (el) el.value = v;
+    });
+    updateProfileCompletion(data);
+  } catch (e) {}
+}
+
+if ($("#profileForm")) {
+  $("#profileForm").addEventListener("submit", async e => {
+    e.preventDefault();
+    const data = Object.fromEntries(new FormData(e.target).entries());
+
+    if (authSession && supabaseClient) {
+      const saveBtn = $("#saveProfileBtn");
+      if (saveBtn) {
+        saveBtn.disabled = true;
+        saveBtn.textContent = tr("savingProfile");
+      }
+      try {
+        const res = await apiFetch("/api/profile", {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            full_name: data.name || "",
+            mobile_number: data.phone || "",
+            date_of_birth: data.dob || null,
+            nid_number: data.nid || "",
+            gender: data.gender || "",
+            highest_education: data.education || "",
+            district: data.district || "",
+            ssc_result_board: data.sscResult || "",
+            hsc_result_board: data.hscResult || "",
+            graduation_details: data.gradSubject || "",
+            full_address: data.address || ""
+          })
+        });
+        currentProfile = res.profile;
+        localStorage.setItem(profileKey, JSON.stringify(data));
+        updateProfileCompletion(data);
+        if ($("#profileDisplayName") && currentProfile.full_name) {
+          $("#profileDisplayName").textContent = currentProfile.full_name;
+        }
+        if ($("#saveStatus")) $("#saveStatus").textContent = tr("cloudSaved");
+      } catch (err) {
+        if ($("#saveStatus")) $("#saveStatus").textContent = err.message;
+      } finally {
+        if (saveBtn) {
+          saveBtn.disabled = false;
+          saveBtn.textContent = tr("saveProfile");
+        }
+      }
+      return;
+    }
+
+    localStorage.setItem(profileKey, JSON.stringify(data));
+    updateProfileCompletion(data);
+    if ($("#saveStatus")) $("#saveStatus").textContent = tr("saved");
+  });
+
+  $("#profileForm").addEventListener("input", () => {
+    const data = Object.fromEntries(new FormData($("#profileForm")).entries());
+    updateProfileCompletion(data);
+  });
+}
+
+if ($("#clearProfile") && $("#profileForm")) {
+  $("#clearProfile").addEventListener("click", () => {
+    if (confirm(lang === "bn" ? "আপনার সংরক্ষিত প্রোফাইল মুছে ফেলবেন?" : "Clear your saved profile?")) {
+      localStorage.removeItem(profileKey);
+      $("#profileForm").reset();
+      updateProfileCompletion({});
+      if ($("#saveStatus")) $("#saveStatus").textContent = tr("cleared");
+    }
+  });
+}
+
+if ($("#copyProfileSummary") && $("#profileForm")) {
+  $("#copyProfileSummary").addEventListener("click", () => {
+    const data = Object.fromEntries(new FormData($("#profileForm")).entries());
+    const lines = Object.entries(data)
+      .filter(([, v]) => String(v).trim() !== "")
+      .map(([k, v]) => `${k}: ${v}`)
+      .join("\n");
+    if (!lines) return;
+    navigator.clipboard?.writeText(lines).then(() => {
+      if ($("#saveStatus")) $("#saveStatus").textContent = tr("copiedSummary");
+    });
+  });
+}
+
+document.querySelectorAll(".faq-tab").forEach(tab => {
+  tab.addEventListener("click", () => {
+    document.querySelectorAll(".faq-tab").forEach(t => t.classList.remove("active"));
+    tab.classList.add("active");
+    const cat = tab.dataset.faqCat;
+    document.querySelectorAll(".faq-list details").forEach(item => {
+      item.hidden = cat !== "all" && item.dataset.cat !== cat;
+    });
+  });
+});
+
+let supabaseClient = null;
+let authSession = null;
+let currentProfile = null;
+let currentDocuments = [];
+let activePhotoBlobUrl = null;
+let pendingDocType = "other_document";
+let pendingReplaceDocId = null;
+
+async function apiFetch(url, options = {}) {
+  const headers = { ...(options.headers || {}) };
+  if (authSession?.access_token) {
+    headers.Authorization = `Bearer ${authSession.access_token}`;
+  }
+  const res = await fetch(url, { ...options, headers });
+  const contentType = res.headers.get("content-type") || "";
+  if (contentType.includes("application/json")) {
+    const json = await res.json();
+    if (!res.ok) throw new Error(json.error || `Request failed (${res.status})`);
+    return json;
+  }
+  if (!res.ok) {
+    throw new Error(`Request failed (${res.status})`);
+  }
+  return res;
+}
+
+function updateHeaderAuthUI() {
+  const navCta = $("#navAuthCta");
+  const navLogout = $("#navLogoutBtn");
+  if (!navCta) return;
+
+  if (authSession) {
+    const label = currentProfile?.client_code
+      ? `${currentProfile.client_code} • ${tr("dashboardCta")}`
+      : `${tr("dashboardCta")} ↗`;
+    navCta.textContent = label;
+    navCta.href = "profile.html";
+    if (navLogout) navLogout.hidden = false;
+  } else {
+    navCta.textContent = tr("profileBtn");
+    navCta.href = "profile.html";
+    if (navLogout) navLogout.hidden = true;
+  }
+}
+
+function formatBytes(bytes) {
+  const num = Number(bytes || 0);
+  if (num < 1024) return `${num} B`;
+  if (num < 1024 * 1024) return `${(num / 1024).toFixed(1)} KB`;
+  return `${(num / (1024 * 1024)).toFixed(2)} MB`;
+}
+
+function getDocTypeLabel(docType) {
+  const map = {
+    profile_photo: "docTypePhoto",
+    educational_certificate: "docTypeEdu",
+    nid_birth_certificate: "docTypeNid",
+    other_document: "docTypeOther"
+  };
+  return tr(map[docType] || "docTypeOther");
+}
+
+function populateProfileFormFromCloud(profile) {
+  const form = $("#profileForm");
+  if (!form || !profile) return;
+
+  const mapped = {
+    name: profile.full_name || "",
+    phone: profile.mobile_number || "",
+    email: profile.email || "",
+    dob: profile.date_of_birth || "",
+    nid: profile.nid_number || "",
+    gender: profile.gender || "",
+    education: profile.highest_education || "",
+    district: profile.district || "",
+    sscResult: profile.ssc_result_board || "",
+    hscResult: profile.hsc_result_board || "",
+    gradSubject: profile.graduation_details || "",
+    address: profile.full_address || ""
+  };
+
+  Object.entries(mapped).forEach(([k, v]) => {
+    const el = form.elements[k];
+    if (el) el.value = v;
+  });
+
+  localStorage.setItem(profileKey, JSON.stringify(mapped));
+  updateProfileCompletion(mapped);
+
+  if ($("#clientCodeBadge")) $("#clientCodeBadge").textContent = profile.client_code || "CLIENT";
+  if ($("#formClientBadge")) $("#formClientBadge").textContent = profile.client_code || "CLIENT";
+  if ($("#profileDisplayName")) $("#profileDisplayName").textContent = profile.full_name || profile.email || "-";
+  if ($("#profileDisplayEmail")) $("#profileDisplayEmail").textContent = profile.email || "-";
+}
+
+async function refreshAvatarPreview() {
+  const box = $("#profileAvatarPreview");
+  if (!box) return;
+  const photoDoc = currentDocuments.find(d => d.doc_type === "profile_photo");
+
+  if (activePhotoBlobUrl) {
+    URL.revokeObjectURL(activePhotoBlobUrl);
+    activePhotoBlobUrl = null;
+  }
+
+  if (!photoDoc || !authSession) {
+    const ch = (currentProfile?.full_name || currentProfile?.email || "আ").trim().charAt(0).toUpperCase() || "আ";
+    box.innerHTML = ch;
+    return;
+  }
+
+  try {
+    const res = await apiFetch(`/api/documents/${photoDoc.id}/file?inline=1`);
+    const blob = await res.blob();
+    activePhotoBlobUrl = URL.createObjectURL(blob);
+    box.innerHTML = `<img src="${activePhotoBlobUrl}" alt="Profile Photo">`;
+  } catch (_) {}
+}
+
+function renderDocuments() {
+  const list = $("#documentsList");
+  if (!list) return;
+
+  if ($("#docsCountBadge")) {
+    $("#docsCountBadge").textContent = lang === "bn" ? toBnDigits(currentDocuments.length) : String(currentDocuments.length);
+  }
+
+  if (currentDocuments.length === 0) {
+    list.innerHTML = `<div class="cart-empty">${tr("docsEmpty")}</div>`;
+    return;
+  }
+
+  list.innerHTML = currentDocuments.map(doc => {
+    const dt = doc.updated_at ? new Date(doc.updated_at).toLocaleDateString(lang === "bn" ? "bn-BD" : "en-GB") : "";
+    return `
+      <div class="doc-row">
+        <div class="doc-row-info">
+          <b><span class="doc-type-badge">${getDocTypeLabel(doc.doc_type)}</span>${doc.file_name}</b>
+          <small>${formatBytes(doc.file_size)}${dt ? ` • ${dt}` : ""}</small>
+        </div>
+        <div class="doc-row-actions">
+          <button type="button" class="btn btn-ghost" data-doc-view="${doc.id}">${tr("docViewBtn")}</button>
+          <button type="button" class="btn btn-ghost" data-doc-download="${doc.id}">${tr("docDownloadBtn")}</button>
+          <button type="button" class="btn btn-outline" data-doc-replace="${doc.id}">${tr("docReplaceBtn")}</button>
+          <button type="button" class="btn btn-danger-ghost" data-doc-delete="${doc.id}">${tr("docDeleteBtn")}</button>
+        </div>
+      </div>
+    `;
+  }).join("");
+
+  list.querySelectorAll("[data-doc-view]").forEach(btn => {
+    btn.addEventListener("click", () => handleDocDownload(btn.dataset.docView, true));
+  });
+  list.querySelectorAll("[data-doc-download]").forEach(btn => {
+    btn.addEventListener("click", () => handleDocDownload(btn.dataset.docDownload, false));
+  });
+  list.querySelectorAll("[data-doc-replace]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      pendingReplaceDocId = btn.dataset.docReplace;
+      $("#replaceDocFileInput")?.click();
+    });
+  });
+  list.querySelectorAll("[data-doc-delete]").forEach(btn => {
+    btn.addEventListener("click", () => handleDocDelete(btn.dataset.docDelete));
+  });
+}
+
+async function handleDocDownload(docId, inline) {
+  const doc = currentDocuments.find(d => d.id === docId);
+  if (!doc) return;
+  try {
+    const res = await apiFetch(`/api/documents/${docId}/file${inline ? "?inline=1" : ""}`);
+    const blob = await res.blob();
+    const url = URL.createObjectURL(blob);
+    if (inline) {
+      window.open(url, "_blank", "noopener");
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+    } else {
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = doc.file_name || "document";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 5000);
+    }
+  } catch (err) {
+    if ($("#docActionStatus")) {
+      $("#docActionStatus").hidden = false;
+      $("#docActionStatus").textContent = err.message;
+    }
+  }
+}
+
+async function handleDocDelete(docId) {
+  if (!confirm(lang === "bn" ? "এই ডকুমেন্টটি স্থায়ীভাবে মুছে ফেলবেন?" : "Delete this document permanently?")) {
+    return;
+  }
+  try {
+    await apiFetch(`/api/documents/${docId}`, { method: "DELETE" });
+    await loadCloudDashboard();
+  } catch (err) {
+    if ($("#docActionStatus")) {
+      $("#docActionStatus").hidden = false;
+      $("#docActionStatus").textContent = err.message;
+    }
+  }
+}
+
+async function uploadClientFile(docType, file, replaceId = null) {
+  if (!file || !authSession) return;
+  const statusEl = docType === "profile_photo" ? $("#photoUploadStatus") : $("#docActionStatus");
+  if (statusEl) {
+    statusEl.hidden = false;
+    statusEl.textContent = tr("uploadingPhoto");
+  }
+
+  const fd = new FormData();
+  if (!replaceId) fd.append("doc_type", docType);
+  fd.append("file", file);
+
+  try {
+    if (replaceId) {
+      await apiFetch(`/api/documents/${replaceId}`, { method: "PUT", body: fd });
+    } else {
+      await apiFetch("/api/documents", { method: "POST", body: fd });
+    }
+    await loadCloudDashboard();
+    if (statusEl) {
+      statusEl.hidden = false;
+      statusEl.textContent = docType === "profile_photo" ? tr("photoUploaded") : tr("cloudSaved");
+    }
+  } catch (err) {
+    if (statusEl) {
+      statusEl.hidden = false;
+      statusEl.textContent = err.message;
+    }
+  }
+}
+
+async function loadCloudDashboard() {
+  if (!authSession) return;
+  const data = await apiFetch("/api/me");
+  currentProfile = data.profile;
+  currentDocuments = data.documents || [];
+  updateHeaderAuthUI();
+
+  if ($("#authGatePanel")) $("#authGatePanel").hidden = true;
+  if ($("#profileForm")) $("#profileForm").hidden = false;
+  if ($("#profilePhotoBox")) $("#profilePhotoBox").hidden = false;
+  if ($("#clientIdRow")) $("#clientIdRow").hidden = false;
+  if ($("#documentsSection")) $("#documentsSection").hidden = false;
+
+  populateProfileFormFromCloud(currentProfile);
+  renderDocuments();
+  await refreshAvatarPreview();
+}
+
+function showLoggedOutDashboard() {
+  currentProfile = null;
+  currentDocuments = [];
+  updateHeaderAuthUI();
+
+  if ($("#authGatePanel")) {
+    $("#authGatePanel").hidden = false;
+    if ($("#profileForm")) $("#profileForm").hidden = true;
+    if ($("#profilePhotoBox")) $("#profilePhotoBox").hidden = true;
+    if ($("#clientIdRow")) $("#clientIdRow").hidden = true;
+    if ($("#documentsSection")) $("#documentsSection").hidden = true;
+  }
+  refreshAvatarPreview();
+  renderDocuments();
+}
+
+async function handleGoogleSignIn() {
+  if (!supabaseClient) {
+    if ($("#authErrorMsg")) {
+      $("#authErrorMsg").hidden = false;
+      $("#authErrorMsg").textContent = lang === "bn"
+        ? "সার্ভার ও Supabase সংযোগ চালু করুন (npm start)।"
+        : "Start the Node server (npm start) with Supabase configured.";
+    }
+    return;
+  }
+  const { error } = await supabaseClient.auth.signInWithOAuth({
+    provider: "google",
+    options: {
+      redirectTo: `${window.location.origin}/profile.html`,
+      scopes: "openid email profile"
+    }
+  });
+  if (error && $("#authErrorMsg")) {
+    $("#authErrorMsg").hidden = false;
+    $("#authErrorMsg").textContent = error.message;
+  }
+}
+
+async function handleLogout() {
+  if (supabaseClient) {
+    await supabaseClient.auth.signOut();
+  }
+  authSession = null;
+  showLoggedOutDashboard();
+}
+
+async function initAuthAndDashboard() {
+  if ($("#googleSignInBtn")) {
+    $("#googleSignInBtn").addEventListener("click", handleGoogleSignIn);
+  }
+  if ($("#logoutBtn")) $("#logoutBtn").addEventListener("click", handleLogout);
+  if ($("#navLogoutBtn")) $("#navLogoutBtn").addEventListener("click", handleLogout);
+
+  if ($("#photoUploadBtn") && $("#photoFileInput")) {
+    $("#photoUploadBtn").addEventListener("click", () => $("#photoFileInput").click());
+    $("#photoFileInput").addEventListener("change", e => {
+      const f = e.target.files?.[0];
+      e.target.value = "";
+      if (f) uploadClientFile("profile_photo", f);
+    });
+  }
+
+  document.querySelectorAll("[data-upload-doc]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      pendingDocType = btn.dataset.uploadDoc || "other_document";
+      $("#docFileInput")?.click();
+    });
+  });
+
+  if ($("#docFileInput")) {
+    $("#docFileInput").addEventListener("change", e => {
+      const f = e.target.files?.[0];
+      e.target.value = "";
+      if (f) uploadClientFile(pendingDocType, f);
+    });
+  }
+
+  if ($("#replaceDocFileInput")) {
+    $("#replaceDocFileInput").addEventListener("change", e => {
+      const f = e.target.files?.[0];
+      const replaceId = pendingReplaceDocId;
+      pendingReplaceDocId = null;
+      e.target.value = "";
+      if (f && replaceId) uploadClientFile("other_document", f, replaceId);
+    });
+  }
+
+  if (!window.supabase) return;
+
+  try {
+    const res = await fetch("/api/public-config");
+    if (!res.ok) return;
+    const cfg = await res.json();
+    if (!cfg.supabaseUrl || !cfg.supabaseAnonKey) return;
+
+    supabaseClient = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey);
+
+    const { data: sessData } = await supabaseClient.auth.getSession();
+    authSession = sessData?.session || null;
+
+    if (authSession) {
+      await loadCloudDashboard().catch(err => {
+        if ($("#authErrorMsg")) {
+          $("#authErrorMsg").hidden = false;
+          $("#authErrorMsg").textContent = err.message;
+        }
+      });
+    } else {
+      showLoggedOutDashboard();
+    }
+
+    supabaseClient.auth.onAuthStateChange(async (_event, session) => {
+      authSession = session || null;
+      if (authSession) {
+        await loadCloudDashboard().catch(() => {});
+      } else {
+        showLoggedOutDashboard();
+      }
+    });
+  } catch (_) {}
+}
+
+highlightActiveNav();
+loadProfile();
+applyLang();
+initAuthAndDashboard();

@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0b3b2e">
+  <title>চাকরি সাথী — সরকারি চাকরির আবেদন সহায়তা</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="topline">
+    <div class="container topline-inner">
+      <span data-i18n="topline">আপনার ঘরে বসেই সরকারি চাকরির আবেদন প্রস্তুতি ও সহায়তা</span>
+      <span class="top-contact">☎ 01XXXXXXXXX <i>•</i> 09:00 AM – 09:00 PM</span>
+    </div>
+  </div>
+
+  <header class="header">
+    <div class="container nav-wrap">
+      <a class="brand" href="index.html" aria-label="চাকরি সাথী হোম">
+        <span class="brand-mark">চা<span>সা</span></span>
+        <span class="brand-copy"><b>চাকরি সাথী</b><small>JOB SATHI</small></span>
+      </a>
+      <button class="menu-toggle" id="menuToggle" aria-label="Open menu">☰</button>
+      <nav id="mainNav">
+        <a href="jobs.html" data-i18n="navJobs">চাকরির বিজ্ঞপ্তি</a>
+        <a href="how-it-works.html" data-i18n="navHow">যেভাবে কাজ করে</a>
+        <a href="services.html" data-i18n="navServices">সার্ভিস</a>
+        <a href="profile.html" data-i18n="navProfile">আমার প্রোফাইল</a>
+        <a href="faq.html" data-i18n="navFaq">সাধারণ প্রশ্ন</a>
+      </nav>
+      <div class="nav-actions">
+        <button type="button" class="cart-nav-btn" id="navCartBtn" aria-label="Cart">🛒 <span data-i18n="navCart">কার্ট</span> <span class="cart-badge" id="navCartCount">০</span></button>
+        <button class="lang-btn" id="langToggle">EN</button>
+        <a class="btn btn-dark nav-cta" id="navAuthCta" href="profile.html" data-i18n="profileBtn">প্রোফাইল তৈরি করুন ↗</a>
+        <button type="button" class="btn btn-ghost nav-cta" id="navLogoutBtn" hidden data-i18n="logoutBtn">লগআউট</button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="container hero-grid">
+        <div class="hero-copy">
+          <div class="eyebrow"><span class="live-dot"></span><span data-i18n="heroEyebrow">আপনার চাকরির প্রস্তুতির বিশ্বস্ত সঙ্গী</span></div>
+          <h1 data-i18n="heroTitle">সরকারি চাকরির আবেদন,<br><em>এখন আরও সহজ।</em></h1>
+          <p data-i18n="heroText">বারবার তথ্য পূরণ নয়। একবার আপনার প্রোফাইল তৈরি করুন, পছন্দের চাকরি খুঁজুন এবং আবেদন প্রক্রিয়ায় ঘরে বসেই সহায়তা নিন।</p>
+          <div class="hero-actions">
+            <a href="jobs.html" class="btn btn-primary" data-i18n="browseJobs">চাকরি খুঁজুন <span>↗</span></a>
+            <a href="how-it-works.html" class="text-link" data-i18n="howWorks">কীভাবে কাজ করে? <span>→</span></a>
+          </div>
+          <div class="trust-row">
+            <div class="avatar-stack"><b>✓</b><b>✓</b><b>✓</b></div>
+            <span data-i18n="trustText">সহজ গাইড • ব্যক্তিগত সহায়তা • সময় বাঁচান</span>
+          </div>
+        </div>
+        <div class="hero-visual">
+          <div class="visual-orbit orbit-one"></div>
+          <div class="visual-orbit orbit-two"></div>
+          <div class="hero-card main-visual-card">
+            <div class="visual-top">
+              <span class="mini-icon">✦</span>
+              <span data-i18n="profileReady">আপনার ক্যারিয়ার প্রোফাইল</span>
+              <span class="status-pill">● <span data-i18n="ready">প্রস্তুত</span></span>
+            </div>
+            <div class="profile-preview">
+              <div class="profile-avatar">আ</div>
+              <div>
+                <b data-i18n="candidate">আপনার নাম</b>
+                <small data-i18n="candidateSub">চাকরিপ্রার্থী • বাংলাদেশ</small>
+              </div>
+            </div>
+            <div class="progress-label">
+              <span data-i18n="profileProgress">প্রোফাইল সম্পন্ন</span>
+              <b>৮০%</b>
+            </div>
+            <div class="progress"><span></span></div>
+            <div class="visual-checks">
+              <span>✓ <span data-i18n="personalInfo">ব্যক্তিগত তথ্য</span></span>
+              <span>✓ <span data-i18n="education">শিক্ষাগত যোগ্যতা</span></span>
+              <span class="pending">○ <span data-i18n="documents">ডকুমেন্ট</span></span>
+            </div>
+          </div>
+          <div class="float-card float-top">
+            <span class="float-icon">⌁</span>
+            <div><b>২৪/৭</b><small data-i18n="access">প্রোফাইল অ্যাক্সেস</small></div>
+          </div>
+          <div class="float-card float-bottom">
+            <span class="float-icon green">↗</span>
+            <div><b data-i18n="easyApply">সহজ আবেদন</b><small data-i18n="guidedSupport">ধাপে ধাপে সহায়তা</small></div>
+          </div>
+        </div>
+      </div>
+      <div class="container hero-stats">
+        <div><b>০১</b><span data-i18n="stat1">একবার প্রোফাইল তৈরি</span></div>
+        <div><b>০২</b><span data-i18n="stat2">চাকরি অনুযায়ী তথ্য প্রস্তুত</span></div>
+        <div><b>০৩</b><span data-i18n="stat3">সহায়তা নিয়ে আবেদন সম্পন্ন</span></div>
+      </div>
+    </section>
+
+    <section class="ticker-wrap">
+      <div class="container ticker">
+        <span class="ticker-label" data-i18n="notice">সর্বশেষ আপডেট</span>
+        <div class="ticker-text" data-i18n="ticker">নতুন নিয়োগ বিজ্ঞপ্তি নিয়মিত যুক্ত হচ্ছে — আবেদন করার আগে অবশ্যই মূল বিজ্ঞপ্তি যাচাই করুন।</div>
+        <a href="jobs.html" aria-label="Jobs">↗</a>
+      </div>
+    </section>
+
+    <section class="section jobs-section" id="jobs">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <div class="eyebrow muted"><span class="live-dot"></span><span data-i18n="opportunities">ক্যারিয়ারের সুযোগ</span></div>
+            <h2 data-i18n="jobsTitle">চলমান চাকরির বিজ্ঞপ্তি</h2>
+            <p data-i18n="jobsSub">আপনার যোগ্যতা ও পছন্দ অনুযায়ী সুযোগ খুঁজে নিন।</p>
+          </div>
+          <a class="view-all" href="jobs.html" data-i18n="viewAll">সব বিজ্ঞপ্তি দেখুন ↗</a>
+        </div>
+        <div class="filter-row">
+          <div class="search-box">
+            <span>⌕</span>
+            <input id="searchInput" type="search" data-placeholder="searchPlaceholder" placeholder="পদ, মন্ত্রণালয় বা প্রতিষ্ঠানের নাম লিখুন">
+          </div>
+          <select id="categoryFilter" aria-label="Category">
+            <option value="all" data-i18n="allCategory">সব ক্যাটাগরি</option>
+            <option value="admin" data-i18n="admin">প্রশাসন</option>
+            <option value="education" data-i18n="educationCat">শিক্ষা</option>
+            <option value="health" data-i18n="health">স্বাস্থ্য</option>
+            <option value="finance" data-i18n="finance">অর্থ ও হিসাব</option>
+          </select>
+          <select id="statusFilter" aria-label="Status">
+            <option value="all" data-i18n="allStatus">সব অবস্থা</option>
+            <option value="open" data-i18n="openOnly">আবেদন চলছে</option>
+            <option value="soon" data-i18n="closingSoon">শিগগির শেষ</option>
+          </select>
+        </div>
+        <div class="jobs-shop-layout">
+          <div>
+            <div class="jobs-grid" id="jobsGrid"></div>
+            <div class="empty-state" id="emptyState" hidden data-i18n="noJobs">কোনো বিজ্ঞপ্তি পাওয়া যায়নি। অন্য শব্দ দিয়ে খুঁজুন।</div>
+            <p class="demo-note" data-i18n="demoNote">* এখানে নমুনা বিজ্ঞপ্তি দেখানো হয়েছে। প্রকাশের আগে প্রতিটি চাকরির তথ্য ও তারিখ অফিসিয়াল সার্কুলার থেকে যাচাই করুন।</p>
+          </div>
+          <aside class="side-cart" aria-label="Application Cart">
+            <div class="side-cart-head">
+              <h3>🛒 <span data-i18n="sideCartTitle">আবেদন কার্ট</span></h3>
+              <span class="side-cart-count" id="sideCartCount">০টি নির্বাচিত</span>
+            </div>
+            <div class="cart-empty" id="sideCartEmpty" data-i18n="cartEmptyText">এখনো কোনো চাকরি কার্টে যোগ করা হয়নি। বাম পাশের যেকোনো সার্কুলার থেকে 'কার্টে যোগ করুন +' বাটনে ক্লিক করুন।</div>
+            <div class="cart-items-list" id="sideCartItems" hidden></div>
+            <div class="cart-summary">
+              <div class="cart-summary-row">
+                <span data-i18n="subtotalLabel">মোট সার্ভিস ফি</span>
+                <span id="sideCartSubtotal">৳০</span>
+              </div>
+              <div class="cart-summary-row total">
+                <span data-i18n="totalPayableLabel">সর্বমোট পরিশোধযোগ্য</span>
+                <b id="sideCartTotal">৳০</b>
+              </div>
+            </div>
+            <div class="side-cart-actions">
+              <button type="button" class="btn btn-primary" id="checkoutBtn" disabled data-i18n="checkoutBtn">চেকআউট ও পেমেন্ট করুন →</button>
+              <button type="button" class="btn btn-ghost" id="clearCartBtn" hidden data-i18n="clearCartBtn">কার্ট খালি করুন</button>
+              <a class="side-cart-saved-link" href="profile.html#saved-jobs" data-i18n="viewSavedInProfile">সেভ করা চাকরি প্রোফাইলে দেখুন →</a>
+            </div>
+          </aside>
+        </div>
+      </div>
+    </section>
+
+    <section class="section how-section" id="how">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <div class="eyebrow muted"><span class="live-dot"></span><span data-i18n="simpleProcess">সহজ প্রক্রিয়া</span></div>
+            <h2 data-i18n="howTitle">মাত্র ৩ ধাপে এগিয়ে যান</h2>
+            <p data-i18n="howSub">চাকরির আবেদন প্রস্তুতির ঝামেলা কমাতে আমরা পাশে আছি।</p>
+          </div>
+          <a class="view-all" href="how-it-works.html" data-i18n="viewProcessDetails">বিস্তারিত প্রক্রিয়া দেখুন →</a>
+        </div>
+        <div class="steps-grid">
+          <article class="step-card">
+            <span class="step-no">01</span>
+            <div class="step-icon">▤</div>
+            <h3 data-i18n="step1Title">প্রোফাইল তৈরি করুন</h3>
+            <p data-i18n="step1Text">ব্যক্তিগত, যোগাযোগ ও শিক্ষাগত তথ্য একবার সংরক্ষণ করুন।</p>
+          </article>
+          <article class="step-card featured-step">
+            <span class="step-no">02</span>
+            <div class="step-icon">⌕</div>
+            <h3 data-i18n="step2Title">পছন্দের চাকরি বাছুন</h3>
+            <p data-i18n="step2Text">যোগ্যতা, পদ, বেতন ও সময়সীমা দেখে সিদ্ধান্ত নিন।</p>
+          </article>
+          <article class="step-card">
+            <span class="step-no">03</span>
+            <div class="step-icon">↗</div>
+            <h3 data-i18n="step3Title">আবেদনে সহায়তা নিন</h3>
+            <p data-i18n="step3Text">WhatsApp বা Telegram-এ যোগাযোগ করে পরবর্তী ধাপ জানুন।</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section services-section" id="services">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <div class="eyebrow muted"><span class="live-dot"></span><span data-i18n="servicesEyebrow">আমাদের সার্ভিস ও প্যাকেজ</span></div>
+            <h2 data-i18n="servicesTitle">আপনার প্রয়োজন অনুযায়ী সার্ভিস ও প্রিমিয়ার প্রাইসিং</h2>
+            <p data-i18n="servicesSub">প্রোফাইল প্রস্তুতি, ছবি-স্বাক্ষর রিসাইজ থেকে শুরু করে ধাপে ধাপে আবেদন সহায়তা — স্বচ্ছ মূল্যে।</p>
+          </div>
+          <a class="view-all" href="services.html" data-i18n="viewAllServices">সার্ভিস ও প্রাইসিং দেখুন ↗</a>
+        </div>
+
+        <div class="pricing-grid">
+          <article class="pricing-card">
+            <div class="pricing-top">
+              <span class="pricing-tier" data-i18n="pkg1Tier">বেসিক সার্ভিস</span>
+              <span class="pricing-badge" data-i18n="pkg1Badge">একক আবেদন</span>
+            </div>
+            <h3 data-i18n="pkg1Title">সিঙ্গেল আবেদন সহায়তা</h3>
+            <p class="pricing-desc" data-i18n="pkg1Desc">যারা কেবল একটি নির্দিষ্ট চাকরির আবেদন নির্ভুলভাবে প্রস্তুত করতে চান।</p>
+            <div class="price-row">
+              <span class="price-amount" data-i18n="pkg1Price">৳৯৯</span>
+              <span class="price-unit" data-i18n="pkg1Unit">/ প্রতি আবেদন</span>
+            </div>
+            <ul class="pricing-features">
+              <li data-i18n="pkg1F1">১টি চাকরির সম্পূর্ণ আবেদন প্রস্তুতি সহায়তা</li>
+              <li data-i18n="pkg1F2">ছবি (300×300) ও স্বাক্ষর (300×80) নির্ধারিত সাইজে রিসাইজ</li>
+              <li data-i18n="pkg1F3">যোগ্যতা ও ফর্মের তথ্য একবার ক্রস-চেক</li>
+              <li data-i18n="pkg1F4">WhatsApp-এ ধাপে ধাপে আবেদন গাইডলাইন</li>
+            </ul>
+            <a class="btn btn-outline pricing-cta" data-package="basic" href="#" target="_blank" rel="noopener" data-i18n="pkg1Btn">বেসিক সার্ভিস নিন ↗</a>
+          </article>
+
+          <article class="pricing-card featured">
+            <div class="pricing-top">
+              <span class="pricing-tier" data-i18n="pkg2Tier">স্ট্যান্ডার্ড প্যাকেজ</span>
+              <span class="pricing-badge" data-i18n="pkg2Badge">সবচেয়ে জনপ্রিয়</span>
+            </div>
+            <h3 data-i18n="pkg2Title">মাসিক স্মার্ট প্যাক</h3>
+            <p class="pricing-desc" data-i18n="pkg2Desc">নিয়মিত চাকরিতে আবেদনকারীদের জন্য সাশ্রয়ী এবং পূর্ণাঙ্গ মাসিক প্যাকেজ।</p>
+            <div class="price-row">
+              <span class="price-amount" data-i18n="pkg2Price">৳২৯৯</span>
+              <span class="price-unit" data-i18n="pkg2Unit">/ ৩০ দিন</span>
+            </div>
+            <ul class="pricing-features">
+              <li data-i18n="pkg2F1">সর্বোচ্চ ৫টি চাকরির আবেদন প্রস্তুতি ও সহায়তা</li>
+              <li data-i18n="pkg2F2">সম্পূর্ণ ক্যারিয়ার প্রোফাইল ও ডকুমেন্ট ফোল্ডার রেডি</li>
+              <li data-i18n="pkg2F3">সকল পোর্টালের জন্য ছবি ও স্বাক্ষর একবারে প্রস্তুত</li>
+              <li data-i18n="pkg2F4">আবেদনের শেষ তারিখ ও অ্যাডমিট কার্ড রিমাইন্ডার</li>
+              <li data-i18n="pkg2F5">অগ্রাধিকার ভিত্তিতে WhatsApp ও Telegram সাপোর্ট</li>
+            </ul>
+            <a class="btn btn-light pricing-cta" data-package="standard" href="#" target="_blank" rel="noopener" data-i18n="pkg2Btn">স্ট্যান্ডার্ড প্যাক নিন ↗</a>
+          </article>
+
+          <article class="pricing-card">
+            <div class="pricing-top">
+              <span class="pricing-tier" data-i18n="pkg3Tier">প্রিমিয়ার প্রাইস</span>
+              <span class="pricing-badge" data-i18n="pkg3Badge">প্রিমিয়ার / সেরা ভ্যালু</span>
+            </div>
+            <h3 data-i18n="pkg3Title">প্রিমিয়ার আনলিমিটেড</h3>
+            <p class="pricing-desc" data-i18n="pkg3Desc">বিসিএস, প্রাথমিক শিক্ষক, মন্ত্রণালয়সহ সব আবেদনে সর্বোচ্চ প্রায়োরিটি ও ডেডিকেটেড সাপোর্ট।</p>
+            <div class="price-row">
+              <span class="price-amount" data-i18n="pkg3Price">৳৫৯৯</span>
+              <span class="price-unit" data-i18n="pkg3Unit">/ ৯০ দিন</span>
+            </div>
+            <ul class="pricing-features">
+              <li data-i18n="pkg3F1">৯০ দিনে আনলিমিটেড চাকরির আবেদন প্রস্তুতি সহায়তা</li>
+              <li data-i18n="pkg3F2">যোগ্যতা অনুযায়ী পার্সোনালাইজড সার্কুলার অ্যালার্ট</li>
+              <li data-i18n="pkg3F3">প্রতিটি ফর্ম ২ বার ক্রস-চেক ও ভুল প্রতিরোধ রিভিউ</li>
+              <li data-i18n="pkg3F4">ডেডিকেটেড সাপোর্ট প্রতিনিধি (সকাল ৯টা – রাত ৯টা)</li>
+              <li data-i18n="pkg3F5">অ্যাডমিট কার্ড, সিট প্ল্যান ও রেজাল্ট আপডেট</li>
+            </ul>
+            <a class="btn btn-primary pricing-cta" data-package="premier" href="#" target="_blank" rel="noopener" data-i18n="pkg3Btn">প্রিমিয়ার প্যাকেজ নিন ↗</a>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section profile-section" id="profile">
+      <div class="container profile-layout">
+        <div class="profile-intro">
+          <div class="eyebrow"><span class="live-dot"></span><span data-i18n="profileSpace">আপনার ব্যক্তিগত স্পেস</span></div>
+          <h2 data-i18n="profileTitle">একবার তথ্য দিন,<br><em>বারবার নয়।</em></h2>
+          <p data-i18n="profileText">আপনার বেসিক তথ্য ও শিক্ষাগত যোগ্যতা এই ব্রাউজারে সংরক্ষণ করে রাখুন। পরবর্তীতে আবেদন সহায়তা চাইলে তথ্যগুলো সহজে হাতের কাছে পাবেন।</p>
+          <div class="privacy-note">
+            <span>♢</span>
+            <div>
+              <b data-i18n="privacyTitle">আপনার তথ্য, আপনার নিয়ন্ত্রণে</b>
+              <small data-i18n="privacyText">ডেমো সংস্করণে তথ্য শুধু এই ডিভাইসের ব্রাউজারে থাকে। সার্ভারে পাঠানো হয় না।</small>
+            </div>
+          </div>
+          <p style="margin-top:20px;display:flex;gap:10px;flex-wrap:wrap;">
+            <button type="button" class="google-btn" id="googleSignInBtn"><span class="google-g">G</span><span data-i18n="continueWithGoogle">Continue with Google</span></button>
+            <a class="btn btn-light" href="profile.html#saved-jobs" data-i18n="viewSavedInProfile">সেভ করা চাকরি প্রোফাইলে দেখুন →</a>
+          </p>
+        </div>
+        <form class="profile-form" id="profileForm">
+          <div class="form-head">
+            <div>
+              <h3 data-i18n="formTitle">প্রোফাইল তথ্য</h3>
+              <p data-i18n="formSub">তারকা (*) চিহ্নিত ঘরগুলো পূরণ করুন।</p>
+            </div>
+            <span class="form-badge">LOCAL SAVE</span>
+          </div>
+          <div class="form-grid">
+            <label><span data-i18n="fullName">পূর্ণ নাম *</span><input name="name" required placeholder="আপনার নাম"></label>
+            <label><span data-i18n="mobile">মোবাইল নম্বর *</span><input name="phone" required inputmode="tel" placeholder="01XXXXXXXXX"></label>
+            <label><span data-i18n="email">ইমেইল</span><input name="email" type="email" placeholder="name@example.com"></label>
+            <label><span data-i18n="dob">জন্ম তারিখ</span><input name="dob" type="date"></label>
+            <label><span data-i18n="educationLevel">সর্বোচ্চ শিক্ষাগত যোগ্যতা</span>
+              <select name="education">
+                <option value="">নির্বাচন করুন</option>
+                <option>SSC</option>
+                <option>HSC</option>
+                <option>Diploma</option>
+                <option>Honours</option>
+                <option>Masters</option>
+                <option>Other</option>
+              </select>
+            </label>
+            <label><span data-i18n="district">জেলা</span><input name="district" placeholder="যেমন: ঢাকা"></label>
+            <label class="full"><span data-i18n="address">ঠিকানা</span><textarea name="address" rows="2" placeholder="বর্তমান ঠিকানা"></textarea></label>
+          </div>
+          <div class="form-footer">
+            <span id="saveStatus" data-i18n="localHint">তথ্য আপনার ব্রাউজারে সংরক্ষিত হবে।</span>
+            <div>
+              <button type="button" class="btn btn-ghost" id="clearProfile" data-i18n="clear">মুছে ফেলুন</button>
+              <button class="btn btn-primary" type="submit" data-i18n="saveProfile">প্রোফাইল সেভ করুন ↗</button>
+            </div>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <section class="section faq-section" id="faq">
+      <div class="container faq-layout">
+        <div>
+          <div class="eyebrow muted"><span class="live-dot"></span><span data-i18n="helpCenter">সহায়তা কেন্দ্র</span></div>
+          <h2 data-i18n="faqTitle">আপনার মনে<br>যা আসতে পারে</h2>
+          <p data-i18n="faqSub">আবেদন প্রক্রিয়া সম্পর্কে সাধারণ কিছু প্রশ্নের উত্তর।</p>
+          <p style="margin-top:16px;"><a class="view-all" href="faq.html" data-i18n="faqAll">সব প্রশ্ন →</a></p>
+        </div>
+        <div class="faq-list">
+          <details open>
+            <summary data-i18n="q1">এই ওয়েবসাইট কি সরাসরি সরকারি আবেদন জমা দেয়?</summary>
+            <p data-i18n="a1">না। এটি চাকরির তথ্য, প্রোফাইল প্রস্তুতি ও আবেদন-সহায়তার প্ল্যাটফর্ম। চূড়ান্ত আবেদন সংশ্লিষ্ট সরকারি/Teletalk পোর্টালেই জমা দিতে হবে।</p>
+          </details>
+          <details>
+            <summary data-i18n="q2">আমার তথ্য কোথায় সংরক্ষিত হয়?</summary>
+            <p data-i18n="a2">এই ফ্রন্টএন্ড ডেমোতে তথ্য আপনার ব্রাউজারের Local Storage-এ থাকে। অন্য ডিভাইসে দেখা যাবে না। লাইভ সাইটে নিরাপদ ব্যাকএন্ড ও গোপনীয়তা নীতি দরকার।</p>
+          </details>
+          <details>
+            <summary data-i18n="q3">আবেদন ফি কি আপনাদের দিতে হবে?</summary>
+            <p data-i18n="a3">না। সরকারি আবেদন ফি কেবল বিজ্ঞপ্তিতে উল্লেখিত অনুমোদিত পদ্ধতিতে পরিশোধ করবেন। কাউকে ব্যক্তিগত নম্বরে টাকা পাঠাবেন না।</p>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <section class="cta-strip">
+      <div class="container cta-inner">
+        <div>
+          <span data-i18n="ctaEyebrow">পরবর্তী পদক্ষেপ</span>
+          <h2 data-i18n="ctaTitle">আপনার চাকরির যাত্রা শুরু হোক আজই।</h2>
+        </div>
+        <a href="profile.html" class="btn btn-light" data-i18n="ctaButton">প্রোফাইল তৈরি করুন ↗</a>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container footer-inner">
+      <a class="brand footer-brand" href="index.html">
+        <span class="brand-mark">চা<span>সা</span></span>
+        <span class="brand-copy"><b>চাকরি সাথী</b><small>JOB SATHI</small></span>
+      </a>
+      <p data-i18n="footerText">সরকারি চাকরির তথ্য ও আবেদন প্রস্তুতিতে আপনার সহায়ক সঙ্গী।</p>
+      <div class="footer-links">
+        <a href="jobs.html" data-i18n="navJobs">চাকরির বিজ্ঞপ্তি</a>
+        <a href="how-it-works.html" data-i18n="navHow">যেভাবে কাজ করে</a>
+        <a href="services.html" data-i18n="navServices">সার্ভিস</a>
+        <a href="profile.html" data-i18n="navProfile">আমার প্রোফাইল</a>
+        <a href="faq.html" data-i18n="navFaq">সাধারণ প্রশ্ন</a>
+      </div>
+      <small>© 2026 Job Sathi. <span data-i18n="rights">সর্বস্বত্ব সংরক্ষিত।</span></small>
+    </div>
+  </footer>
+
+  <div class="modal-backdrop" id="jobModal" hidden>
+    <section class="job-modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <button class="modal-close" id="modalClose" aria-label="Close">×</button>
+      <div id="modalContent"></div>
+    </section>
+  </div>
+  <script src="/vendor/supabase.js"></script>
+  <script src="script.js"></script>
+</body>
+</html>

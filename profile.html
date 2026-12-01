@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0b3b2e">
+  <title>আমার প্রোফাইল — চাকরি সাথী</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="topline">
+    <div class="container topline-inner">
+      <span data-i18n="topline">আপনার ঘরে বসেই সরকারি চাকরির আবেদন প্রস্তুতি ও সহায়তা</span>
+      <span class="top-contact">☎ 01XXXXXXXXX <i>•</i> 09:00 AM – 09:00 PM</span>
+    </div>
+  </div>
+
+  <header class="header">
+    <div class="container nav-wrap">
+      <a class="brand" href="index.html" aria-label="চাকরি সাথী হোম">
+        <span class="brand-mark">চা<span>সা</span></span>
+        <span class="brand-copy"><b>চাকরি সাথী</b><small>JOB SATHI</small></span>
+      </a>
+      <button class="menu-toggle" id="menuToggle" aria-label="Open menu">☰</button>
+      <nav id="mainNav">
+        <a href="jobs.html" data-i18n="navJobs">চাকরির বিজ্ঞপ্তি</a>
+        <a href="how-it-works.html" data-i18n="navHow">যেভাবে কাজ করে</a>
+        <a href="services.html" data-i18n="navServices">সার্ভিস</a>
+        <a href="profile.html" class="active" data-i18n="navProfile">আমার প্রোফাইল</a>
+        <a href="faq.html" data-i18n="navFaq">সাধারণ প্রশ্ন</a>
+      </nav>
+      <div class="nav-actions">
+        <button type="button" class="cart-nav-btn" id="navCartBtn" aria-label="Cart">🛒 <span data-i18n="navCart">কার্ট</span> <span class="cart-badge" id="navCartCount">০</span></button>
+        <button class="lang-btn" id="langToggle">EN</button>
+        <a class="btn btn-dark nav-cta" id="navAuthCta" href="profile.html" data-i18n="profileBtn">প্রোফাইল তৈরি করুন ↗</a>
+        <button type="button" class="btn btn-ghost nav-cta" id="navLogoutBtn" hidden data-i18n="logoutBtn">লগআউট</button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="page-hero">
+      <div class="container page-hero-inner">
+        <div>
+          <div class="breadcrumb">
+            <a href="index.html" data-i18n="navHome">হোম</a>
+            <span>/</span>
+            <span data-i18n="navProfile">আমার প্রোফাইল</span>
+          </div>
+          <div class="eyebrow"><span class="live-dot"></span><span data-i18n="profileSpace">আপনার ব্যক্তিগত স্পেস</span></div>
+          <h1 data-i18n="profilePageTitle">আপনার ব্যক্তিগত<br><em>ক্যারিয়ার প্রোফাইল</em></h1>
+          <p data-i18n="profilePageSub">একবার আপনার ব্যক্তিগত ও শিক্ষাগত তথ্য সংরক্ষণ করুন। প্রতিবার নতুন আবেদন করার সময় আর নতুন করে খুঁজতে হবে না।</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="section profile-section">
+      <div class="container profile-layout">
+        <div class="profile-intro">
+          <div class="eyebrow"><span class="live-dot"></span><span data-i18n="profileSpace">আপনার ব্যক্তিগত স্পেস</span></div>
+          <h2 data-i18n="profileTitle">একবার তথ্য দিন,<br><em>বারবার নয়।</em></h2>
+          <p data-i18n="profileText">আপনার Google অ্যাকাউন্ট দিয়ে সাইন-ইন করে ব্যক্তিগত ড্যাশবোর্ডে তথ্য ও ডকুমেন্ট নিরাপদে সংরক্ষণ করুন।</p>
+
+          <div class="profile-photo-box" id="profilePhotoBox" hidden>
+            <div class="profile-avatar-lg" id="profileAvatarPreview">আ</div>
+            <div class="profile-photo-meta">
+              <b id="profileDisplayName">-</b>
+              <small id="profileDisplayEmail">-</small>
+              <div class="photo-upload-actions">
+                <input type="file" id="photoFileInput" accept="image/jpeg,image/png,image/webp" hidden>
+                <button type="button" class="btn btn-light" id="photoUploadBtn" data-i18n="uploadPhotoBtn">ছবি আপলোড / পরিবর্তন</button>
+                <button type="button" class="btn btn-ghost" id="logoutBtn" data-i18n="logoutBtn">লগআউট</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="client-id-row" id="clientIdRow" hidden>
+            <span class="client-code-pill" id="clientCodeBadge">CLIENT-0001</span>
+            <small style="color:#c2d4c9;font-size:11px;" id="photoUploadStatus"></small>
+          </div>
+
+          <div class="profile-status-card">
+            <div class="progress-label">
+              <span data-i18n="profileCompletionLabel">প্রোফাইল সম্পূর্ণতা</span>
+              <b id="profileProgressPct">০%</b>
+            </div>
+            <div class="progress"><span id="profileProgressBar" style="width:6%"></span></div>
+            <small data-i18n="profileCompletionHint">সবগুলো তথ্য পূরণ করলে আবেদন প্রস্তুতি আরও দ্রুত হবে।</small>
+          </div>
+
+          <div class="privacy-note">
+            <span>♢</span>
+            <div>
+              <b data-i18n="privacyTitle">আপনার তথ্য, আপনার নিয়ন্ত্রণে</b>
+              <small data-i18n="cloudPrivacyText">আপনার প্রোফাইল তথ্য ও ডকুমেন্ট কেবল আপনার নিজস্ব অ্যাকাউন্টের জন্য সুরক্ষিত থাকে।</small>
+            </div>
+          </div>
+        </div>
+
+        <div id="authGatePanel" class="auth-gate-card">
+          <h3 data-i18n="googleGateTitle">Google দিয়ে আপনার ড্যাশবোর্ডে প্রবেশ করুন</h3>
+          <p data-i18n="googleGateDesc">কোনো পাসওয়ার্ড বা OTP-এর প্রয়োজন নেই। সরাসরি আপনার Google অ্যাকাউন্ট ব্যবহার করে সাইন-আপ বা লগইন করুন।</p>
+          <button type="button" class="google-btn" id="googleSignInBtn">
+            <span class="google-g">G</span>
+            <span data-i18n="continueWithGoogle">Continue with Google</span>
+          </button>
+          <div class="auth-bullets">
+            <span data-i18n="authBullet1">✓ পাসওয়ার্ড বা OTP নেই</span>
+            <span data-i18n="authBullet2">✓ অটো Client ID তৈরি</span>
+            <span data-i18n="authBullet3">✓ নিরাপদ প্রোফাইল ও ডকুমেন্ট</span>
+          </div>
+          <p id="authErrorMsg" style="color:#b43535;font-size:12px;margin:12px 0 0;" hidden></p>
+        </div>
+
+        <form class="profile-form" id="profileForm" hidden>
+          <div class="form-head">
+            <div>
+              <h3 data-i18n="formTitle">প্রোফাইল তথ্য</h3>
+              <p data-i18n="formSub">তারকা (*) চিহ্নিত ঘরগুলো পূরণ করুন।</p>
+            </div>
+            <span class="form-badge" id="formClientBadge">CLIENT</span>
+          </div>
+          <div class="form-grid">
+            <label><span data-i18n="fullName">পূর্ণ নাম *</span><input name="name" required placeholder="আপনার নাম"></label>
+            <label><span data-i18n="mobile">মোবাইল নম্বর *</span><input name="phone" required inputmode="tel" placeholder="01XXXXXXXXX"></label>
+            <label><span data-i18n="email">ইমেইল</span><input name="email" type="email" readonly placeholder="name@example.com"></label>
+            <label><span data-i18n="dob">জন্ম তারিখ</span><input name="dob" type="date"></label>
+            <label><span data-i18n="nid">NID / জন্ম নিবন্ধন নম্বর</span><input name="nid" placeholder="NID / Birth Reg."></label>
+            <label><span data-i18n="gender">লিঙ্গ</span>
+              <select name="gender">
+                <option value="">নির্বাচন করুন</option>
+                <option value="Male">Male / পুরুষ</option>
+                <option value="Female">Female / নারী</option>
+                <option value="Other">Other / অন্যান্য</option>
+              </select>
+            </label>
+            <label><span data-i18n="educationLevel">সর্বোচ্চ শিক্ষাগত যোগ্যতা</span>
+              <select name="education">
+                <option value="">নির্বাচন করুন</option>
+                <option>SSC</option>
+                <option>HSC</option>
+                <option>Diploma</option>
+                <option>Honours</option>
+                <option>Masters</option>
+                <option>Other</option>
+              </select>
+            </label>
+            <label><span data-i18n="district">জেলা</span><input name="district" placeholder="যেমন: ঢাকা"></label>
+            <label><span data-i18n="sscResult">SSC ফলাফল ও বোর্ড</span><input name="sscResult" placeholder="যেমন: GPA 5.00 (Dhaka, 2018)"></label>
+            <label><span data-i18n="hscResult">HSC ফলাফল ও বোর্ড</span><input name="hscResult" placeholder="যেমন: GPA 5.00 (Dhaka, 2020)"></label>
+            <label class="full"><span data-i18n="gradSubject">স্নাতক/বিষয় ও ফলাফল</span><input name="gradSubject" placeholder="যেমন: B.Sc / B.A (CGPA 3.60)"></label>
+            <label class="full"><span data-i18n="address">ঠিকানা</span><textarea name="address" rows="2" placeholder="বর্তমান ঠিকানা"></textarea></label>
+          </div>
+          <div class="form-footer">
+            <span id="saveStatus" data-i18n="cloudSaveHint">তথ্য আপনার নিরাপদ ক্লায়েন্ট অ্যাকাউন্টে সংরক্ষিত হবে।</span>
+            <div>
+              <button type="button" class="btn btn-ghost" id="copyProfileSummary" data-i18n="copySummary">তথ্য কপি করুন</button>
+              <button class="btn btn-primary" type="submit" id="saveProfileBtn" data-i18n="saveProfile">প্রোফাইল সেভ করুন ↗</button>
+            </div>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <section class="section docs-section" id="documentsSection" hidden>
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <div class="eyebrow muted"><span class="live-dot"></span><span data-i18n="docsEyebrow">ডকুমেন্ট ভল্ট</span></div>
+            <h2 data-i18n="docsTitle">আপনার প্রয়োজনীয় ডকুমেন্ট আপলোড করুন</h2>
+            <p data-i18n="docsSub">সকল ফাইল প্রাইভেটভাবে সংরক্ষিত থাকে (PDF, JPG, PNG বা WEBP — সর্বোচ্চ ৫ এমবি)।</p>
+          </div>
+          <span class="side-cart-count" id="docsCountBadge">০</span>
+        </div>
+
+        <input type="file" id="docFileInput" accept="image/jpeg,image/png,image/webp,application/pdf" hidden>
+        <input type="file" id="replaceDocFileInput" accept="image/jpeg,image/png,image/webp,application/pdf" hidden>
+
+        <div class="docs-upload-grid">
+          <article class="doc-upload-card">
+            <h4 data-i18n="docEduTitle">শিক্ষাগত সনদপত্র</h4>
+            <small data-i18n="docEduDesc">SSC, HSC বা স্নাতক সনদ/মার্কশিট আপলোড করুন।</small>
+            <button type="button" class="btn btn-primary" data-upload-doc="educational_certificate" data-i18n="uploadBtn">ফাইল আপলোড করুন +</button>
+          </article>
+          <article class="doc-upload-card">
+            <h4 data-i18n="docNidTitle">NID / জন্ম নিবন্ধন</h4>
+            <small data-i18n="docNidDesc">জাতীয় পরিচয়পত্র বা জন্ম নিবন্ধনের স্পষ্ট কপি।</small>
+            <button type="button" class="btn btn-primary" data-upload-doc="nid_birth_certificate" data-i18n="uploadBtn">ফাইল আপলোড করুন +</button>
+          </article>
+          <article class="doc-upload-card">
+            <h4 data-i18n="docOtherTitle">অন্যান্য ডকুমেন্ট</h4>
+            <small data-i18n="docOtherDesc">অভিজ্ঞতা সনদ, কোটা বা অন্যান্য সহায়ক কাগজপত্র।</small>
+            <button type="button" class="btn btn-primary" data-upload-doc="other_document" data-i18n="uploadBtn">ফাইল আপলোড করুন +</button>
+          </article>
+        </div>
+
+        <p id="docActionStatus" class="demo-note" style="margin-top:0;margin-bottom:14px;" hidden></p>
+        <div class="saved-list" id="documentsList"></div>
+      </div>
+    </section>
+
+    <section class="section profile-saved-section" id="saved-jobs">
+      <div class="container">
+        <div class="saved-orders-grid">
+          <div class="saved-panel">
+            <div class="saved-panel-head">
+              <h3>♥ <span data-i18n="savedJobsTitle">সংরক্ষিত চাকরি (Saved Jobs)</span></h3>
+              <span class="side-cart-count" id="savedCountBadge">০</span>
+            </div>
+            <div class="saved-list" id="profileSavedList"></div>
+          </div>
+
+          <div class="saved-panel">
+            <div class="saved-panel-head">
+              <h3>✓ <span data-i18n="ordersTitle">সম্পন্ন অর্ডার ও পেমেন্ট</span></h3>
+              <span class="side-cart-count" id="ordersCountBadge">০</span>
+            </div>
+            <div class="saved-list" id="profileOrdersList"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="cta-strip">
+      <div class="container cta-inner">
+        <div>
+          <span data-i18n="ctaEyebrow">পরবর্তী পদক্ষেপ</span>
+          <h2 data-i18n="ctaTitle">আপনার চাকরির যাত্রা শুরু হোক আজই।</h2>
+        </div>
+        <a href="services.html" class="btn btn-light" data-i18n="ctaServicesBtn">সার্ভিস প্যাকেজ দেখুন ↗</a>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container footer-inner">
+      <a class="brand footer-brand" href="index.html">
+        <span class="brand-mark">চা<span>সা</span></span>
+        <span class="brand-copy"><b>চাকরি সাথী</b><small>JOB SATHI</small></span>
+      </a>
+      <p data-i18n="footerText">সরকারি চাকরির তথ্য ও আবেদন প্রস্তুতিতে আপনার সহায়ক সঙ্গী।</p>
+      <div class="footer-links">
+        <a href="jobs.html" data-i18n="navJobs">চাকরির বিজ্ঞপ্তি</a>
+        <a href="how-it-works.html" data-i18n="navHow">যেভাবে কাজ করে</a>
+        <a href="services.html" data-i18n="navServices">সার্ভিস</a>
+        <a href="profile.html" data-i18n="navProfile">আমার প্রোফাইল</a>
+        <a href="faq.html" data-i18n="navFaq">সাধারণ প্রশ্ন</a>
+      </div>
+      <small>© 2026 Job Sathi. <span data-i18n="rights">সর্বস্বত্ব সংরক্ষিত।</span></small>
+    </div>
+  </footer>
+
+  <script src="/vendor/supabase.js"></script>
+  <script src="script.js"></script>
+</body>
+</html>
