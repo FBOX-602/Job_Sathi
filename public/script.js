@@ -1,4 +1,4 @@
-const jobs = [
+let jobs = [
   {
     id: 1,
     org: "বাংলাদেশ সরকারি কর্ম কমিশন",
@@ -2319,7 +2319,22 @@ async function initAuthAndDashboard() {
   } catch (_) {}
 }
 
+async function loadLiveJobs() {
+  try {
+    const res = await fetch("/api/jobs");
+    if (!res.ok) return;
+    const data = await res.json();
+    if (Array.isArray(data?.jobs) && data.jobs.length > 0) {
+      jobs = data.jobs;
+      renderJobs();
+      renderCart();
+      renderSavedAndOrders();
+    }
+  } catch (_) {}
+}
+
 highlightActiveNav();
 loadProfile();
 applyLang();
+loadLiveJobs();
 initAuthAndDashboard();
