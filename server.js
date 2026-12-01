@@ -662,6 +662,7 @@ function mapDbJobToFrontend(row) {
 }
 
 app.get('/api/jobs', async (req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
   if (!supabaseAdmin) {
     return res.json({ jobs: null });
   }

@@ -2321,7 +2321,7 @@ async function initAuthAndDashboard() {
 
 async function loadLiveJobs() {
   try {
-    const res = await fetch("/api/jobs");
+    const res = await fetch("/api/jobs", { cache: "no-store" });
     if (!res.ok) return;
     const data = await res.json();
     if (Array.isArray(data?.jobs) && data.jobs.length > 0) {
