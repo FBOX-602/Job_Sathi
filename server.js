@@ -12,6 +12,11 @@ const {
   getDriveFileStream,
   deleteDriveFile
 } = require('./lib/driveStorage');
+const {
+  isSheetsConfigured,
+  appendOrderToSheet,
+  fetchSheetOrderStatuses
+} = require('./lib/sheetsStorage');
 
 const PORT = Number(process.env.PORT) || 3000;
 const EXTRA_ORIGINS = [
@@ -484,6 +489,136 @@ app.delete('/api/documents/:id', requireAuth, async (req, res) => {
     }
 
     res.json({ deleted: true, id: doc.id });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.post('/api/orders', async (req, res) => {
+  try {
+    const b = req.body || {};
+    const orderId = String(b.orderId || '').trim().slice(0, 40);
+    const name = String(b.name || '').trim().slice(0, 140);
+    const phone = String(b.phone || '').trim().slice(0, 32);
+    const email = String(b.email || '').trim().slice(0, 160);
+    const method = String(b.method || '').trim();
+    const trxId = String(b.trxId || '').trim().slice(0, 80);
+    const amount = Number(b.amount || 0);
+    const items = Array.isArray(b.items) ? b.items : [];
+
+    if (!orderId || !name || !phone || !email || !trxId || !Number.isFinite(amount) || amount <= 0) {
+      return res.status(400).json({ error: 'All payment submission fields are required.' });
+    }
+    if (!['bKash', 'Nagad', 'Rocket'].includes(method)) {
+      return res.status(400).json({ error: 'Invalid payment method. Choose bKash, Nagad, or Rocket.' });
+    }
+
+    let userId = null;
+    let clientCode = '';
+    const authHeader = req.headers.authorization || '';
+    const match = authHeader.match(/^Bearer\s+(.+)$/i);
+    if (match && supabaseAdmin) {
+      const { data } = await supabaseAdmin.auth.getUser(match[1]);
+      if (data?.user) {
+        userId = data.user.id;
+        const prof = await getOrCreateProfile(data.user).catch(() => null);
+        if (prof?.client_code) clientCode = prof.client_code;
+      }
+    }
+
+    const orderRecord = {
+      order_id: orderId,
+      user_id: userId,
+      client_code: clientCode,
+      customer_name: name,
+      phone_number: phone,
+      email,
+      payment_method: method,
+      trx_id: trxId,
+      amount: Math.round(amount),
+      items,
+      payment_status: 'Pending',
+      work_status: 'Pending',
+      admin_notes: ''
+    };
+
+    let savedInDb = false;
+    let dbError = null;
+    if (supabaseAdmin) {
+      const { error: insErr } = await supabaseAdmin
+        .from('payment_orders')
+        .upsert(orderRecord, { onConflict: 'order_id' });
+      if (insErr) dbError = insErr.message;
+      else savedInDb = true;
+    }
+
+    let syncedToSheet = false;
+    let sheetError = null;
+    if (isSheetsConfigured()) {
+      try {
+        await appendOrderToSheet(orderRecord);
+        syncedToSheet = true;
+      } catch (err) {
+        sheetError = err.message;
+      }
+    }
+
+    res.status(201).json({
+      order: orderRecord,
+      savedInDb,
+      syncedToSheet,
+      dbError,
+      sheetError
+    });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.get('/api/orders', requireAuth, async (req, res) => {
+  try {
+    const { data: orders, error } = await supabaseAdmin
+      .from('payment_orders')
+      .select('*')
+      .eq('user_id', req.user.id)
+      .order('created_at', { ascending: false });
+
+    if (error) {
+      return res.json({ orders: [], dbError: error.message });
+    }
+
+    let sheetMap = {};
+    try {
+      sheetMap = await fetchSheetOrderStatuses();
+    } catch (_) {}
+
+    const syncedOrders = [];
+    for (const ord of (orders || [])) {
+      const live = sheetMap[ord.order_id];
+      if (
+        live &&
+        (live.payment_status !== ord.payment_status ||
+          live.work_status !== ord.work_status ||
+          live.admin_notes !== ord.admin_notes)
+      ) {
+        const { data: updated } = await supabaseAdmin
+          .from('payment_orders')
+          .update({
+            payment_status: live.payment_status,
+            work_status: live.work_status,
+            admin_notes: live.admin_notes
+          })
+          .eq('id', ord.id)
+          .eq('user_id', req.user.id)
+          .select('*')
+          .single();
+        syncedOrders.push(updated || { ...ord, ...live });
+      } else {
+        syncedOrders.push(ord);
+      }
+    }
+
+    res.json({ orders: syncedOrders });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }

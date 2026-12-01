@@ -2178,6 +2178,12 @@ footer {
   color: var(--green);
 }
 
+.order-status-group {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
 .order-status-pill {
   font-size: 10px;
   font-weight: 700;
@@ -2190,6 +2196,33 @@ footer {
 .order-status-pill.pending {
   background: #fff4e3;
   color: #a56b1d;
+}
+
+.order-status-pill.in-progress {
+  background: #e8f1ff;
+  color: #1d57a5;
+}
+
+.order-status-pill.verified,
+.order-status-pill.completed {
+  background: #e6f4d8;
+  color: var(--green);
+}
+
+.order-status-pill.rejected {
+  background: #fdeaea;
+  color: #a33333;
+}
+
+.order-admin-note {
+  margin: 8px 0;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: #fff;
+  border: 1px solid #e1e8dc;
+  font-size: 11px;
+  color: #46544b;
+  line-height: 1.6;
 }
 
 .order-jobs-list {

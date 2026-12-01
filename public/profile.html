@@ -216,7 +216,10 @@
           <div class="saved-panel">
             <div class="saved-panel-head">
               <h3>✓ <span data-i18n="ordersTitle">সম্পন্ন অর্ডার ও পেমেন্ট</span></h3>
-              <span class="side-cart-count" id="ordersCountBadge">০</span>
+              <div style="display:flex;align-items:center;gap:8px;">
+                <button type="button" class="btn btn-ghost" id="refreshOrdersBtn" style="padding:5px 10px;font-size:11px;" hidden data-i18n="refreshStatusBtn">রিফ্রেশ</button>
+                <span class="side-cart-count" id="ordersCountBadge">০</span>
+              </div>
             </div>
             <div class="saved-list" id="profileOrdersList"></div>
           </div>

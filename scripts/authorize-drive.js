@@ -22,7 +22,10 @@ const oauth2Client = new google.auth.OAuth2(CLIENT_ID, CLIENT_SECRET, REDIRECT_U
 const authUrl = oauth2Client.generateAuthUrl({
   access_type: 'offline',
   prompt: 'consent',
-  scope: ['https://www.googleapis.com/auth/drive.file']
+  scope: [
+    'https://www.googleapis.com/auth/drive.file',
+    'https://www.googleapis.com/auth/spreadsheets'
+  ]
 });
 
 function upsertEnvVar(envContent, key, value) {
@@ -69,6 +72,9 @@ const server = http.createServer(async (req, res) => {
 
     envText = upsertEnvVar(envText, 'GOOGLE_DRIVE_REFRESH_TOKEN', tokens.refresh_token);
     envText = upsertEnvVar(envText, 'GOOGLE_DRIVE_ROOT_FOLDER_ID', rootFolderId);
+    if (!/^GOOGLE_SHEET_ID=/m.test(envText)) {
+      envText = upsertEnvVar(envText, 'GOOGLE_SHEET_ID', '1pB3idlbA4_SJDcv2JVuCRDdtNLh5pJ4yzr5GvWeUaXA');
+    }
     fs.writeFileSync(envPath, envText, 'utf8');
 
     res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });

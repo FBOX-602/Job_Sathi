@@ -600,7 +600,16 @@ const copy = {
     docTypePhoto: "প্রোফাইল ছবি",
     docTypeEdu: "শিক্ষাগত সনদ",
     docTypeNid: "NID / জন্ম নিবন্ধন",
-    docTypeOther: "অন্যান্য ডকুমেন্ট"
+    docTypeOther: "অন্যান্য ডকুমেন্ট",
+    refreshStatusBtn: "স্ট্যাটাস রিফ্রেশ",
+    payStatusLabel: "পেমেন্ট",
+    workStatusLabel: "কাজ",
+    statusPending: "পেন্ডিং",
+    statusVerified: "ভেরিফাইড",
+    statusInProgress: "চলমান",
+    statusCompleted: "সম্পন্ন",
+    statusRejected: "রিজেক্টেড",
+    adminNotePrefix: "এডমিন নোট:"
   },
   en: {
     topline: "Government job application preparation and support, from home",
@@ -954,7 +963,16 @@ const copy = {
     docTypePhoto: "Profile Photo",
     docTypeEdu: "Educational Certificate",
     docTypeNid: "NID / Birth Certificate",
-    docTypeOther: "Other Document"
+    docTypeOther: "Other Document",
+    refreshStatusBtn: "Refresh Status",
+    payStatusLabel: "Payment",
+    workStatusLabel: "Work",
+    statusPending: "Pending",
+    statusVerified: "Verified",
+    statusInProgress: "In Progress",
+    statusCompleted: "Completed",
+    statusRejected: "Rejected",
+    adminNotePrefix: "Admin Note:"
   }
 };
 
@@ -1227,6 +1245,17 @@ function renderCart() {
   if ($("#clearCartBtn")) $("#clearCartBtn").hidden = cartJobs.length === 0;
 }
 
+function statusBadgeInfo(statusVal, kind) {
+  const raw = String(statusVal || "Pending");
+  const norm = raw.toLowerCase();
+  const labelPrefix = tr(kind === "work" ? "workStatusLabel" : "payStatusLabel");
+  if (norm === "verified") return { cls: "verified", text: `✓ ${labelPrefix}: ${tr("statusVerified")}` };
+  if (norm === "completed") return { cls: "completed", text: `✓ ${labelPrefix}: ${tr("statusCompleted")}` };
+  if (norm === "in progress") return { cls: "in-progress", text: `⚙ ${labelPrefix}: ${tr("statusInProgress")}` };
+  if (norm === "rejected") return { cls: "rejected", text: `✕ ${labelPrefix}: ${tr("statusRejected")}` };
+  return { cls: "pending", text: `⏳ ${labelPrefix}: ${tr("statusPending")}` };
+}
+
 function renderSavedAndOrders() {
   const savedContainer = $("#profileSavedList");
   const ordersContainer = $("#profileOrdersList");
@@ -1279,7 +1308,25 @@ function renderSavedAndOrders() {
     }
   }
 
-  const orders = getOrders();
+  const orders = authSession && currentCloudOrders.length > 0
+    ? currentCloudOrders.map(o => ({
+        id: o.order_id,
+        date: o.created_at ? new Date(o.created_at).toLocaleDateString(lang === "bn" ? "bn-BD" : "en-GB") : "",
+        method: o.payment_method,
+        trxId: o.trx_id,
+        total: o.amount,
+        paymentStatus: o.payment_status || "Pending",
+        workStatus: o.work_status || "Pending",
+        adminNotes: o.admin_notes || "",
+        items: Array.isArray(o.items) ? o.items : []
+      }))
+    : getOrders().slice().reverse().map(o => ({
+        ...o,
+        paymentStatus: o.paymentStatus || o.status || "Pending",
+        workStatus: o.workStatus || "Pending",
+        adminNotes: o.adminNotes || ""
+      }));
+
   if ($("#ordersCountBadge")) {
     $("#ordersCountBadge").textContent = lang === "bn" ? toBnDigits(orders.length) : String(orders.length);
   }
@@ -1288,21 +1335,29 @@ function renderSavedAndOrders() {
     if (orders.length === 0) {
       ordersContainer.innerHTML = `<div class="cart-empty">${tr("ordersEmpty")}</div>`;
     } else {
-      ordersContainer.innerHTML = orders.slice().reverse().map(ord => `
-        <article class="order-card">
-          <div class="order-card-top">
-            <span class="order-id">${ord.id}</span>
-            <span class="order-status-pill pending">⏳ ${ord.status || tr("orderPaidBadge")}</span>
-          </div>
-          <ul class="order-jobs-list">
-            ${ord.items.map(it => `<li>${lang === "bn" ? it.title : it.titleEn} — <b>${formatPrice(it.fee)}</b></li>`).join("")}
-          </ul>
-          <div class="order-card-foot">
-            <span>${ord.method}${ord.trxId ? ` • TrxID: ${ord.trxId}` : ""} • ${ord.date}</span>
-            <strong>${formatPrice(ord.total)}</strong>
-          </div>
-        </article>
-      `).join("");
+      ordersContainer.innerHTML = orders.map(ord => {
+        const payBadge = statusBadgeInfo(ord.paymentStatus, "payment");
+        const workBadge = statusBadgeInfo(ord.workStatus, "work");
+        return `
+          <article class="order-card">
+            <div class="order-card-top">
+              <span class="order-id">${ord.id}</span>
+              <div class="order-status-group">
+                <span class="order-status-pill ${payBadge.cls}">${payBadge.text}</span>
+                <span class="order-status-pill ${workBadge.cls}">${workBadge.text}</span>
+              </div>
+            </div>
+            <ul class="order-jobs-list">
+              ${ord.items.map(it => `<li>${lang === "bn" ? it.title : it.titleEn} — <b>${formatPrice(it.fee)}</b></li>`).join("")}
+            </ul>
+            ${ord.adminNotes ? `<div class="order-admin-note"><b>${tr("adminNotePrefix")}</b> ${ord.adminNotes}</div>` : ""}
+            <div class="order-card-foot">
+              <span>${ord.method}${ord.trxId ? ` • TrxID: ${ord.trxId}` : ""}${ord.date ? ` • ${ord.date}` : ""}</span>
+              <strong>${formatPrice(ord.total)}</strong>
+            </div>
+          </article>
+        `;
+      }).join("");
     }
   }
 }
@@ -1493,6 +1548,32 @@ function openCheckout() {
       } catch (err) {}
     }
 
+    const itemsPayload = cartJobs.map(j => ({
+      id: j.id,
+      title: j.title,
+      titleEn: j.titleEn,
+      fee: j.fee || 99
+    }));
+
+    let syncedToSheet = false;
+    try {
+      const apiRes = await apiFetch("/api/orders", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          orderId: submittedOrderId,
+          name,
+          phone,
+          email,
+          method,
+          trxId,
+          amount: total,
+          items: itemsPayload
+        })
+      });
+      syncedToSheet = Boolean(apiRes.syncedToSheet);
+    } catch (_) {}
+
     const order = {
       id: submittedOrderId,
       date: dateStr,
@@ -1502,19 +1583,19 @@ function openCheckout() {
       method,
       trxId,
       total,
-      status: "Pending",
-      items: cartJobs.map(j => ({
-        id: j.id,
-        title: j.title,
-        titleEn: j.titleEn,
-        fee: j.fee || 99
-      }))
+      paymentStatus: "Pending",
+      workStatus: "Pending",
+      adminNotes: "",
+      items: itemsPayload
     };
 
     const orders = getOrders();
     orders.push(order);
     writeList(ordersKey, orders);
     clearCart();
+    if (authSession) {
+      await loadCloudOrders().catch(() => {});
+    }
 
     const jobNamesText = order.items.map((it, idx) => `${idx + 1}. ${lang === "bn" ? it.title : it.titleEn} (৳${it.fee})`).join("\n");
     const waText = lang === "bn"
@@ -1526,12 +1607,12 @@ function openCheckout() {
         <div class="success-badge">⏳</div>
         <h2 class="modal-title" id="checkoutTitle">${tr("paymentSuccessTitle")}</h2>
         <p class="modal-description">${tr("paymentSuccessText")}</p>
-        ${!isFormConfigured ? `<p class="modal-disclaimer">${tr("paymentPendingSetupNote")}</p>` : ""}
+        ${!syncedToSheet && !isFormConfigured ? `<p class="modal-disclaimer">${tr("paymentPendingSetupNote")}</p>` : ""}
         <div class="detail-grid" style="text-align:left;">
           <div class="detail-item"><small>${tr("orderIdLabel")}</small><b>${submittedOrderId}</b></div>
           <div class="detail-item"><small>${tr("paymentMethodLabel")}</small><b>${method} • ${formatPrice(total)}</b></div>
-          <div class="detail-item"><small>${tr("trxIdLabel")}</small><b>${trxId}</b></div>
-          <div class="detail-item"><small>Status</small><b>Pending</b></div>
+          <div class="detail-item"><small>${tr("payStatusLabel")}</small><b>${tr("statusPending")}</b></div>
+          <div class="detail-item"><small>${tr("workStatusLabel")}</small><b>${tr("statusPending")}</b></div>
         </div>
         <div class="modal-actions" style="justify-content:center;">
           ${prefilledFormUrl ? `<a class="btn btn-ghost" href="${prefilledFormUrl}" target="_blank" rel="noopener">${tr("openPrefilledFormBtn")}</a>` : ""}
@@ -1781,6 +1862,7 @@ let publicConfig = null;
 let authSession = null;
 let currentProfile = null;
 let currentDocuments = [];
+let currentCloudOrders = [];
 let activePhotoBlobUrl = null;
 let pendingDocType = "other_document";
 let pendingReplaceDocId = null;
@@ -2017,6 +2099,25 @@ async function uploadClientFile(docType, file, replaceId = null) {
   }
 }
 
+async function loadCloudOrders() {
+  if (!authSession) return;
+  try {
+    if (publicConfig?.backendReady) {
+      const res = await apiFetch("/api/orders");
+      currentCloudOrders = res.orders || [];
+    } else if (supabaseClient) {
+      const { data } = await supabaseClient
+        .from("payment_orders")
+        .select("*")
+        .eq("user_id", authSession.user.id)
+        .order("created_at", { ascending: false });
+      currentCloudOrders = data || [];
+    }
+  } catch (_) {}
+  if ($("#refreshOrdersBtn")) $("#refreshOrdersBtn").hidden = !authSession;
+  renderSavedAndOrders();
+}
+
 async function loadCloudDashboard() {
   if (!authSession) return;
   if (publicConfig?.backendReady) {
@@ -2051,15 +2152,17 @@ async function loadCloudDashboard() {
   if ($("#profilePhotoBox")) $("#profilePhotoBox").hidden = false;
   if ($("#clientIdRow")) $("#clientIdRow").hidden = false;
   if ($("#documentsSection")) $("#documentsSection").hidden = false;
+  if ($("#refreshOrdersBtn")) $("#refreshOrdersBtn").hidden = false;
 
   populateProfileFormFromCloud(currentProfile);
   renderDocuments();
-  await refreshAvatarPreview();
+  await Promise.all([refreshAvatarPreview(), loadCloudOrders()]);
 }
 
 function showLoggedOutDashboard() {
   currentProfile = null;
   currentDocuments = [];
+  currentCloudOrders = [];
   updateHeaderAuthUI();
 
   if ($("#authGatePanel")) {
@@ -2069,8 +2172,10 @@ function showLoggedOutDashboard() {
     if ($("#clientIdRow")) $("#clientIdRow").hidden = true;
     if ($("#documentsSection")) $("#documentsSection").hidden = true;
   }
+  if ($("#refreshOrdersBtn")) $("#refreshOrdersBtn").hidden = true;
   refreshAvatarPreview();
   renderDocuments();
+  renderSavedAndOrders();
 }
 
 async function handleGoogleSignIn() {
@@ -2129,6 +2234,14 @@ async function initAuthAndDashboard() {
   }
   if ($("#logoutBtn")) $("#logoutBtn").addEventListener("click", handleLogout);
   if ($("#navLogoutBtn")) $("#navLogoutBtn").addEventListener("click", handleLogout);
+  if ($("#refreshOrdersBtn")) {
+    $("#refreshOrdersBtn").addEventListener("click", async () => {
+      const btn = $("#refreshOrdersBtn");
+      btn.disabled = true;
+      await loadCloudOrders();
+      btn.disabled = false;
+    });
+  }
 
   if ($("#photoUploadBtn") && $("#photoFileInput")) {
     $("#photoUploadBtn").addEventListener("click", () => $("#photoFileInput").click());
