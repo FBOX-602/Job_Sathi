@@ -14,7 +14,13 @@ const {
 } = require('./lib/driveStorage');
 
 const PORT = Number(process.env.PORT) || 3000;
-const ALLOWED_ORIGIN = process.env.ALLOWED_ORIGIN || `http://localhost:${PORT}`;
+const EXTRA_ORIGINS = [
+  process.env.ALLOWED_ORIGIN,
+  process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : '',
+  process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : '',
+  `http://localhost:${PORT}`
+].filter(Boolean);
+const ALLOWED_ORIGINS = new Set(EXTRA_ORIGINS.flatMap(v => v.split(',').map(s => s.trim()).filter(Boolean)));
 const SUPABASE_URL = process.env.SUPABASE_URL || 'https://swjlannnkyjmvwfzhmpp.supabase.co';
 const SUPABASE_ANON_KEY = process.env.SUPABASE_ANON_KEY || 'sb_publishable_hzKKEoFfQ62YCbe76gSzBA_k26k4WyT';
 const SUPABASE_SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || '';
@@ -107,7 +113,7 @@ app.use(express.json({ limit: '256kb' }));
 
 app.use((req, res, next) => {
   const origin = req.headers.origin;
-  if (origin && origin === ALLOWED_ORIGIN) {
+  if (origin && ALLOWED_ORIGINS.has(origin)) {
     res.setHeader('Access-Control-Allow-Origin', origin);
     res.setHeader('Access-Control-Allow-Headers', 'Authorization, Content-Type');
     res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
@@ -117,14 +123,18 @@ app.use((req, res, next) => {
   next();
 });
 
-// Serve pinned @supabase/supabase-js UMD bundle locally
+// Serve pinned @supabase/supabase-js UMD bundle locally and on Vercel
 app.get('/vendor/supabase.js', (req, res) => {
-  const umdPath = path.join(__dirname, 'node_modules', '@supabase', 'supabase-js', 'dist', 'umd', 'supabase.js');
-  if (!fs.existsSync(umdPath)) {
+  try {
+    const umdPath = require.resolve('@supabase/supabase-js/dist/umd/supabase.js');
+    if (!fs.existsSync(umdPath)) {
+      return res.status(404).send('Supabase browser bundle not found');
+    }
+    res.type('application/javascript; charset=utf-8');
+    return res.sendFile(umdPath);
+  } catch (_) {
     return res.status(404).send('Supabase browser bundle not found');
   }
-  res.type('application/javascript; charset=utf-8');
-  res.sendFile(umdPath);
 });
 
 const PUBLIC_FILES = new Set([
@@ -479,15 +489,23 @@ app.delete('/api/documents/:id', requireAuth, async (req, res) => {
   }
 });
 
-// Serve strictly allowlisted static frontend pages (never .env, server code, or migrations)
+// Serve strictly allowlisted static frontend pages from public/ (never .env, server code, or migrations)
 app.use((req, res, next) => {
   if (req.method !== 'GET' && req.method !== 'HEAD') return next();
   const reqPath = req.path === '/' ? '/index.html' : req.path;
   if (!PUBLIC_FILES.has(reqPath)) {
     return res.status(404).send('Not found');
   }
-  const absPath = path.join(__dirname, reqPath.slice(1));
-  res.sendFile(absPath);
+  const rel = reqPath.slice(1);
+  const candidates = [
+    path.join(__dirname, 'public', rel),
+    path.join(process.cwd(), 'public', rel)
+  ];
+  const found = candidates.find(p => fs.existsSync(p));
+  if (!found) {
+    return res.status(404).send('Static asset not found');
+  }
+  return res.sendFile(found);
 });
 
 app.use((err, req, res, next) => {
@@ -497,6 +515,10 @@ app.use((err, req, res, next) => {
   res.status(500).json({ error: err?.message || 'Unexpected server error' });
 });
 
-app.listen(PORT, '127.0.0.1', () => {
-  console.log(`Job Sathi server running at http://localhost:${PORT}`);
-});
+if (require.main === module && !process.env.VERCEL) {
+  app.listen(PORT, '127.0.0.1', () => {
+    console.log(`Job Sathi server running at http://localhost:${PORT}`);
+  });
+}
+
+module.exports = app;
