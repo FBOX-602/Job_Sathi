@@ -1682,24 +1682,36 @@ if ($("#profileForm")) {
         saveBtn.textContent = tr("savingProfile");
       }
       try {
-        const res = await apiFetch("/api/profile", {
-          method: "PUT",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            full_name: data.name || "",
-            mobile_number: data.phone || "",
-            date_of_birth: data.dob || null,
-            nid_number: data.nid || "",
-            gender: data.gender || "",
-            highest_education: data.education || "",
-            district: data.district || "",
-            ssc_result_board: data.sscResult || "",
-            hsc_result_board: data.hscResult || "",
-            graduation_details: data.gradSubject || "",
-            full_address: data.address || ""
-          })
-        });
-        currentProfile = res.profile;
+        const profilePayload = {
+          full_name: data.name || "",
+          mobile_number: data.phone || "",
+          date_of_birth: data.dob || null,
+          nid_number: data.nid || "",
+          gender: data.gender || "",
+          highest_education: data.education || "",
+          district: data.district || "",
+          ssc_result_board: data.sscResult || "",
+          hsc_result_board: data.hscResult || "",
+          graduation_details: data.gradSubject || "",
+          full_address: data.address || ""
+        };
+        if (publicConfig?.backendReady) {
+          const res = await apiFetch("/api/profile", {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(profilePayload)
+          });
+          currentProfile = res.profile;
+        } else {
+          const { data: updated, error: updErr } = await supabaseClient
+            .from("profiles")
+            .update(profilePayload)
+            .eq("id", authSession.user.id)
+            .select("*")
+            .single();
+          if (updErr) throw new Error(updErr.message);
+          currentProfile = updated;
+        }
         localStorage.setItem(profileKey, JSON.stringify(data));
         updateProfileCompletion(data);
         if ($("#profileDisplayName") && currentProfile.full_name) {
@@ -1765,6 +1777,7 @@ document.querySelectorAll(".faq-tab").forEach(tab => {
 });
 
 let supabaseClient = null;
+let publicConfig = null;
 let authSession = null;
 let currentProfile = null;
 let currentDocuments = [];
@@ -2006,9 +2019,31 @@ async function uploadClientFile(docType, file, replaceId = null) {
 
 async function loadCloudDashboard() {
   if (!authSession) return;
-  const data = await apiFetch("/api/me");
-  currentProfile = data.profile;
-  currentDocuments = data.documents || [];
+  if (publicConfig?.backendReady) {
+    const data = await apiFetch("/api/me");
+    currentProfile = data.profile;
+    currentDocuments = data.documents || [];
+  } else {
+    const { data: prof, error: profErr } = await supabaseClient
+      .from("profiles")
+      .select("*")
+      .eq("id", authSession.user.id)
+      .single();
+    if (profErr) throw new Error(profErr.message);
+    const { data: docs } = await supabaseClient
+      .from("client_documents")
+      .select("id, doc_type, file_name, mime_type, file_size, created_at, updated_at")
+      .eq("user_id", authSession.user.id)
+      .order("created_at", { ascending: false });
+    currentProfile = prof;
+    currentDocuments = docs || [];
+    if ($("#docActionStatus") && !publicConfig?.driveConfigured) {
+      $("#docActionStatus").hidden = false;
+      $("#docActionStatus").textContent = lang === "bn"
+        ? "ডকুমেন্ট আপলোড চালু করতে সার্ভারে SUPABASE_SERVICE_ROLE_KEY ও Google Drive ক্রেডেনশিয়াল সেট করুন।"
+        : "Set SUPABASE_SERVICE_ROLE_KEY and Google Drive credentials on the server to enable file uploads.";
+    }
+  }
   updateHeaderAuthUI();
 
   if ($("#authGatePanel")) $("#authGatePanel").hidden = true;
@@ -2039,7 +2074,7 @@ function showLoggedOutDashboard() {
 }
 
 async function handleGoogleSignIn() {
-  if (!supabaseClient) {
+  if (!supabaseClient || !publicConfig) {
     if ($("#authErrorMsg")) {
       $("#authErrorMsg").hidden = false;
       $("#authErrorMsg").textContent = lang === "bn"
@@ -2048,6 +2083,25 @@ async function handleGoogleSignIn() {
     }
     return;
   }
+
+  try {
+    const check = await fetch(`${publicConfig.supabaseUrl}/auth/v1/settings`, {
+      headers: { apikey: publicConfig.supabaseAnonKey }
+    });
+    if (check.ok) {
+      const settings = await check.json();
+      if (settings?.external && settings.external.google === false) {
+        if ($("#authErrorMsg")) {
+          $("#authErrorMsg").hidden = false;
+          $("#authErrorMsg").textContent = lang === "bn"
+            ? "Supabase Dashboard → Authentication → Providers → Google এখনো চালু (Enable) করা হয়নি। Google Client ID ও Secret দিয়ে Google চালু করুন।"
+            : "Google Sign-In is not enabled yet in Supabase Dashboard → Authentication → Providers → Google.";
+        }
+        return;
+      }
+    }
+  } catch (_) {}
+
   const { error } = await supabaseClient.auth.signInWithOAuth({
     provider: "google",
     options: {
@@ -2117,6 +2171,7 @@ async function initAuthAndDashboard() {
     if (!res.ok) return;
     const cfg = await res.json();
     if (!cfg.supabaseUrl || !cfg.supabaseAnonKey) return;
+    publicConfig = cfg;
 
     supabaseClient = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey);
 
