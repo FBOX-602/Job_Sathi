@@ -1556,6 +1556,7 @@ function openCheckout() {
     }));
 
     let syncedToSheet = false;
+    let syncErrorMsg = "";
     try {
       const apiRes = await apiFetch("/api/orders", {
         method: "POST",
@@ -1572,7 +1573,12 @@ function openCheckout() {
         })
       });
       syncedToSheet = Boolean(apiRes.syncedToSheet);
-    } catch (_) {}
+      if (!syncedToSheet && (apiRes.sheetError || apiRes.dbError)) {
+        syncErrorMsg = apiRes.sheetError || apiRes.dbError;
+      }
+    } catch (err) {
+      syncErrorMsg = err?.message || "Order sync failed";
+    }
 
     const order = {
       id: submittedOrderId,
@@ -1607,7 +1613,7 @@ function openCheckout() {
         <div class="success-badge">⏳</div>
         <h2 class="modal-title" id="checkoutTitle">${tr("paymentSuccessTitle")}</h2>
         <p class="modal-description">${tr("paymentSuccessText")}</p>
-        ${!syncedToSheet && !isFormConfigured ? `<p class="modal-disclaimer">${tr("paymentPendingSetupNote")}</p>` : ""}
+        ${syncErrorMsg ? `<p class="modal-disclaimer" style="color:#a33333;">${syncErrorMsg}</p>` : (!syncedToSheet && !isFormConfigured ? `<p class="modal-disclaimer">${tr("paymentPendingSetupNote")}</p>` : "")}
         <div class="detail-grid" style="text-align:left;">
           <div class="detail-item"><small>${tr("orderIdLabel")}</small><b>${submittedOrderId}</b></div>
           <div class="detail-item"><small>${tr("paymentMethodLabel")}</small><b>${method} • ${formatPrice(total)}</b></div>
