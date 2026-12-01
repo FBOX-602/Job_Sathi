@@ -15,8 +15,7 @@ const {
 const {
   isSheetsConfigured,
   appendOrderToSheet,
-  fetchSheetOrderStatuses,
-  updateSheetOrderStatus
+  fetchSheetOrderStatuses
 } = require('./lib/sheetsStorage');
 
 const PORT = Number(process.env.PORT) || 3000;
@@ -151,10 +150,8 @@ const PUBLIC_FILES = new Set([
   '/services.html',
   '/profile.html',
   '/faq.html',
-  '/admin.html',
   '/style.css',
-  '/script.js',
-  '/admin.js'
+  '/script.js'
 ]);
 
 app.get('/api/public-config', (req, res) => {
@@ -627,29 +624,6 @@ app.get('/api/orders', requireAuth, async (req, res) => {
   }
 });
 
-function getAdminEmails() {
-  const raw = process.env.ADMIN_EMAILS || 'fmdomar602@gmail.com';
-  return new Set(
-    raw
-      .split(',')
-      .map(s => s.trim().toLowerCase())
-      .filter(Boolean)
-  );
-}
-
-function requireAdmin(req, res, next) {
-  requireAuth(req, res, () => {
-    const email = String(req.user?.email || '').toLowerCase();
-    const allowed = getAdminEmails();
-    if (!email || !allowed.has(email)) {
-      return res.status(403).json({
-        error: 'Access denied. Admin privileges are required.'
-      });
-    }
-    next();
-  });
-}
-
 function mapDbJobToFrontend(row) {
   return {
     id: Number(row.id),
@@ -687,65 +661,6 @@ function mapDbJobToFrontend(row) {
   };
 }
 
-function parseLinesField(val) {
-  if (Array.isArray(val)) return val.map(v => String(v).trim()).filter(Boolean);
-  return String(val || '')
-    .split(/\r?\n/)
-    .map(s => s.trim())
-    .filter(Boolean);
-}
-
-function buildDbJobPayload(b) {
-  const title = String(b.title || '').trim();
-  const org = String(b.org || '').trim();
-  const shortName = String(b.short || '').trim();
-  if (!title || !org || !shortName) {
-    throw new Error('Title, Organization, and Short Code are required.');
-  }
-
-  const category = ['admin', 'education', 'health', 'finance'].includes(b.category) ? b.category : 'admin';
-  const status = b.status === 'soon' ? 'soon' : 'open';
-  const fee = Math.max(0, Math.round(Number(b.fee ?? 99) || 0));
-  const endDate = String(b.end || b.deadline || '').trim();
-  const endEn = String(b.endEn || b.deadlineEn || endDate).trim();
-  const reqBn = parseLinesField(b.requirements);
-  const reqEn = parseLinesField(b.requirementsEn);
-
-  return {
-    org,
-    org_en: String(b.orgEn || org).trim(),
-    short_name: shortName,
-    short_en: String(b.shortEn || shortName).trim(),
-    title,
-    title_en: String(b.titleEn || title).trim(),
-    ministry: String(b.ministry || '').trim(),
-    ministry_en: String(b.ministryEn || b.ministry || '').trim(),
-    category,
-    vacancies: String(b.vacancies || '').trim(),
-    vacancies_en: String(b.vacanciesEn || b.vacancies || '').trim(),
-    grade: String(b.grade || '').trim(),
-    grade_en: String(b.gradeEn || b.grade || '').trim(),
-    salary: String(b.salary || '').trim(),
-    salary_en: String(b.salaryEn || b.salary || '').trim(),
-    start_date: String(b.start || '').trim(),
-    start_en: String(b.startEn || b.start || '').trim(),
-    end_date: endDate,
-    end_en: endEn,
-    deadline: String(b.deadline || endDate).trim(),
-    deadline_en: String(b.deadlineEn || endEn).trim(),
-    status,
-    fee,
-    description: String(b.description || '').trim(),
-    description_en: String(b.descriptionEn || b.description || '').trim(),
-    requirements: reqBn,
-    requirements_en: reqEn.length > 0 ? reqEn : reqBn,
-    duties: String(b.duties || '').trim(),
-    duties_en: String(b.dutiesEn || b.duties || '').trim(),
-    official_url: String(b.official || '#').trim() || '#',
-    is_active: b.isActive !== false
-  };
-}
-
 app.get('/api/jobs', async (req, res) => {
   if (!supabaseAdmin) {
     return res.json({ jobs: null });
@@ -763,147 +678,6 @@ app.get('/api/jobs', async (req, res) => {
     return res.json({ jobs: (data || []).map(mapDbJobToFrontend) });
   } catch (err) {
     return res.json({ jobs: null, error: err.message });
-  }
-});
-
-app.get('/api/admin/overview', requireAdmin, async (req, res) => {
-  try {
-    const [jobsRes, ordersRes, profilesRes, docsRes] = await Promise.all([
-      supabaseAdmin.from('job_circulars').select('*').order('id', { ascending: false }),
-      supabaseAdmin.from('payment_orders').select('*').order('created_at', { ascending: false }),
-      supabaseAdmin.from('profiles').select('id, client_code, full_name, mobile_number, email, district, highest_education, created_at').order('created_at', { ascending: false }),
-      supabaseAdmin.from('client_documents').select('id, user_id, client_code, doc_type, file_name, mime_type, file_size, created_at').order('created_at', { ascending: false })
-    ]);
-
-    res.json({
-      adminEmail: req.user.email,
-      jobs: (jobsRes.data || []).map(mapDbJobToFrontend),
-      jobsError: jobsRes.error?.message || null,
-      orders: ordersRes.data || [],
-      profiles: profilesRes.data || [],
-      documents: docsRes.data || []
-    });
-  } catch (err) {
-    res.status(500).json({ error: err.message });
-  }
-});
-
-app.post('/api/admin/jobs', requireAdmin, async (req, res) => {
-  try {
-    const payload = buildDbJobPayload(req.body || {});
-    const { data, error } = await supabaseAdmin
-      .from('job_circulars')
-      .insert(payload)
-      .select('*')
-      .single();
-
-    if (error) throw new Error(error.message);
-    res.status(201).json({ job: mapDbJobToFrontend(data) });
-  } catch (err) {
-    res.status(400).json({ error: err.message });
-  }
-});
-
-app.put('/api/admin/jobs/:id', requireAdmin, async (req, res) => {
-  try {
-    const jobId = Number(req.params.id);
-    if (!Number.isInteger(jobId) || jobId <= 0) {
-      return res.status(400).json({ error: 'Invalid circular ID.' });
-    }
-    const payload = buildDbJobPayload(req.body || {});
-    const { data, error } = await supabaseAdmin
-      .from('job_circulars')
-      .update(payload)
-      .eq('id', jobId)
-      .select('*')
-      .single();
-
-    if (error) throw new Error(error.message);
-    res.json({ job: mapDbJobToFrontend(data) });
-  } catch (err) {
-    res.status(400).json({ error: err.message });
-  }
-});
-
-app.delete('/api/admin/jobs/:id', requireAdmin, async (req, res) => {
-  try {
-    const jobId = Number(req.params.id);
-    if (!Number.isInteger(jobId) || jobId <= 0) {
-      return res.status(400).json({ error: 'Invalid circular ID.' });
-    }
-    const { error } = await supabaseAdmin
-      .from('job_circulars')
-      .delete()
-      .eq('id', jobId);
-
-    if (error) throw new Error(error.message);
-    res.json({ deleted: true, id: jobId });
-  } catch (err) {
-    res.status(400).json({ error: err.message });
-  }
-});
-
-app.patch('/api/admin/orders/:orderId', requireAdmin, async (req, res) => {
-  try {
-    const orderId = String(req.params.orderId || '').trim();
-    const b = req.body || {};
-    const paymentStatus = ['Pending', 'Verified', 'Rejected'].includes(b.payment_status) ? b.payment_status : 'Pending';
-    const workStatus = ['Pending', 'In Progress', 'Completed', 'Rejected'].includes(b.work_status) ? b.work_status : 'Pending';
-    const adminNotes = String(b.admin_notes || '').trim().slice(0, 500);
-
-    const { data: updated, error } = await supabaseAdmin
-      .from('payment_orders')
-      .update({
-        payment_status: paymentStatus,
-        work_status: workStatus,
-        admin_notes: adminNotes
-      })
-      .eq('order_id', orderId)
-      .select('*')
-      .single();
-
-    if (error) throw new Error(error.message);
-
-    let sheetUpdated = false;
-    try {
-      sheetUpdated = await updateSheetOrderStatus(orderId, {
-        payment_status: paymentStatus,
-        work_status: workStatus,
-        admin_notes: adminNotes
-      });
-    } catch (_) {}
-
-    res.json({ order: updated, sheetUpdated });
-  } catch (err) {
-    res.status(400).json({ error: err.message });
-  }
-});
-
-app.get('/api/admin/documents/:id/file', requireAdmin, async (req, res) => {
-  try {
-    const { data: doc, error } = await supabaseAdmin
-      .from('client_documents')
-      .select('*')
-      .eq('id', req.params.id)
-      .maybeSingle();
-
-    if (error) throw new Error(error.message);
-    if (!doc) return res.status(404).json({ error: 'Document not found.' });
-
-    const { stream } = await getDriveFileStream(doc.drive_file_id);
-    const inline = req.query.inline === '1';
-    const safeName = sanitizeFileName(doc.file_name);
-
-    res.setHeader('Content-Type', doc.mime_type);
-    res.setHeader('Content-Disposition', `${inline ? 'inline' : 'attachment'}; filename="${safeName}"`);
-    res.setHeader('Cache-Control', 'private, no-store');
-
-    stream.on('error', () => {
-      if (!res.headersSent) res.status(502).end('Failed to read file from Drive');
-    });
-    stream.pipe(res);
-  } catch (err) {
-    res.status(500).json({ error: err.message });
   }
 });
 
