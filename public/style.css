@@ -134,13 +134,13 @@ textarea {
 
 .brand-copy b {
   font-size: 17px;
-  color: #011C69;
+  color: #0b3b2e;
 }
 
 .brand-copy small {
   font: 700 9.5px Manrope, sans-serif;
   letter-spacing: 1.8px;
-  color: #005BFF;
+  color: #158044;
   margin-top: 4px;
 }
 
@@ -1799,7 +1799,7 @@ footer {
 }
 
 .footer-brand .brand-copy small {
-  color: #93b8ff;
+  color: var(--lime);
 }
 
 .footer-desc {
