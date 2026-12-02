@@ -1685,6 +1685,7 @@ function applyLang() {
   renderSavedAndOrders();
   renderDocuments();
   updateHeaderAuthUI();
+  renderServicePackages();
   updateServiceLinks();
   try {
     const data = $("#profileForm")
@@ -2319,6 +2320,73 @@ async function initAuthAndDashboard() {
   } catch (_) {}
 }
 
+let servicePackages = [];
+
+function escText(v) {
+  return String(v ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+function renderServicePackages() {
+  if (!Array.isArray(servicePackages) || servicePackages.length === 0) return;
+  const grids = document.querySelectorAll(".pricing-grid");
+  if (!grids.length) return;
+  const bn = lang === "bn";
+
+  const cardsHtml = servicePackages
+    .map(s => {
+      const tier = bn ? s.tier : (s.tierEn || s.tier);
+      const badge = bn ? s.badge : (s.badgeEn || s.badge);
+      const title = bn ? s.title : (s.titleEn || s.title);
+      const desc = bn ? s.description : (s.descriptionEn || s.description);
+      const priceText = formatPrice(Number(s.price ?? 99));
+      const unit = bn ? s.unit : (s.unitEn || s.unit);
+      const feats = bn
+        ? (Array.isArray(s.features) ? s.features : [])
+        : (Array.isArray(s.featuresEn) && s.featuresEn.length ? s.featuresEn : (Array.isArray(s.features) ? s.features : []));
+      const ctaText = bn ? (s.ctaText || "সার্ভিস নিন ↗") : (s.ctaTextEn || s.ctaText || "Choose Service ↗");
+      const btnClass =
+        s.btnStyle === "light"
+          ? "btn-light"
+          : s.btnStyle === "primary"
+            ? "btn-primary"
+            : s.isFeatured
+              ? "btn-light"
+              : "btn-outline";
+      const msg = bn
+        ? `আসসালামু আলাইকুম, আমি চাকরি সাথীর ${title} (${priceText}) নিতে আগ্রহী।`
+        : `Hello, I am interested in Job Sathi's ${title} (${priceText}).`;
+      const href = contactLinks.whatsapp + encodeURIComponent(msg);
+
+      return `
+        <article class="pricing-card${s.isFeatured ? " featured" : ""}">
+          <div class="pricing-top">
+            <span class="pricing-tier">${escText(tier)}</span>
+            ${badge ? `<span class="pricing-badge">${escText(badge)}</span>` : ""}
+          </div>
+          <h3>${escText(title)}</h3>
+          <p class="pricing-desc">${escText(desc)}</p>
+          <div class="price-row">
+            <span class="price-amount">${escText(priceText)}</span>
+            <span class="price-unit">${escText(unit)}</span>
+          </div>
+          <ul class="pricing-features">
+            ${feats.map(f => `<li>${escText(f)}</li>`).join("")}
+          </ul>
+          <a class="btn ${btnClass} pricing-cta" href="${href}" target="_blank" rel="noopener">${escText(ctaText)}</a>
+        </article>
+      `;
+    })
+    .join("");
+
+  grids.forEach(grid => {
+    grid.innerHTML = cardsHtml;
+  });
+}
+
 async function loadLiveJobs() {
   try {
     const res = await fetch("/api/jobs", { cache: "no-store" });
@@ -2333,8 +2401,21 @@ async function loadLiveJobs() {
   } catch (_) {}
 }
 
+async function loadLiveServices() {
+  try {
+    const res = await fetch("/api/services", { cache: "no-store" });
+    if (!res.ok) return;
+    const data = await res.json();
+    if (Array.isArray(data?.services) && data.services.length > 0) {
+      servicePackages = data.services;
+      renderServicePackages();
+    }
+  } catch (_) {}
+}
+
 highlightActiveNav();
 loadProfile();
 applyLang();
 loadLiveJobs();
+loadLiveServices();
 initAuthAndDashboard();

@@ -661,6 +661,31 @@ function mapDbJobToFrontend(row) {
   };
 }
 
+function mapDbServiceToFrontend(row) {
+  return {
+    id: Number(row.id),
+    tier: row.tier || '',
+    tierEn: row.tier_en || row.tier || '',
+    badge: row.badge || '',
+    badgeEn: row.badge_en || row.badge || '',
+    title: row.title || '',
+    titleEn: row.title_en || row.title || '',
+    description: row.description || '',
+    descriptionEn: row.description_en || row.description || '',
+    price: Number(row.price ?? 99),
+    unit: row.unit || '/ প্রতি আবেদন',
+    unitEn: row.unit_en || row.unit || '/ application',
+    features: Array.isArray(row.features) ? row.features : [],
+    featuresEn: Array.isArray(row.features_en) ? row.features_en : [],
+    ctaText: row.cta_text || 'সার্ভিস নিন ↗',
+    ctaTextEn: row.cta_text_en || row.cta_text || 'Choose Service ↗',
+    btnStyle: ['outline', 'light', 'primary'].includes(row.btn_style) ? row.btn_style : 'outline',
+    isFeatured: Boolean(row.is_featured),
+    sortOrder: Number(row.sort_order ?? 10),
+    isActive: row.is_active !== false
+  };
+}
+
 app.get('/api/jobs', async (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
   if (!supabaseAdmin) {
@@ -679,6 +704,28 @@ app.get('/api/jobs', async (req, res) => {
     return res.json({ jobs: (data || []).map(mapDbJobToFrontend) });
   } catch (err) {
     return res.json({ jobs: null, error: err.message });
+  }
+});
+
+app.get('/api/services', async (req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
+  if (!supabaseAdmin) {
+    return res.json({ services: null });
+  }
+  try {
+    const { data, error } = await supabaseAdmin
+      .from('service_packages')
+      .select('*')
+      .eq('is_active', true)
+      .order('sort_order', { ascending: true })
+      .order('id', { ascending: true });
+
+    if (error) {
+      return res.json({ services: null, error: error.message });
+    }
+    return res.json({ services: (data || []).map(mapDbServiceToFrontend) });
+  } catch (err) {
+    return res.json({ services: null, error: err.message });
   }
 });
 
