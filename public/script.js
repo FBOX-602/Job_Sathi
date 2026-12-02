@@ -2575,6 +2575,57 @@ async function loadLiveServices() {
   } catch (_) {}
 }
 
+function initPageLoader() {
+  const loader = $("#pageLoader");
+  if (!loader) return;
+
+  let hidden = false;
+  const hide = () => {
+    if (hidden) return;
+    hidden = true;
+    loader.classList.add("is-hidden");
+  };
+
+  if (document.readyState === "complete") {
+    setTimeout(hide, 160);
+  } else {
+    window.addEventListener("load", () => setTimeout(hide, 180), { once: true });
+    setTimeout(hide, 1800);
+  }
+
+  window.addEventListener("pageshow", e => {
+    if (e.persisted) {
+      hidden = false;
+      hide();
+    }
+  });
+
+  document.addEventListener("click", e => {
+    if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+    const link = e.target.closest("a[href]");
+    if (!link) return;
+    const href = link.getAttribute("href") || "";
+    if (
+      !href ||
+      href.startsWith("#") ||
+      href.startsWith("mailto:") ||
+      href.startsWith("tel:") ||
+      link.target === "_blank"
+    ) {
+      return;
+    }
+    try {
+      const targetUrl = new URL(link.href, window.location.href);
+      if (targetUrl.origin !== window.location.origin) return;
+      if (targetUrl.pathname === window.location.pathname && targetUrl.hash) return;
+      hidden = false;
+      loader.classList.remove("is-hidden");
+      setTimeout(hide, 2500);
+    } catch (_) {}
+  });
+}
+
+initPageLoader();
 highlightActiveNav();
 loadProfile();
 applyLang();
