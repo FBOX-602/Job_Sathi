@@ -364,7 +364,7 @@ const copy = {
     pkg3F1: "৯০ দিনে আনলিমিটেড চাকরির আবেদন প্রস্তুতি সহায়তা",
     pkg3F2: "যোগ্যতা অনুযায়ী পার্সোনালাইজড সার্কুলার অ্যালার্ট",
     pkg3F3: "প্রতিটি ফর্ম ২ বার ক্রস-চেক ও ভুল প্রতিরোধ রিভিউ",
-    pkg3F4: "ডেডিকেটেড সাপোর্ট প্রতিনিধি (সকাল ৯টা – রাত ৯টা)",
+    pkg3F4: "ডেডিকেটেড সাপোর্ট প্রতিনিধি (সকাল ৮টা – রাত ১১:৩০)",
     pkg3F5: "অ্যাডমিট কার্ড, সিট প্ল্যান ও রেজাল্ট আপডেট",
     pkg3Btn: "প্রিমিয়ার প্যাকেজ নিন ↗",
 
@@ -492,7 +492,7 @@ const copy = {
     q6: "আবেদন করার পর Applicant's Copy এবং User ID কীভাবে পাব?",
     a6: "প্রতিটি আবেদন শেষে সংশ্লিষ্ট অফিসিয়াল পোর্টাল থেকে প্রাপ্ত Applicant's Copy (PDF) ও User ID অবশ্যই ডাউনলোড করে রাখবেন এবং ফোনে/ইমেইলে ব্যাকআপ রাখবেন।",
     supportBoxTitle: "আপনার প্রশ্নের উত্তর খুঁজে পাননি?",
-    supportBoxText: "সকাল ০৯:০০ থেকে রাত ০৯:০০ পর্যন্ত আমাদের সহায়তা টিম WhatsApp ও Telegram-এ সক্রিয় রয়েছে।",
+    supportBoxText: "সকাল ০৮:০০ থেকে রাত ১১:৩০ পর্যন্ত আমাদের সহায়তা টিম WhatsApp ও Telegram-এ সক্রিয় রয়েছে।",
     contactWa: "WhatsApp-এ মেসেজ দিন ↗",
     contactTg: "Telegram-এ কথা বলুন ↗",
 
@@ -727,7 +727,7 @@ const copy = {
     pkg3F1: "Unlimited job application prep support for 90 days",
     pkg3F2: "Personalized circular alerts matching your profile",
     pkg3F3: "Double-check review on every form to prevent errors",
-    pkg3F4: "Dedicated support coordinator (9 AM – 9 PM)",
+    pkg3F4: "Dedicated support coordinator (8 AM – 11:30 PM)",
     pkg3F5: "Admit card, seat plan & result updates",
     pkg3Btn: "Choose Premier ↗",
 
@@ -855,7 +855,7 @@ const copy = {
     q6: "How do I keep my Applicant's Copy and User ID after applying?",
     a6: "Always download the Applicant's Copy (PDF) and note your User ID from the official portal right after submission, and keep a backup on your phone or email.",
     supportBoxTitle: "Still have a question?",
-    supportBoxText: "Our support team is available from 09:00 AM to 09:00 PM on WhatsApp and Telegram.",
+    supportBoxText: "Our support team is available from 08:00 AM to 11:30 PM on WhatsApp and Telegram.",
     contactWa: "Message on WhatsApp ↗",
     contactTg: "Chat on Telegram ↗",
 
@@ -982,7 +982,7 @@ const cartKey = "jobsathi_cart_v1";
 const savedKey = "jobsathi_saved_v1";
 const ordersKey = "jobsathi_orders_v1";
 const contactLinks = {
-  whatsapp: "https://wa.me/8801XXXXXXXXX?text=",
+  whatsapp: "https://wa.me/8801581503522?text=",
   telegram: "https://t.me/YOUR_TELEGRAM_USERNAME"
 };
 
