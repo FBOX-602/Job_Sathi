@@ -150,6 +150,7 @@ const PUBLIC_FILES = new Set([
   '/services.html',
   '/profile.html',
   '/faq.html',
+  '/logo.svg',
   '/style.css',
   '/script.js'
 ]);

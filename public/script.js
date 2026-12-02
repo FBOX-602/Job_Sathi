@@ -400,7 +400,7 @@ const copy = {
     cmpRow6P: "ডেডিকেটেড কল + WhatsApp",
 
     srvNoticeTitle: "সার্ভিস চার্জ ও সরকারি ফি সম্পর্কিত স্বচ্ছতা",
-    srvNoticeText: "উপরে উল্লেখিত প্রাইসগুলো কেবল চাকরি সাথী-র প্রোফাইল প্রস্তুতি, ডকুমেন্ট রিসাইজ ও আবেদন গাইডলাইন সার্ভিসের জন্য। সরকারি চাকরির নির্ধারিত আবেদন ফি (যেমন: Teletalk SMS বা ব্যাংক ড্রাফট) প্রার্থীকে সরাসরি অফিসিয়াল সার্কুলারে উল্লেখিত অনুমোদিত মাধ্যমেই পরিশোধ করতে হবে।",
+    srvNoticeText: "উপরে উল্লেখিত প্রাইসগুলো কেবল আমাদের আবেদন-র প্রোফাইল প্রস্তুতি, ডকুমেন্ট রিসাইজ ও আবেদন গাইডলাইন সার্ভিসের জন্য। সরকারি চাকরির নির্ধারিত আবেদন ফি (যেমন: Teletalk SMS বা ব্যাংক ড্রাফট) প্রার্থীকে সরাসরি অফিসিয়াল সার্কুলারে উল্লেখিত অনুমোদিত মাধ্যমেই পরিশোধ করতে হবে।",
 
     /* Subpage Heroes & Detailed Content */
     jobsPageTitle: 'চলমান সরকারি<br><em>চাকরির বিজ্ঞপ্তি</em>',
@@ -422,7 +422,7 @@ const copy = {
     prepBox2I3: "Teletalk বা নির্ধারিত ফি পরিশোধের সময়সীমা জেনে রাখুন",
     prepBox2I4: "আবেদন শেষে User ID ও Applicant's Copy সংরক্ষণ করুন",
 
-    howPageTitle: 'চাকরি সাথী<br><em>যেভাবে কাজ করে</em>',
+    howPageTitle: 'আমাদের আবেদন<br><em>যেভাবে কাজ করে</em>',
     howPageSub: "তথ্য সংরক্ষণ থেকে শুরু করে আবেদন সম্পন্ন ও অ্যাডমিট কার্ড সংগ্রহ পর্যন্ত প্রতিটি ধাপের বিস্তারিত গাইডলাইন।",
     how4Title: "৪টি ধাপে সম্পূর্ণ আবেদন প্রস্তুতি",
     how4Sub: "সহজ, স্বচ্ছ এবং ভুলমুক্ত আবেদন প্রস্তুতির পুরো প্রক্রিয়া।",
@@ -435,7 +435,7 @@ const copy = {
     howCol1I2: "পছন্দের চাকরির বিজ্ঞপ্তি বাছাই করে আমাদের WhatsApp/Telegram-এ জানাবেন।",
     howCol1I3: "ছবি ও স্বাক্ষরের স্পষ্ট কপি পাঠাবেন এবং প্রয়োজনে রিভিউ কনফার্ম করবেন।",
     howCol1I4: "চূড়ান্ত সরকারি আবেদন ফি নির্ধারিত Teletalk/অফিসিয়াল মাধ্যমে পরিশোধ করবেন।",
-    howCol2Title: "চাকরি সাথী যা করবে",
+    howCol2Title: "আমাদের আবেদন যা করবে",
     howCol2I1: "আপনার যোগ্যতা, বয়স ও জেলার শর্ত সার্কুলারের সাথে মিলিয়ে যাচাই করবে।",
     howCol2I2: "ছবি (৩০০×৩০০) ও স্বাক্ষর (৩০০×৮০) পোর্টালের সঠিক মাপ ও সাইজে প্রস্তুত করবে।",
     howCol2I3: "আবেদন ফর্মের প্রতিটি তথ্য ডাবল-চেক করে ভুলের ঝুঁকি কমাবে।",
@@ -763,7 +763,7 @@ const copy = {
     cmpRow6P: "Dedicated Call + WhatsApp",
 
     srvNoticeTitle: "Pricing & Official Fee Transparency",
-    srvNoticeText: "Prices listed above cover Job Sathi's profile setup, document formatting, and guided application support only. Official government application fees (e.g., Teletalk SMS or bank draft) must always be paid directly through the authorized channel specified in the circular.",
+    srvNoticeText: "Prices listed above cover My Application's profile setup, document formatting, and guided application support only. Official government application fees (e.g., Teletalk SMS or bank draft) must always be paid directly through the authorized channel specified in the circular.",
 
     /* Subpage Heroes & Detailed Content */
     jobsPageTitle: 'Current Government<br><em>Job Circulars</em>',
@@ -785,20 +785,20 @@ const copy = {
     prepBox2I3: "Note the deadline for Teletalk SMS or authorized fee payment",
     prepBox2I4: "Save your User ID and Applicant's Copy after submission",
 
-    howPageTitle: 'How Job Sathi<br><em>Works For You</em>',
+    howPageTitle: 'How My Application<br><em>Works For You</em>',
     howPageSub: "A complete walkthrough from saving your profile once to submitting on the official portal and tracking admit cards.",
     how4Title: "4-Step Application Preparation",
     how4Sub: "A simple, transparent, and error-free workflow.",
     step4Title: "Official Portal & Fee Guide",
     step4Text: "Submit on the official/Teletalk portal, pay via authorized SMS/method, and save your Applicant's Copy.",
     howDetailTitle: "Role Breakdown at Every Step",
-    howDetailSub: "Clear division between what you provide and how Job Sathi supports you.",
+    howDetailSub: "Clear division between what you provide and how My Application supports you.",
     howCol1Title: "What You Do",
     howCol1I1: "Enter and save your accurate personal and academic info on the Profile page.",
     howCol1I2: "Pick a circular you like and message us on WhatsApp or Telegram.",
     howCol1I3: "Send clear copies of your photo and signature and confirm your details.",
     howCol1I4: "Pay the official government fee directly via Teletalk or the circular's authorized method.",
-    howCol2Title: "What Job Sathi Does",
+    howCol2Title: "What My Application Does",
     howCol2I1: "Verifies your eligibility, age limit, and district criteria against the circular.",
     howCol2I2: "Resizes photo (300×300) and signature (300×80) to exact portal requirements.",
     howCol2I3: "Double-checks every form field to minimize costly mistakes.",
@@ -1605,8 +1605,8 @@ function openCheckout() {
 
     const jobNamesText = order.items.map((it, idx) => `${idx + 1}. ${lang === "bn" ? it.title : it.titleEn} (৳${it.fee})`).join("\n");
     const waText = lang === "bn"
-      ? `আসসালামু আলাইকুম, আমি চাকরি সাথীতে পেমেন্ট তথ্য জমা দিয়েছি (Status: Pending)।\nঅর্ডার আইডি: ${submittedOrderId}\nনাম: ${name}\nমোবাইল: ${phone}\nইমেইল: ${email}\nপেমেন্ট: ${method} (${submittedAmount})\nTrxID: ${trxId}\nনির্বাচিত চাকরি:\n${jobNamesText}`
-      : `Hello, I submitted payment details on Job Sathi (Status: Pending).\nOrder ID: ${submittedOrderId}\nName: ${name}\nMobile: ${phone}\nEmail: ${email}\nPayment: ${method} (${submittedAmount})\nTrxID: ${trxId}\nSelected Jobs:\n${jobNamesText}`;
+      ? `আসসালামু আলাইকুম, আমি আমাদের আবেদনতে পেমেন্ট তথ্য জমা দিয়েছি (Status: Pending)।\nঅর্ডার আইডি: ${submittedOrderId}\nনাম: ${name}\nমোবাইল: ${phone}\nইমেইল: ${email}\nপেমেন্ট: ${method} (${submittedAmount})\nTrxID: ${trxId}\nনির্বাচিত চাকরি:\n${jobNamesText}`
+      : `Hello, I submitted payment details on My Application (Status: Pending).\nOrder ID: ${submittedOrderId}\nName: ${name}\nMobile: ${phone}\nEmail: ${email}\nPayment: ${method} (${submittedAmount})\nTrxID: ${trxId}\nSelected Jobs:\n${jobNamesText}`;
 
     $("#checkoutContent").innerHTML = `
       <div class="payment-success">
@@ -1648,8 +1648,8 @@ function updateServiceLinks() {
       premier: lang === "bn" ? "প্রিমিয়ার আনলিমিটেড প্যাকেজ (৳৫৯৯)" : "Premier Unlimited Package (BDT 599)"
     };
     const msg = lang === "bn"
-      ? `আসসালামু আলাইকুম, আমি চাকরি সাথীর ${pkgNames[pkgKey] || ""} নিতে আগ্রহী।`
-      : `Hello, I am interested in Job Sathi's ${pkgNames[pkgKey] || ""}.`;
+      ? `আসসালামু আলাইকুম, আমি আমাদের আবেদনর ${pkgNames[pkgKey] || ""} নিতে আগ্রহী।`
+      : `Hello, I am interested in My Application's ${pkgNames[pkgKey] || ""}.`;
     btn.href = contactLinks.whatsapp + encodeURIComponent(msg);
   });
 }
@@ -2357,8 +2357,8 @@ function renderServicePackages() {
               ? "btn-light"
               : "btn-outline";
       const msg = bn
-        ? `আসসালামু আলাইকুম, আমি চাকরি সাথীর ${title} (${priceText}) নিতে আগ্রহী।`
-        : `Hello, I am interested in Job Sathi's ${title} (${priceText}).`;
+        ? `আসসালামু আলাইকুম, আমি আমাদের আবেদনর ${title} (${priceText}) নিতে আগ্রহী।`
+        : `Hello, I am interested in My Application's ${title} (${priceText}).`;
       const href = contactLinks.whatsapp + encodeURIComponent(msg);
 
       return `
