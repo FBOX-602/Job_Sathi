@@ -1445,6 +1445,124 @@ textarea {
   box-shadow: 0 20px 55px #00180f30;
 }
 
+.profile-layout.is-authed {
+  grid-template-columns: 1fr;
+  gap: 28px;
+}
+
+.profile-layout.is-authed .profile-intro {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 18px 28px;
+  align-items: center;
+  padding: 0;
+}
+
+.profile-layout.is-authed .profile-intro > p,
+.profile-layout.is-authed .profile-status-card,
+.profile-layout.is-authed .privacy-note {
+  max-width: none;
+}
+
+.profile-layout.is-authed .profile-status-card {
+  margin-top: 0;
+  min-width: 280px;
+}
+
+.profile-form-section {
+  border: 1px solid #e5ebe2;
+  border-radius: 12px;
+  padding: 16px 18px;
+  margin-bottom: 16px;
+  background: #fcfdf9;
+}
+
+.profile-form-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid #e7ece3;
+}
+
+.profile-form-section-head h4 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--green);
+}
+
+.form-grid.three-col {
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.address-split-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+
+.address-subcard {
+  background: #ffffff;
+  border: 1px solid #e3e9de;
+  border-radius: 10px;
+  padding: 14px;
+}
+
+.address-subcard-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.address-subcard-head b {
+  font-size: 13px;
+  color: var(--green2);
+}
+
+.inline-check-label {
+  display: inline-flex !important;
+  flex-direction: row !important;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  color: var(--ink) !important;
+  cursor: pointer;
+}
+
+.inline-check-label input {
+  width: 15px !important;
+  height: 15px !important;
+  accent-color: var(--green);
+}
+
+.doc-slot-meta {
+  display: inline-block;
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #3c694b;
+  background: #e9f3e4;
+  padding: 2px 8px;
+  border-radius: 999px;
+  align-self: flex-start;
+}
+
+@media (max-width: 900px) {
+  .profile-layout.is-authed .profile-intro {
+    grid-template-columns: 1fr;
+  }
+  .form-grid.three-col,
+  .address-split-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
 .form-head {
   display: flex;
   justify-content: space-between;

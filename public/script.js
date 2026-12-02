@@ -1691,7 +1691,7 @@ function updateServiceLinks() {
 function updateProfileCompletion(data) {
   const form = $("#profileForm");
   if (!form) return;
-  const fields = Array.from(form.elements).filter(el => el.name);
+  const fields = Array.from(form.elements).filter(el => el.name && el.type !== "checkbox" && !el.closest("[hidden]"));
   const filled = fields.filter(el => String(data[el.name] || el.value || "").trim().length > 0).length;
   const pct = fields.length ? Math.round((filled / fields.length) * 100) : 0;
   if ($("#profileProgressPct")) {
@@ -1717,6 +1717,7 @@ function applyLang() {
   renderJobs();
   renderCart();
   renderSavedAndOrders();
+  renderDocumentSlots();
   renderDocuments();
   updateHeaderAuthUI();
   renderServicePackages();
@@ -1779,6 +1780,61 @@ if ($("#menuToggle") && $("#mainNav")) {
   });
 }
 
+function buildProfilePayloadFromForm(form) {
+  const data = {};
+  Array.from(form.elements).forEach(el => {
+    if (!el.name) return;
+    if (el.type === "checkbox") {
+      data[el.name] = Boolean(el.checked);
+    } else {
+      data[el.name] = el.value;
+    }
+  });
+  if (data.sameAsPresent) {
+    data.permCareOf = data.presentCareOf || "";
+    data.permDistrict = data.district || "";
+    data.permVillage = data.presentVillage || "";
+    data.permUpazila = data.presentUpazila || "";
+    data.permPostOffice = data.presentPostOffice || "";
+    data.permPostCode = data.presentPostCode || "";
+  }
+  return data;
+}
+
+function formatSummaryLine(parts) {
+  return parts.map(p => String(p || "").trim()).filter(Boolean).join(", ");
+}
+
+function syncProfileConditionalPanels() {
+  const form = $("#profileForm");
+  if (!form) return;
+  if ($("#mastersFieldsWrap")) {
+    $("#mastersFieldsWrap").hidden = !Boolean($("#mastersApplicableChk")?.checked);
+  }
+  if ($("#expFieldsWrap")) {
+    $("#expFieldsWrap").hidden = !Boolean($("#expApplicableChk")?.checked);
+  }
+  const same = Boolean($("#sameAsPresentChk")?.checked);
+  ["permCareOf", "permDistrict", "permVillage", "permUpazila", "permPostOffice", "permPostCode"].forEach(name => {
+    const el = form.elements[name];
+    if (!el) return;
+    if (same) {
+      const srcMap = {
+        permCareOf: "presentCareOf",
+        permDistrict: "district",
+        permVillage: "presentVillage",
+        permUpazila: "presentUpazila",
+        permPostOffice: "presentPostOffice",
+        permPostCode: "presentPostCode"
+      };
+      el.value = form.elements[srcMap[name]]?.value || "";
+      el.readOnly = true;
+    } else {
+      el.readOnly = false;
+    }
+  });
+}
+
 function loadProfile() {
   const form = $("#profileForm");
   if (!form) return;
@@ -1786,8 +1842,11 @@ function loadProfile() {
     const data = JSON.parse(localStorage.getItem(profileKey) || "{}");
     Object.entries(data).forEach(([k, v]) => {
       const el = form.elements[k];
-      if (el) el.value = v;
+      if (!el) return;
+      if (el.type === "checkbox") el.checked = Boolean(v);
+      else el.value = v ?? "";
     });
+    syncProfileConditionalPanels();
     updateProfileCompletion(data);
   } catch (e) {}
 }
@@ -1795,7 +1854,7 @@ function loadProfile() {
 if ($("#profileForm")) {
   $("#profileForm").addEventListener("submit", async e => {
     e.preventDefault();
-    const data = Object.fromEntries(new FormData(e.target).entries());
+    const data = buildProfilePayloadFromForm(e.target);
 
     if (authSession && supabaseClient) {
       const saveBtn = $("#saveProfileBtn");
@@ -1804,6 +1863,11 @@ if ($("#profileForm")) {
         saveBtn.textContent = tr("savingProfile");
       }
       try {
+        const sscSummary = formatSummaryLine([data.sscExam, data.sscResultOnly, data.sscBoard, data.sscYear]);
+        const hscSummary = formatSummaryLine([data.hscExam, data.hscResultOnly, data.hscBoard, data.hscYear]);
+        const gradSummary = formatSummaryLine([data.gradExam, data.gradSubject, data.gradUniversity, data.gradResult, data.gradYear]);
+        const addrSummary = formatSummaryLine([data.presentVillage, data.presentUpazila, data.presentPostOffice, data.district, data.presentPostCode]);
+
         const profilePayload = {
           full_name: data.name || "",
           mobile_number: data.phone || "",
@@ -1812,10 +1876,11 @@ if ($("#profileForm")) {
           gender: data.gender || "",
           highest_education: data.education || "",
           district: data.district || "",
-          ssc_result_board: data.sscResult || "",
-          hsc_result_board: data.hscResult || "",
-          graduation_details: data.gradSubject || "",
-          full_address: data.address || ""
+          ssc_result_board: sscSummary,
+          hsc_result_board: hscSummary,
+          graduation_details: gradSummary,
+          full_address: addrSummary,
+          application_data: data
         };
         if (publicConfig?.backendReady) {
           const res = await apiFetch("/api/profile", {
@@ -1857,7 +1922,14 @@ if ($("#profileForm")) {
   });
 
   $("#profileForm").addEventListener("input", () => {
-    const data = Object.fromEntries(new FormData($("#profileForm")).entries());
+    syncProfileConditionalPanels();
+    const data = buildProfilePayloadFromForm($("#profileForm"));
+    updateProfileCompletion(data);
+  });
+
+  $("#profileForm").addEventListener("change", () => {
+    syncProfileConditionalPanels();
+    const data = buildProfilePayloadFromForm($("#profileForm"));
     updateProfileCompletion(data);
   });
 }
@@ -1903,6 +1975,7 @@ let publicConfig = null;
 let authSession = null;
 let currentProfile = null;
 let currentDocuments = [];
+let currentDocumentSlots = [];
 let currentCloudOrders = [];
 let activePhotoBlobUrl = null;
 let pendingDocType = "other_document";
@@ -1953,39 +2026,81 @@ function formatBytes(bytes) {
 }
 
 function getDocTypeLabel(docType) {
+  const custom = (currentDocumentSlots || []).find(s => s.slot_key === docType);
+  if (custom) {
+    return lang === "bn" ? (custom.title_bn || custom.title_en || docType) : (custom.title_en || custom.title_bn || docType);
+  }
   const map = {
     profile_photo: "docTypePhoto",
     educational_certificate: "docTypeEdu",
     nid_birth_certificate: "docTypeNid",
     other_document: "docTypeOther"
   };
-  return tr(map[docType] || "docTypeOther");
+  return map[docType] ? tr(map[docType]) : docType;
+}
+
+function renderDocumentSlots() {
+  const grid = $("#docsUploadGrid");
+  if (!grid || !Array.isArray(currentDocumentSlots) || currentDocumentSlots.length === 0) return;
+  const bn = lang === "bn";
+
+  grid.innerHTML = currentDocumentSlots
+    .map(slot => {
+      const title = bn ? (slot.title_bn || slot.title_en) : (slot.title_en || slot.title_bn);
+      const desc = bn ? (slot.description_bn || slot.description_en) : (slot.description_en || slot.description_bn);
+      const kindLabel =
+        slot.accepted_kind === "image"
+          ? (bn ? `ছবি (JPG/PNG/WEBP) • সর্বোচ্চ ${toBnDigits(slot.max_mb || 5)} এমবি` : `Image Only • Max ${slot.max_mb || 5} MB`)
+          : (bn ? `ছবি বা PDF • সর্বোচ্চ ${toBnDigits(slot.max_mb || 5)} এমবি` : `Image or PDF • Max ${slot.max_mb || 5} MB`);
+      return `
+        <article class="doc-upload-card">
+          <h4>${escText(title)}</h4>
+          <span class="doc-slot-meta">${escText(kindLabel)}</span>
+          <small>${escText(desc)}</small>
+          <button
+            type="button"
+            class="btn btn-primary"
+            data-upload-doc="${escText(slot.slot_key)}"
+            data-accept-kind="${escText(slot.accepted_kind || "image_pdf")}"
+          >${tr("uploadBtn")}</button>
+        </article>
+      `;
+    })
+    .join("");
 }
 
 function populateProfileFormFromCloud(profile) {
   const form = $("#profileForm");
   if (!form || !profile) return;
 
+  const app = profile.application_data && typeof profile.application_data === "object"
+    ? profile.application_data
+    : {};
+
   const mapped = {
-    name: profile.full_name || "",
-    phone: profile.mobile_number || "",
-    email: profile.email || "",
-    dob: profile.date_of_birth || "",
-    nid: profile.nid_number || "",
-    gender: profile.gender || "",
-    education: profile.highest_education || "",
-    district: profile.district || "",
-    sscResult: profile.ssc_result_board || "",
-    hscResult: profile.hsc_result_board || "",
-    gradSubject: profile.graduation_details || "",
-    address: profile.full_address || ""
+    ...app,
+    name: profile.full_name || app.name || "",
+    phone: profile.mobile_number || app.phone || "",
+    email: profile.email || app.email || "",
+    dob: profile.date_of_birth || app.dob || "",
+    nid: profile.nid_number || app.nid || "",
+    gender: profile.gender || app.gender || "",
+    education: profile.highest_education || app.education || "",
+    district: profile.district || app.district || "",
+    sscResultOnly: app.sscResultOnly || profile.ssc_result_board || "",
+    hscResultOnly: app.hscResultOnly || profile.hsc_result_board || "",
+    gradSubject: app.gradSubject || profile.graduation_details || "",
+    presentVillage: app.presentVillage || profile.full_address || ""
   };
 
   Object.entries(mapped).forEach(([k, v]) => {
     const el = form.elements[k];
-    if (el) el.value = v;
+    if (!el) return;
+    if (el.type === "checkbox") el.checked = Boolean(v);
+    else el.value = v ?? "";
   });
 
+  syncProfileConditionalPanels();
   localStorage.setItem(profileKey, JSON.stringify(mapped));
   updateProfileCompletion(mapped);
 
@@ -2165,6 +2280,7 @@ async function loadCloudDashboard() {
     const data = await apiFetch("/api/me");
     currentProfile = data.profile;
     currentDocuments = data.documents || [];
+    currentDocumentSlots = Array.isArray(data.documentSlots) ? data.documentSlots : [];
   } else {
     const { data: prof, error: profErr } = await supabaseClient
       .from("profiles")
@@ -2179,6 +2295,7 @@ async function loadCloudDashboard() {
       .order("created_at", { ascending: false });
     currentProfile = prof;
     currentDocuments = docs || [];
+    currentDocumentSlots = [];
     if ($("#docActionStatus") && !publicConfig?.driveConfigured) {
       $("#docActionStatus").hidden = false;
       $("#docActionStatus").textContent = lang === "bn"
@@ -2188,6 +2305,7 @@ async function loadCloudDashboard() {
   }
   updateHeaderAuthUI();
 
+  document.querySelector(".profile-layout")?.classList.add("is-authed");
   if ($("#authGatePanel")) $("#authGatePanel").hidden = true;
   if ($("#profileForm")) $("#profileForm").hidden = false;
   if ($("#profilePhotoBox")) $("#profilePhotoBox").hidden = false;
@@ -2196,6 +2314,7 @@ async function loadCloudDashboard() {
   if ($("#refreshOrdersBtn")) $("#refreshOrdersBtn").hidden = false;
 
   populateProfileFormFromCloud(currentProfile);
+  renderDocumentSlots();
   renderDocuments();
   await Promise.all([refreshAvatarPreview(), loadCloudOrders()]);
 }
@@ -2203,9 +2322,11 @@ async function loadCloudDashboard() {
 function showLoggedOutDashboard() {
   currentProfile = null;
   currentDocuments = [];
+  currentDocumentSlots = [];
   currentCloudOrders = [];
   updateHeaderAuthUI();
 
+  document.querySelector(".profile-layout")?.classList.remove("is-authed");
   if ($("#authGatePanel")) {
     $("#authGatePanel").hidden = false;
     if ($("#profileForm")) $("#profileForm").hidden = true;
@@ -2293,11 +2414,18 @@ async function initAuthAndDashboard() {
     });
   }
 
-  document.querySelectorAll("[data-upload-doc]").forEach(btn => {
-    btn.addEventListener("click", () => {
-      pendingDocType = btn.dataset.uploadDoc || "other_document";
-      $("#docFileInput")?.click();
-    });
+  $("#docsUploadGrid")?.addEventListener("click", e => {
+    const btn = e.target.closest("[data-upload-doc]");
+    if (!btn) return;
+    pendingDocType = btn.dataset.uploadDoc || "other_document";
+    const input = $("#docFileInput");
+    if (input) {
+      input.accept =
+        btn.dataset.acceptKind === "image"
+          ? "image/jpeg,image/png,image/webp"
+          : "image/jpeg,image/png,image/webp,application/pdf";
+      input.click();
+    }
   });
 
   if ($("#docFileInput")) {

@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=20261202d">
+  <link rel="stylesheet" href="style.css?v=20261202e">
 </head>
 <body>
   <div class="topline">
@@ -118,42 +118,246 @@
         <form class="profile-form" id="profileForm" hidden>
           <div class="form-head">
             <div>
-              <h3 data-i18n="formTitle">প্রোফাইল তথ্য</h3>
-              <p data-i18n="formSub">তারকা (*) চিহ্নিত ঘরগুলো পূরণ করুন।</p>
+              <h3 data-i18n="formTitle">সরকারি চাকরির আবেদন প্রোফাইল তথ্য</h3>
+              <p data-i18n="formSub">আপনার স্থায়ী ও একাডেমিক তথ্য একবার পূরণ করুন — প্রতিবার আবেদনের সময় এখান থেকে সরাসরি ব্যবহার হবে।</p>
             </div>
             <span class="form-badge" id="formClientBadge">CLIENT</span>
           </div>
-          <div class="form-grid">
-            <label><span data-i18n="fullName">পূর্ণ নাম *</span><input name="name" required placeholder="আপনার নাম"></label>
-            <label><span data-i18n="mobile">মোবাইল নম্বর *</span><input name="phone" required inputmode="tel" placeholder="01XXXXXXXXX"></label>
-            <label><span data-i18n="email">ইমেইল</span><input name="email" type="email" readonly placeholder="name@example.com"></label>
-            <label><span data-i18n="dob">জন্ম তারিখ</span><input name="dob" type="date"></label>
-            <label><span data-i18n="nid">NID / জন্ম নিবন্ধন নম্বর</span><input name="nid" placeholder="NID / Birth Reg."></label>
-            <label><span data-i18n="gender">লিঙ্গ</span>
-              <select name="gender">
-                <option value="">নির্বাচন করুন</option>
-                <option value="Male">Male / পুরুষ</option>
-                <option value="Female">Female / নারী</option>
-                <option value="Other">Other / অন্যান্য</option>
-              </select>
-            </label>
-            <label><span data-i18n="educationLevel">সর্বোচ্চ শিক্ষাগত যোগ্যতা</span>
-              <select name="education">
-                <option value="">নির্বাচন করুন</option>
-                <option>SSC</option>
-                <option>HSC</option>
-                <option>Diploma</option>
-                <option>Honours</option>
-                <option>Masters</option>
-                <option>Other</option>
-              </select>
-            </label>
-            <label><span data-i18n="district">জেলা</span><input name="district" placeholder="যেমন: ঢাকা"></label>
-            <label><span data-i18n="sscResult">SSC ফলাফল ও বোর্ড</span><input name="sscResult" placeholder="যেমন: GPA 5.00 (Dhaka, 2018)"></label>
-            <label><span data-i18n="hscResult">HSC ফলাফল ও বোর্ড</span><input name="hscResult" placeholder="যেমন: GPA 5.00 (Dhaka, 2020)"></label>
-            <label class="full"><span data-i18n="gradSubject">স্নাতক/বিষয় ও ফলাফল</span><input name="gradSubject" placeholder="যেমন: B.Sc / B.A (CGPA 3.60)"></label>
-            <label class="full"><span data-i18n="address">ঠিকানা</span><textarea name="address" rows="2" placeholder="বর্তমান ঠিকানা"></textarea></label>
+
+          <!-- Section 1: Basic Information -->
+          <div class="profile-form-section">
+            <div class="profile-form-section-head">
+              <h4 data-i18n="secBasicTitle">১. মৌলিক তথ্য (Basic Information)</h4>
+            </div>
+            <div class="form-grid three-col">
+              <label><span data-i18n="fullName">আবেদনকারীর নাম (English) *</span><input name="name" required placeholder="e.g. MD OMAR FARUK"></label>
+              <label><span data-i18n="fullNameBn">আবেদনকারীর নাম (বাংলা)</span><input name="nameBn" placeholder="যেমন: মো. ওমর ফারুক"></label>
+              <label><span data-i18n="dob">জন্ম তারিখ (Date of Birth)</span><input name="dob" type="date"></label>
+
+              <label><span data-i18n="fatherName">পিতার নাম (English)</span><input name="fatherName" placeholder="Father's Name"></label>
+              <label><span data-i18n="fatherNameBn">পিতার নাম (বাংলা)</span><input name="fatherNameBn" placeholder="পিতার নাম (বাংলা)"></label>
+              <label><span data-i18n="nationality">জাতীয়তা (Nationality)</span><input name="nationality" value="Bangladeshi" placeholder="Bangladeshi"></label>
+
+              <label><span data-i18n="motherName">মাতার নাম (English)</span><input name="motherName" placeholder="Mother's Name"></label>
+              <label><span data-i18n="motherNameBn">মাতার নাম (বাংলা)</span><input name="motherNameBn" placeholder="মাতার নাম (বাংলা)"></label>
+              <label><span data-i18n="religion">ধর্ম (Religion)</span>
+                <select name="religion">
+                  <option value="">নির্বাচন করুন</option>
+                  <option value="Islam">Islam</option>
+                  <option value="Hinduism">Hinduism</option>
+                  <option value="Christianity">Christianity</option>
+                  <option value="Buddhism">Buddhism</option>
+                  <option value="Other">Other</option>
+                </select>
+              </label>
+
+              <label><span data-i18n="gender">লিঙ্গ (Gender)</span>
+                <select name="gender">
+                  <option value="">নির্বাচন করুন</option>
+                  <option value="Male">Male / পুরুষ</option>
+                  <option value="Female">Female / নারী</option>
+                  <option value="Other">Other / অন্যান্য</option>
+                </select>
+              </label>
+              <label><span data-i18n="nid">জাতীয় পরিচয়পত্র (National ID)</span><input name="nid" placeholder="NID Number (থাকলে)"></label>
+              <label><span data-i18n="birthReg">জন্ম নিবন্ধন (Birth Registration)</span><input name="birthReg" placeholder="Birth Reg. No."></label>
+
+              <label><span data-i18n="passport">পাসপোর্ট নম্বর (Passport ID)</span><input name="passport" placeholder="থাকলে লিখুন"></label>
+              <label><span data-i18n="maritalStatus">বৈবাহিক অবস্থা (Marital Status)</span>
+                <select name="maritalStatus">
+                  <option value="">নির্বাচন করুন</option>
+                  <option value="Single">Single / অবিবাহিত</option>
+                  <option value="Married">Married / বিবাহিত</option>
+                  <option value="Divorced">Divorced</option>
+                  <option value="Widowed">Widowed</option>
+                </select>
+              </label>
+              <label><span data-i18n="spouseName">স্বামী/স্ত্রীর নাম (প্রযোজ্য হলে)</span><input name="spouseName" placeholder="Spouse Name"></label>
+
+              <label><span data-i18n="mobile">মোবাইল নম্বর *</span><input name="phone" required inputmode="tel" placeholder="01XXXXXXXXX"></label>
+              <label><span data-i18n="confirmMobile">মোবাইল নম্বর নিশ্চিত করুন / বিকল্প</span><input name="confirmPhone" inputmode="tel" placeholder="01XXXXXXXXX"></label>
+              <label><span data-i18n="email">ইমেইল (Email)</span><input name="email" type="email" readonly placeholder="name@example.com"></label>
+
+              <label><span data-i18n="quota">কোটা (Quota)</span>
+                <select name="quota">
+                  <option value="">নির্বাচন করুন</option>
+                  <option value="Non-Quota">Non-Quota / সাধারণ</option>
+                  <option value="Freedom Fighter Child/Grandchild">Freedom Fighter Child / Grandchild</option>
+                  <option value="Physically Handicapped">Physically Handicapped</option>
+                  <option value="Ethnic Minority">Ethnic Minority</option>
+                  <option value="Ansar-VDP">Ansar-VDP</option>
+                  <option value="Orphan">Orphan</option>
+                  <option value="Other">Other</option>
+                </select>
+              </label>
+              <label><span data-i18n="deptStatus">বিভাগীয় অবস্থা (Departmental Status)</span>
+                <select name="deptStatus">
+                  <option value="">নির্বাচন করুন</option>
+                  <option value="None">None / সাধারণ প্রার্থী</option>
+                  <option value="Govt. Employee">Govt. Employee</option>
+                  <option value="Autonomous">Autonomous / Semi-Govt</option>
+                  <option value="Departmental Candidate">Departmental Candidate</option>
+                </select>
+              </label>
+              <label><span data-i18n="educationLevel">সর্বোচ্চ শিক্ষাগত যোগ্যতা</span>
+                <select name="education">
+                  <option value="">নির্বাচন করুন</option>
+                  <option>SSC</option>
+                  <option>HSC</option>
+                  <option>Diploma</option>
+                  <option>Honours</option>
+                  <option>Masters</option>
+                  <option>Other</option>
+                </select>
+              </label>
+            </div>
           </div>
+
+          <!-- Section 2: Present & Permanent Address -->
+          <div class="profile-form-section">
+            <div class="profile-form-section-head">
+              <h4 data-i18n="secAddressTitle">২. বর্তমান ও স্থায়ী ঠিকানা (Present &amp; Permanent Address)</h4>
+            </div>
+            <div class="address-split-grid">
+              <div class="address-subcard">
+                <div class="address-subcard-head">
+                  <b data-i18n="presentAddrTitle">বর্তমান ঠিকানা (Present Address)</b>
+                </div>
+                <div class="form-grid">
+                  <label><span data-i18n="careOf">যত্নে (Care Of)</span><input name="presentCareOf" placeholder="Father / Guardian Name"></label>
+                  <label><span data-i18n="district">জেলা (District)</span><input name="district" placeholder="যেমন: ঢাকা"></label>
+                  <label class="full"><span data-i18n="villageRoad">গ্রাম / বাসা / রোড / ফ্ল্যাট</span><input name="presentVillage" placeholder="Village / House / Road"></label>
+                  <label><span data-i18n="upazila">উপজেলা / থানা (Upazila/P.S.)</span><input name="presentUpazila" placeholder="Upazila / Thana"></label>
+                  <label><span data-i18n="postOffice">ডাকঘর (Post Office)</span><input name="presentPostOffice" placeholder="Post Office"></label>
+                  <label><span data-i18n="postCode">পোস্ট কোড (Post Code)</span><input name="presentPostCode" inputmode="numeric" placeholder="e.g. 1216"></label>
+                </div>
+              </div>
+
+              <div class="address-subcard">
+                <div class="address-subcard-head">
+                  <b data-i18n="permAddrTitle">স্থায়ী ঠিকানা (Permanent Address)</b>
+                  <label class="inline-check-label">
+                    <input type="checkbox" name="sameAsPresent" id="sameAsPresentChk">
+                    <span data-i18n="sameAsPresent">বর্তমান ঠিকানার মতো</span>
+                  </label>
+                </div>
+                <div class="form-grid">
+                  <label><span data-i18n="careOf">যত্নে (Care Of)</span><input name="permCareOf" placeholder="Father / Guardian Name"></label>
+                  <label><span data-i18n="district">জেলা (District)</span><input name="permDistrict" placeholder="যেমন: কুমিল্লা"></label>
+                  <label class="full"><span data-i18n="villageRoad">গ্রাম / বাসা / রোড / ফ্ল্যাট</span><input name="permVillage" placeholder="Village / House / Road"></label>
+                  <label><span data-i18n="upazila">উপজেলা / থানা (Upazila/P.S.)</span><input name="permUpazila" placeholder="Upazila / Thana"></label>
+                  <label><span data-i18n="postOffice">ডাকঘর (Post Office)</span><input name="permPostOffice" placeholder="Post Office"></label>
+                  <label><span data-i18n="postCode">পোস্ট কোড (Post Code)</span><input name="permPostCode" inputmode="numeric" placeholder="e.g. 3500"></label>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Section 3: Academic Qualifications -->
+          <div class="profile-form-section">
+            <div class="profile-form-section-head">
+              <h4 data-i18n="secSscTitle">৩. SSC / সমমান (SSC / Equivalent Level)</h4>
+            </div>
+            <div class="form-grid three-col">
+              <label><span>Examination</span>
+                <select name="sscExam">
+                  <option value="">Select</option>
+                  <option>S.S.C</option>
+                  <option>Dakhil</option>
+                  <option>S.S.C Vocational</option>
+                  <option>O Level / Cambridge</option>
+                  <option>Equivalent</option>
+                </select>
+              </label>
+              <label><span>Board</span><input name="sscBoard" placeholder="e.g. Dhaka"></label>
+              <label><span>Roll No</span><input name="sscRoll" placeholder="Roll No"></label>
+              <label><span>Result (GPA / Div)</span><input name="sscResultOnly" placeholder="e.g. GPA 5.00"></label>
+              <label><span>Group / Subject</span><input name="sscGroup" placeholder="Science / Humanities / Business"></label>
+              <label><span>Passing Year</span><input name="sscYear" inputmode="numeric" placeholder="e.g. 2018"></label>
+            </div>
+          </div>
+
+          <div class="profile-form-section">
+            <div class="profile-form-section-head">
+              <h4 data-i18n="secHscTitle">৪. HSC / সমমান (HSC / Equivalent Level)</h4>
+            </div>
+            <div class="form-grid three-col">
+              <label><span>Examination</span>
+                <select name="hscExam">
+                  <option value="">Select</option>
+                  <option>H.S.C</option>
+                  <option>Alim</option>
+                  <option>Business Management</option>
+                  <option>Diploma in Engineering</option>
+                  <option>A Level / Equivalent</option>
+                </select>
+              </label>
+              <label><span>Board</span><input name="hscBoard" placeholder="e.g. Dhaka"></label>
+              <label><span>Roll No</span><input name="hscRoll" placeholder="Roll No"></label>
+              <label><span>Result (GPA / Div)</span><input name="hscResultOnly" placeholder="e.g. GPA 5.00"></label>
+              <label><span>Group / Subject</span><input name="hscGroup" placeholder="Science / Humanities / Business"></label>
+              <label><span>Passing Year</span><input name="hscYear" inputmode="numeric" placeholder="e.g. 2020"></label>
+            </div>
+          </div>
+
+          <div class="profile-form-section">
+            <div class="profile-form-section-head">
+              <h4 data-i18n="secGradTitle">৫. স্নাতক / সমমান (Graduation / Equivalent Level)</h4>
+            </div>
+            <div class="form-grid three-col">
+              <label><span>Examination</span><input name="gradExam" placeholder="e.g. B.Sc / B.A / BBA / Honours"></label>
+              <label><span>Subject / Degree</span><input name="gradSubject" placeholder="e.g. Accounting / CSE"></label>
+              <label><span>University / Institute</span><input name="gradUniversity" placeholder="University / National Univ."></label>
+              <label><span>Result (CGPA / Class)</span><input name="gradResult" placeholder="e.g. CGPA 3.60 / 4.00"></label>
+              <label><span>Passing Year</span><input name="gradYear" inputmode="numeric" placeholder="e.g. 2024"></label>
+              <label><span>Course Duration</span><input name="gradDuration" placeholder="e.g. 4 Years"></label>
+            </div>
+          </div>
+
+          <div class="profile-form-section">
+            <div class="profile-form-section-head">
+              <h4 data-i18n="secMastersTitle">৬. স্নাতকোত্তর / সমমান (Masters / Equivalent Level)</h4>
+              <label class="inline-check-label">
+                <input type="checkbox" name="mastersApplicable" id="mastersApplicableChk">
+                <span>প্রযোজ্য হলে টিক দিন (If Applicable)</span>
+              </label>
+            </div>
+            <div class="form-grid three-col" id="mastersFieldsWrap" hidden>
+              <label><span>Examination</span><input name="mastersExam" placeholder="e.g. M.Sc / M.A / MBA / Kamil"></label>
+              <label><span>Subject / Degree</span><input name="mastersSubject" placeholder="Subject / Degree"></label>
+              <label><span>University / Institute</span><input name="mastersUniversity" placeholder="University / Institute"></label>
+              <label><span>Result (CGPA / Class)</span><input name="mastersResult" placeholder="CGPA / Class"></label>
+              <label><span>Passing Year</span><input name="mastersYear" inputmode="numeric" placeholder="e.g. 2025"></label>
+              <label><span>Course Duration</span><input name="mastersDuration" placeholder="e.g. 1 Year"></label>
+            </div>
+          </div>
+
+          <!-- Section 7: Job Experience & Other Qualifications -->
+          <div class="profile-form-section">
+            <div class="profile-form-section-head">
+              <h4 data-i18n="secExpTitle">৭. চাকরির অভিজ্ঞতা ও অন্যান্য যোগ্যতা (Experience &amp; Skills)</h4>
+              <label class="inline-check-label">
+                <input type="checkbox" name="expApplicable" id="expApplicableChk">
+                <span>অভিজ্ঞতা থাকলে টিক দিন (If Applicable)</span>
+              </label>
+            </div>
+            <div class="form-grid three-col" id="expFieldsWrap" hidden style="margin-bottom:14px;">
+              <label><span>Employed On</span><input name="expEmployedOn" placeholder="Govt / Private / Autonomous"></label>
+              <label><span>Organization</span><input name="expOrganization" placeholder="Organization Name"></label>
+              <label><span>Designation / Post</span><input name="expDesignation" placeholder="Designation"></label>
+              <label><span>Office Address</span><input name="expAddress" placeholder="Office Address"></label>
+              <label><span>From Date</span><input name="expFrom" type="date"></label>
+              <label><span>To Date</span><input name="expTo" type="date"></label>
+              <label class="full"><span>Job Description</span><textarea name="expDescription" rows="2" placeholder="Responsibilities..."></textarea></label>
+            </div>
+            <div class="form-grid three-col">
+              <label><span>কম্পিউটার টাইপিং স্পিড (EN/BN)</span><input name="typingSpeed" placeholder="e.g. EN 30 WPM, BN 25 WPM"></label>
+              <label><span>সাঁটলিপি / স্টেনো স্পিড (থাকলে)</span><input name="stenoSpeed" placeholder="e.g. EN 80 WPM, BN 50 WPM / No"></label>
+              <label><span>কম্পিউটার ও অফিস দক্ষতা</span><input name="computerSkill" placeholder="MS Word, Excel, Email, Internet"></label>
+              <label class="full"><span>অতিরিক্ত তথ্য / নোট (Extra Notes)</span><textarea name="extraNotes" rows="2" placeholder="আবেদন সম্পর্কিত কোনো অতিরিক্ত তথ্য থাকলে লিখুন..."></textarea></label>
+            </div>
+          </div>
+
           <div class="form-footer">
             <span id="saveStatus" data-i18n="cloudSaveHint">তথ্য আপনার নিরাপদ ক্লায়েন্ট অ্যাকাউন্টে সংরক্ষিত হবে।</span>
             <div>
@@ -179,7 +383,7 @@
         <input type="file" id="docFileInput" accept="image/jpeg,image/png,image/webp,application/pdf" hidden>
         <input type="file" id="replaceDocFileInput" accept="image/jpeg,image/png,image/webp,application/pdf" hidden>
 
-        <div class="docs-upload-grid">
+        <div class="docs-upload-grid" id="docsUploadGrid">
           <article class="doc-upload-card">
             <h4 data-i18n="docEduTitle">শিক্ষাগত সনদপত্র</h4>
             <small data-i18n="docEduDesc">SSC, HSC বা স্নাতক সনদ/মার্কশিট আপলোড করুন।</small>
@@ -337,6 +541,6 @@
   </footer>
 
   <script src="/vendor/supabase.js"></script>
-  <script src="script.js?v=20261202e"></script>
+  <script src="script.js?v=20261202f"></script>
 </body>
 </html>

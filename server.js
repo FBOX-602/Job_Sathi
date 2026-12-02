@@ -82,8 +82,8 @@ function matchesMagicBytes(mime, buffer) {
   return false;
 }
 
-function validateUploadedFile(docType, file) {
-  const rule = DOC_RULES[docType];
+function validateUploadedFile(docType, file, resolvedRule = null) {
+  const rule = resolvedRule || DOC_RULES[docType];
   if (!rule) return 'Invalid document type.';
   if (!file) return 'No file uploaded.';
   if (file.size <= 0 || file.size > rule.maxBytes) {
@@ -101,6 +101,65 @@ function validateUploadedFile(docType, file) {
   }
   return null;
 }
+
+async function resolveDocRule(docType, userId) {
+  if (DOC_RULES[docType]) return DOC_RULES[docType];
+  if (!supabaseAdmin || !/^[a-z0-9_]{2,64}$/.test(docType)) return null;
+  const { data: slot } = await supabaseAdmin
+    .from('document_slots')
+    .select('*')
+    .eq('slot_key', docType)
+    .eq('is_active', true)
+    .or(`target_user_id.is.null,target_user_id.eq.${userId}`)
+    .maybeSingle();
+
+  if (!slot) return null;
+  const maxMb = Math.min(5, Math.max(1, Number(slot.max_mb || 5)));
+  if (slot.accepted_kind === 'image') {
+    return {
+      maxBytes: maxMb * 1024 * 1024,
+      mimes: ['image/jpeg', 'image/png', 'image/webp'],
+      exts: ['.jpg', '.jpeg', '.png', '.webp'],
+      folder: 'photo'
+    };
+  }
+  return {
+    maxBytes: maxMb * 1024 * 1024,
+    mimes: ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'],
+    exts: ['.jpg', '.jpeg', '.png', '.webp', '.pdf'],
+    folder: 'docs'
+  };
+}
+
+const DEFAULT_DOCUMENT_SLOTS = [
+  {
+    slot_key: 'educational_certificate',
+    title_bn: 'শিক্ষাগত সনদপত্র',
+    title_en: 'Educational Certificates',
+    description_bn: 'SSC, HSC বা স্নাতক সনদ/মার্কশিট আপলোড করুন।',
+    description_en: 'Upload SSC, HSC, or graduation certificates and marksheets.',
+    accepted_kind: 'image_pdf',
+    max_mb: 5
+  },
+  {
+    slot_key: 'nid_birth_certificate',
+    title_bn: 'NID / জন্ম নিবন্ধন',
+    title_en: 'NID / Birth Certificate',
+    description_bn: 'জাতীয় পরিচয়পত্র বা জন্ম নিবন্ধনের স্পষ্ট কপি।',
+    description_en: 'Clear copy of National ID or Birth Certificate.',
+    accepted_kind: 'image_pdf',
+    max_mb: 5
+  },
+  {
+    slot_key: 'other_document',
+    title_bn: 'অন্যান্য ডকুমেন্ট',
+    title_en: 'Other Documents',
+    description_bn: 'অভিজ্ঞতা সনদ, কোটা বা অন্যান্য সহায়ক কাগজপত্র।',
+    description_en: 'Experience letters, quota papers, or supporting files.',
+    accepted_kind: 'image_pdf',
+    max_mb: 5
+  }
+];
 
 function sanitizeFileName(name) {
   const base = path.basename(name || 'document').replace(/[^a-zA-Z0-9._-]/g, '_');
@@ -236,13 +295,27 @@ app.get('/api/me', requireAuth, async (req, res) => {
 
     if (docsErr) throw new Error(docsErr.message);
 
+    let documentSlots = DEFAULT_DOCUMENT_SLOTS;
+    const { data: slotsData, error: slotsErr } = await supabaseAdmin
+      .from('document_slots')
+      .select('id, slot_key, title_bn, title_en, description_bn, description_en, accepted_kind, max_mb, target_user_id, sort_order')
+      .eq('is_active', true)
+      .or(`target_user_id.is.null,target_user_id.eq.${req.user.id}`)
+      .order('sort_order', { ascending: true })
+      .order('id', { ascending: true });
+
+    if (!slotsErr && Array.isArray(slotsData) && slotsData.length > 0) {
+      documentSlots = slotsData;
+    }
+
     res.json({
       user: {
         id: req.user.id,
         email: req.user.email
       },
       profile,
-      documents: documents || []
+      documents: documents || [],
+      documentSlots
     });
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -268,12 +341,31 @@ app.put('/api/profile', requireAuth, async (req, res) => {
       full_address: String(b.full_address ?? profile.full_address ?? '').trim().slice(0, 400)
     };
 
+    if (b.application_data && typeof b.application_data === 'object' && !Array.isArray(b.application_data)) {
+      const serialized = JSON.stringify(b.application_data);
+      if (serialized.length <= 65536) {
+        payload.application_data = b.application_data;
+      }
+    }
+
     const { data: updated, error } = await supabaseAdmin
       .from('profiles')
       .update(payload)
       .eq('id', req.user.id)
       .select('*')
       .single();
+
+    if (error && /application_data/i.test(error.message)) {
+      delete payload.application_data;
+      const retry = await supabaseAdmin
+        .from('profiles')
+        .update(payload)
+        .eq('id', req.user.id)
+        .select('*')
+        .single();
+      if (retry.error) throw new Error(retry.error.message);
+      return res.json({ profile: retry.data });
+    }
 
     if (error) throw new Error(error.message);
     res.json({ profile: updated });
@@ -291,14 +383,14 @@ app.post('/api/documents', requireAuth, upload.single('file'), async (req, res) 
     }
 
     const docType = String(req.body?.doc_type || '').trim();
-    const validationErr = validateUploadedFile(docType, req.file);
+    const rule = await resolveDocRule(docType, req.user.id);
+    const validationErr = validateUploadedFile(docType, req.file, rule);
     if (validationErr) {
       return res.status(400).json({ error: validationErr });
     }
 
     const profile = await getOrCreateProfile(req.user);
     const folders = await ensureClientFolders(profile, supabaseAdmin);
-    const rule = DOC_RULES[docType];
     const targetFolderId = rule.folder === 'photo' ? folders.photoFolderId : folders.docsFolderId;
     const cleanName = sanitizeFileName(req.file.originalname);
 
@@ -399,7 +491,8 @@ app.put('/api/documents/:id', requireAuth, upload.single('file'), async (req, re
     if (findErr) throw new Error(findErr.message);
     if (!existing) return res.status(404).json({ error: 'Document not found.' });
 
-    const validationErr = validateUploadedFile(existing.doc_type, req.file);
+    const rule = await resolveDocRule(existing.doc_type, req.user.id);
+    const validationErr = validateUploadedFile(existing.doc_type, req.file, rule);
     if (validationErr) {
       return res.status(400).json({ error: validationErr });
     }
