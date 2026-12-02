@@ -1777,8 +1777,8 @@ footer {
 
 .footer-grid {
   display: grid;
-  grid-template-columns: 1.45fr 0.9fr 1fr 1.25fr;
-  gap: 32px;
+  grid-template-columns: 1.55fr 0.9fr 1.25fr;
+  gap: 36px;
   align-items: start;
   padding-bottom: 36px;
   border-bottom: 1px solid rgba(255, 255, 255, 0.1);
