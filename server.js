@@ -211,6 +211,7 @@ const PUBLIC_FILES = new Set([
   '/profile.html',
   '/faq.html',
   '/logo.svg',
+  '/favicon.ico',
   '/style.css',
   '/script.js'
 ]);
@@ -1491,7 +1492,7 @@ app.use((req, res, next) => {
   if (!PUBLIC_FILES.has(reqPath)) {
     return res.status(404).send('Not found');
   }
-  const rel = reqPath.slice(1);
+  const rel = reqPath === '/favicon.ico' ? 'logo.svg' : reqPath.slice(1);
   const candidates = [
     path.join(__dirname, 'public', rel),
     path.join(process.cwd(), 'public', rel)
@@ -1500,6 +1501,7 @@ app.use((req, res, next) => {
   if (!found) {
     return res.status(404).send('Static asset not found');
   }
+  if (reqPath === '/favicon.ico') res.type('image/svg+xml');
   return res.sendFile(found);
 });
 
