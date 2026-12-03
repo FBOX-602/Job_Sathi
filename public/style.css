@@ -3936,6 +3936,61 @@ footer {
   border-radius: 999px;
 }
 
+.promo-box {
+  background: #f3f7ef;
+  border: 1px dashed #b9cfb1;
+  border-radius: 10px;
+  padding: 10px 12px;
+  margin-bottom: 12px;
+}
+
+.promo-label {
+  display: block;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--green);
+  margin-bottom: 6px;
+}
+
+.promo-input-row {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.promo-input-row input {
+  flex: 1 1 auto;
+  min-width: 0;
+  border: 1px solid #d4ded0;
+  border-radius: 8px;
+  padding: 8px 10px;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  background: #ffffff;
+}
+
+.promo-apply-btn,
+.promo-clear-btn {
+  padding: 8px 12px !important;
+  font-size: 12px !important;
+  flex-shrink: 0;
+}
+
+.promo-feedback {
+  margin-top: 6px;
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.promo-feedback.is-ok {
+  color: #15803d;
+}
+
+.promo-feedback.is-err {
+  color: #b42318;
+}
+
 @media (max-width: 900px) {
   .dash-stats-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));

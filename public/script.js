@@ -1524,6 +1524,9 @@ function renderSavedAndOrders() {
         date: o.created_at ? new Date(o.created_at).toLocaleDateString(lang === "bn" ? "bn-BD" : "en-GB") : "",
         method: o.payment_method,
         trxId: o.trx_id,
+        promoCode: o.promo_code || "",
+        originalAmount: o.original_amount || 0,
+        discountAmount: o.discount_amount || 0,
         total: o.amount,
         paymentStatus: o.payment_status || "Pending",
         workStatus: o.work_status || "Pending",
@@ -1576,7 +1579,7 @@ function renderSavedAndOrders() {
             ${renderOrderApplicationsBlock(ord)}
             ${ord.adminNotes ? `<div class="order-admin-note"><b>${tr("adminNotePrefix")}</b> ${escText(ord.adminNotes)}</div>` : ""}
             <div class="order-card-foot">
-              <span>${escText(ord.method)}${ord.trxId ? ` • TrxID: ${escText(ord.trxId)}` : ""}${ord.date ? ` • ${escText(ord.date)}` : ""}</span>
+              <span>${escText(ord.method)}${ord.trxId ? ` • TrxID: ${escText(ord.trxId)}` : ""}${ord.promoCode ? ` • Promo: ${escText(ord.promoCode)} (-${formatPrice(ord.discountAmount || 0)})` : ""}${ord.date ? ` • ${escText(ord.date)}` : ""}</span>
               <div style="display:flex;align-items:center;gap:10px;">
                 ${canReview ? `<button type="button" class="btn btn-outline" style="padding:4px 10px;font-size:11px;" data-review-order="${escText(ord.id)}">★ ${bn ? "রিভিউ দিন" : "Leave Review"}</button>` : ""}
                 ${ord.hasReview ? `<span class="reviewed-chip">★ ${bn ? "রিভিউ দেওয়া হয়েছে" : "Reviewed"}</span>` : ""}
@@ -1667,6 +1670,107 @@ function closeModal() {
   document.body.style.overflow = "";
 }
 
+function buildPromoFieldHtml() {
+  const bn = lang === "bn";
+  return `
+    <div class="promo-box">
+      <label class="promo-label">
+        <span>${bn ? "ডিসকাউন্ট / প্রোমো কোড (থাকলে)" : "Discount / Promo Code (Optional)"}</span>
+      </label>
+      <div class="promo-input-row">
+        <input type="text" name="promoCodeInput" placeholder="${bn ? "যেমন: SAVE20" : "e.g. SAVE20"}" autocomplete="off" style="text-transform:uppercase;">
+        <button type="button" class="btn btn-outline promo-apply-btn" data-promo-apply>${bn ? "প্রয়োগ করুন" : "Apply"}</button>
+        <button type="button" class="btn btn-ghost promo-clear-btn" data-promo-clear hidden>×</button>
+      </div>
+      <div class="promo-feedback" data-promo-feedback hidden></div>
+    </div>
+  `;
+}
+
+function attachPromoCodeWidget({ formEl, baseAmount, orderType, serviceId, items, totalDisplayEl, amountInputEl, submitBtnEl, onStateChange }) {
+  const input = formEl.querySelector('[name="promoCodeInput"]');
+  const applyBtn = formEl.querySelector('[data-promo-apply]');
+  const clearBtn = formEl.querySelector('[data-promo-clear]');
+  const feedback = formEl.querySelector('[data-promo-feedback]');
+  const state = { code: "", discountAmount: 0, finalAmount: baseAmount };
+
+  const syncUi = () => {
+    const bn = lang === "bn";
+    if (totalDisplayEl) {
+      totalDisplayEl.innerHTML = state.discountAmount > 0
+        ? `<small style="text-decoration:line-through;color:var(--muted);margin-right:6px;">${formatPrice(baseAmount)}</small><span>${formatPrice(state.finalAmount)}</span>`
+        : formatPrice(state.finalAmount);
+    }
+    if (amountInputEl) amountInputEl.value = "BDT " + state.finalAmount;
+    if (submitBtnEl) submitBtnEl.textContent = `${tr("payNowBtn")} (${formatPrice(state.finalAmount)})`;
+    if (clearBtn) clearBtn.hidden = !state.code;
+    if (input) input.readOnly = Boolean(state.code);
+    onStateChange?.({ ...state });
+  };
+
+  applyBtn?.addEventListener("click", async () => {
+    const bn = lang === "bn";
+    const code = String(input?.value || "").trim().toUpperCase();
+    if (!code) {
+      if (feedback) {
+        feedback.hidden = false;
+        feedback.className = "promo-feedback is-err";
+        feedback.textContent = bn ? "প্রোমো কোড লিখুন।" : "Please enter a promo code.";
+      }
+      return;
+    }
+    applyBtn.disabled = true;
+    try {
+      const res = await apiFetch("/api/promo/validate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ code, amount: baseAmount, orderType, serviceId, items })
+      });
+      state.code = res.code || code;
+      state.discountAmount = Number(res.discountAmount || 0);
+      state.finalAmount = Number(res.finalAmount ?? baseAmount);
+      if (input) input.value = state.code;
+      if (feedback) {
+        feedback.hidden = false;
+        feedback.className = "promo-feedback is-ok";
+        feedback.textContent = bn
+          ? `✓ "${state.code}" প্রয়োগ হয়েছে — ${formatPrice(state.discountAmount)} ছাড় পেয়েছেন!`
+          : `✓ "${state.code}" applied — You saved ${formatPrice(state.discountAmount)}!`;
+      }
+      syncUi();
+    } catch (err) {
+      state.code = "";
+      state.discountAmount = 0;
+      state.finalAmount = baseAmount;
+      if (feedback) {
+        feedback.hidden = false;
+        feedback.className = "promo-feedback is-err";
+        feedback.textContent = err?.message || (bn ? "প্রোমো কোডটি কার্যকর নয়।" : "Invalid promo code.");
+      }
+      syncUi();
+    } finally {
+      applyBtn.disabled = false;
+    }
+  });
+
+  clearBtn?.addEventListener("click", () => {
+    state.code = "";
+    state.discountAmount = 0;
+    state.finalAmount = baseAmount;
+    if (input) {
+      input.value = "";
+      input.readOnly = false;
+    }
+    if (feedback) {
+      feedback.hidden = true;
+      feedback.textContent = "";
+    }
+    syncUi();
+  });
+
+  return state;
+}
+
 function openCheckout() {
   ensureCheckoutModal();
   const cartJobs = getCartIds().map(id => jobs.find(j => j.id === id)).filter(Boolean);
@@ -1715,7 +1819,7 @@ function openCheckout() {
           </div>
           <div class="checkout-total-row">
             <span>${tr("totalPayableLabel")}</span>
-            <b>${formatPrice(total)}</b>
+            <b id="checkoutTotalDisplay">${formatPrice(total)}</b>
           </div>
         </div>
 
@@ -1726,6 +1830,7 @@ function openCheckout() {
             <label class="gateway-option"><input type="radio" name="gateway" value="Nagad" required><span>Nagad</span></label>
             <label class="gateway-option"><input type="radio" name="gateway" value="Rocket" required><span>Rocket</span></label>
           </div>
+          ${buildPromoFieldHtml()}
           <div class="checkout-fields">
             <label><span>${tr("trxIdLabel")}</span><input name="trxId" required placeholder="${tr("trxIdPlaceholder")}"></label>
             <div class="checkout-session-row">
@@ -1741,6 +1846,16 @@ function openCheckout() {
       </div>
     </form>
   `;
+
+  const promoState = attachPromoCodeWidget({
+    formEl: $("#checkoutForm"),
+    baseAmount: total,
+    orderType: "job_bundle",
+    items: cartJobs.map(j => ({ id: j.id, fee: j.fee || 99 })),
+    totalDisplayEl: $("#checkoutTotalDisplay"),
+    amountInputEl: $("#checkoutForm").querySelector('input[name="amount"]'),
+    submitBtnEl: $("#checkoutSubmitBtn")
+  });
 
   $("#checkoutForm").querySelectorAll('input[name="gateway"]').forEach(radio => {
     radio.addEventListener("change", () => {
@@ -1808,6 +1923,8 @@ function openCheckout() {
       fee: j.fee || 99
     }));
 
+    const finalPayable = promoState.finalAmount ?? total;
+
     let syncedToSheet = false;
     let syncErrorMsg = "";
     try {
@@ -1817,6 +1934,7 @@ function openCheckout() {
         body: JSON.stringify({
           orderId: submittedOrderId,
           orderType: "job_bundle",
+          promoCode: promoState.code || "",
           name,
           phone,
           email,
@@ -1833,7 +1951,7 @@ function openCheckout() {
     } catch (err) {
       if (submitBtn) {
         submitBtn.disabled = false;
-        submitBtn.textContent = `${tr("payNowBtn")} (${formatPrice(total)})`;
+        submitBtn.textContent = `${tr("payNowBtn")} (${formatPrice(finalPayable)})`;
       }
       let errBanner = $("#checkoutForm").querySelector(".checkout-err-banner");
       if (!errBanner) {
@@ -1854,7 +1972,10 @@ function openCheckout() {
       email,
       method,
       trxId,
-      total,
+      promoCode: promoState.code || "",
+      originalAmount: total,
+      discountAmount: promoState.discountAmount || 0,
+      total: finalPayable,
       paymentStatus: "Pending",
       workStatus: "Pending",
       adminNotes: "",
@@ -1871,8 +1992,8 @@ function openCheckout() {
 
     const jobNamesText = order.items.map((it, idx) => `${idx + 1}. ${lang === "bn" ? it.title : it.titleEn} (৳${it.fee})`).join("\n");
     const waText = lang === "bn"
-      ? `আসসালামু আলাইকুম, আমি আমাদের আবেদনতে পেমেন্ট তথ্য জমা দিয়েছি (Status: Pending)।\nঅর্ডার আইডি: ${submittedOrderId}\nনাম: ${name}\nমোবাইল: ${phone}\nইমেইল: ${email}\nপেমেন্ট: ${method} (${submittedAmount})\nTrxID: ${trxId}\nনির্বাচিত চাকরি:\n${jobNamesText}`
-      : `Hello, I submitted payment details on My Application (Status: Pending).\nOrder ID: ${submittedOrderId}\nName: ${name}\nMobile: ${phone}\nEmail: ${email}\nPayment: ${method} (${submittedAmount})\nTrxID: ${trxId}\nSelected Jobs:\n${jobNamesText}`;
+      ? `আসসালামু আলাইকুম, আমি আমাদের আবেদনতে পেমেন্ট তথ্য জমা দিয়েছি (Status: Pending)।\nঅর্ডার আইডি: ${submittedOrderId}\nনাম: ${name}\nমোবাইল: ${phone}\nইমেইল: ${email}\nপেমেন্ট: ${method} (${submittedAmount})${promoState.code ? `\nপ্রোমো কোড: ${promoState.code} (-৳${promoState.discountAmount})` : ""}\nTrxID: ${trxId}\nনির্বাচিত চাকরি:\n${jobNamesText}`
+      : `Hello, I submitted payment details on My Application (Status: Pending).\nOrder ID: ${submittedOrderId}\nName: ${name}\nMobile: ${phone}\nEmail: ${email}\nPayment: ${method} (${submittedAmount})${promoState.code ? `\nPromo Code: ${promoState.code} (-BDT ${promoState.discountAmount})` : ""}\nTrxID: ${trxId}\nSelected Jobs:\n${jobNamesText}`;
 
     $("#checkoutContent").innerHTML = `
       <div class="payment-success">
@@ -1882,7 +2003,7 @@ function openCheckout() {
         ${syncErrorMsg ? `<p class="modal-disclaimer" style="color:#a33333;">${syncErrorMsg}</p>` : (!syncedToSheet && !isFormConfigured ? `<p class="modal-disclaimer">${tr("paymentPendingSetupNote")}</p>` : "")}
         <div class="detail-grid" style="text-align:left;">
           <div class="detail-item"><small>${tr("orderIdLabel")}</small><b>${submittedOrderId}</b></div>
-          <div class="detail-item"><small>${tr("paymentMethodLabel")}</small><b>${method} • ${formatPrice(total)}</b></div>
+          <div class="detail-item"><small>${tr("paymentMethodLabel")}</small><b>${method} • ${formatPrice(finalPayable)}${promoState.code ? ` (${escText(promoState.code)})` : ""}</b></div>
           <div class="detail-item"><small>${tr("payStatusLabel")}</small><b>${tr("statusPending")}</b></div>
           <div class="detail-item"><small>${tr("workStatusLabel")}</small><b>${tr("statusPending")}</b></div>
         </div>
@@ -2943,7 +3064,7 @@ function openServiceRequestModal(serviceId) {
           </div>
           <div class="checkout-total-row">
             <span>${tr("totalPayableLabel")}</span>
-            <b>${formatPrice(priceNum)}</b>
+            <b id="srvReqTotalDisplay">${formatPrice(priceNum)}</b>
           </div>
         </div>
 
@@ -2954,6 +3075,7 @@ function openServiceRequestModal(serviceId) {
             <label class="gateway-option"><input type="radio" name="gateway" value="Nagad" required><span>Nagad</span></label>
             <label class="gateway-option"><input type="radio" name="gateway" value="Rocket" required><span>Rocket</span></label>
           </div>
+          ${buildPromoFieldHtml()}
           <div class="checkout-fields">
             <label><span>${tr("trxIdLabel")}</span><input name="trxId" required placeholder="${tr("trxIdPlaceholder")}"></label>
             <div class="checkout-session-row">
@@ -2973,6 +3095,16 @@ function openServiceRequestModal(serviceId) {
       </div>
     </form>
   `;
+
+  const promoState = attachPromoCodeWidget({
+    formEl: $("#serviceRequestForm"),
+    baseAmount: priceNum,
+    orderType: "digital_service",
+    serviceId: srv.id,
+    totalDisplayEl: $("#srvReqTotalDisplay"),
+    amountInputEl: $("#serviceRequestForm").querySelector('input[name="amount"]'),
+    submitBtnEl: $("#srvReqSubmitBtn")
+  });
 
   $("#serviceRequestForm").querySelectorAll('input[name="gateway"]').forEach(radio => {
     radio.addEventListener("change", () => {
@@ -2999,6 +3131,7 @@ function openServiceRequestModal(serviceId) {
     const method = String(fd.get("gateway") || "bKash");
     const trxId = String(fd.get("trxId") || "").trim();
     const submittedOrderId = String(fd.get("orderId") || orderId).trim();
+    const finalPayable = promoState.finalAmount ?? priceNum;
 
     const serviceRequestData = {};
     $("#serviceRequestForm").querySelectorAll("[name^='req_']").forEach(el => {
@@ -3016,6 +3149,7 @@ function openServiceRequestModal(serviceId) {
           orderType: "digital_service",
           serviceId: srv.id,
           serviceRequestData,
+          promoCode: promoState.code || "",
           name,
           phone,
           email,
@@ -3030,7 +3164,11 @@ function openServiceRequestModal(serviceId) {
       orders.push({
         id: submittedOrderId,
         date: new Date().toLocaleDateString(bn ? "bn-BD" : "en-GB"),
-        name, phone, email, method, trxId, total: priceNum,
+        name, phone, email, method, trxId,
+        promoCode: promoState.code || "",
+        originalAmount: priceNum,
+        discountAmount: promoState.discountAmount || 0,
+        total: finalPayable,
         paymentStatus: "Pending",
         workStatus: "Pending",
         items: [{ id: srv.id, title: srv.title, titleEn: srv.titleEn || srv.title, fee: priceNum }]
@@ -3042,8 +3180,8 @@ function openServiceRequestModal(serviceId) {
       }
 
       const waOrderText = bn
-        ? `আসসালামু আলাইকুম, আমি "${title}" ডিজিটাল সার্ভিসের জন্য পেমেন্ট জমা দিয়েছি।\nঅর্ডার আইডি: ${submittedOrderId}\nনাম: ${name}\nমোবাইল: ${phone}\nপেমেন্ট: ${method} (৳${priceNum})\nTrxID: ${trxId}`
-        : `Hello, I submitted payment for "${title}".\nOrder ID: ${submittedOrderId}\nName: ${name}\nMobile: ${phone}\nPayment: ${method} (BDT ${priceNum})\nTrxID: ${trxId}`;
+        ? `আসসালামু আলাইকুম, আমি "${title}" ডিজিটাল সার্ভিসের জন্য পেমেন্ট জমা দিয়েছি।\nঅর্ডার আইডি: ${submittedOrderId}\nনাম: ${name}\nমোবাইল: ${phone}\nপেমেন্ট: ${method} (৳${finalPayable})${promoState.code ? `\nপ্রোমো কোড: ${promoState.code} (-৳${promoState.discountAmount})` : ""}\nTrxID: ${trxId}`
+        : `Hello, I submitted payment for "${title}".\nOrder ID: ${submittedOrderId}\nName: ${name}\nMobile: ${phone}\nPayment: ${method} (BDT ${finalPayable})${promoState.code ? `\nPromo Code: ${promoState.code} (-BDT ${promoState.discountAmount})` : ""}\nTrxID: ${trxId}`;
 
       $("#serviceReqContent").innerHTML = `
         <div class="payment-success">
@@ -3053,7 +3191,7 @@ function openServiceRequestModal(serviceId) {
           ${apiRes.sheetError ? `<p class="modal-disclaimer" style="color:#a33333;">${escText(apiRes.sheetError)}</p>` : ""}
           <div class="detail-grid" style="text-align:left;">
             <div class="detail-item"><small>${tr("orderIdLabel")}</small><b>${escText(submittedOrderId)}</b></div>
-            <div class="detail-item"><small>${tr("paymentMethodLabel")}</small><b>${escText(method)} • ${formatPrice(priceNum)}</b></div>
+            <div class="detail-item"><small>${tr("paymentMethodLabel")}</small><b>${escText(method)} • ${formatPrice(finalPayable)}${promoState.code ? ` (${escText(promoState.code)})` : ""}</b></div>
             <div class="detail-item"><small>${tr("payStatusLabel")}</small><b>${tr("statusPending")}</b></div>
             <div class="detail-item"><small>${tr("workStatusLabel")}</small><b>${tr("statusPending")}</b></div>
           </div>
@@ -3066,7 +3204,7 @@ function openServiceRequestModal(serviceId) {
     } catch (err) {
       if (submitBtn) {
         submitBtn.disabled = false;
-        submitBtn.textContent = `${tr("payNowBtn")} (${formatPrice(priceNum)})`;
+        submitBtn.textContent = `${tr("payNowBtn")} (${formatPrice(finalPayable)})`;
       }
       if (errEl) {
         errEl.hidden = false;

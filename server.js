@@ -735,6 +735,113 @@ async function resolveOrderItemsAndTotal(orderType, b, clientItems, fallbackAmou
   return { verifiedAmount: finalAmount, verifiedItems: normalizedItems, serviceRow: null };
 }
 
+async function resolvePromoDiscount(rawCode, subtotal) {
+  const code = String(rawCode || '').trim().toUpperCase();
+  if (!code) {
+    return { promo: null, discountAmount: 0, finalAmount: subtotal };
+  }
+  if (!supabaseAdmin) {
+    throw new Error('Promo validation requires database connection.');
+  }
+  const { data: promos, error } = await supabaseAdmin
+    .from('promo_codes')
+    .select('*')
+    .ilike('code', code)
+    .limit(5);
+
+  if (error) {
+    if (/promo_codes|relation|does not exist/i.test(error.message)) {
+      throw new Error('প্রোমো কোড সিস্টেম এখনো ডাটাবেসে চালু হয়নি।');
+    }
+    throw new Error(error.message);
+  }
+
+  const promo = (promos || []).find(p => String(p.code || '').trim().toUpperCase() === code);
+  if (!promo) {
+    throw new Error('প্রোমো কোডটি সঠিক নয়।');
+  }
+  if (promo.is_active === false) {
+    throw new Error('এই প্রোমো কোডটি বর্তমানে বন্ধ রয়েছে।');
+  }
+  if (promo.expires_at && new Date(promo.expires_at).getTime() <= Date.now()) {
+    throw new Error('এই প্রোমো কোডটির মেয়াদ শেষ হয়ে গেছে।');
+  }
+  if (promo.usage_limit !== null && promo.usage_limit !== undefined && Number(promo.used_count || 0) >= Number(promo.usage_limit)) {
+    throw new Error('এই প্রোমো কোডটির ব্যবহার সীমা শেষ হয়ে গেছে।');
+  }
+  const minAmt = Number(promo.min_order_amount || 0);
+  if (subtotal < minAmt) {
+    throw new Error(`এই কোডের জন্য ন্যূনতম অর্ডার ৳${minAmt} হতে হবে।`);
+  }
+
+  let discount = 0;
+  if (promo.discount_type === 'percent') {
+    const pct = Math.min(100, Math.max(1, Number(promo.discount_value || 0)));
+    discount = Math.round((subtotal * pct) / 100);
+    if (promo.max_discount && Number(promo.max_discount) > 0) {
+      discount = Math.min(discount, Number(promo.max_discount));
+    }
+  } else {
+    discount = Math.max(0, Math.round(Number(promo.discount_value || 0)));
+  }
+
+  // Ensure payment gateway minimum of ৳1 remains when subtotal > 1 so TrxID payment stays valid
+  if (subtotal > 1) {
+    discount = Math.min(discount, subtotal - 1);
+  } else {
+    discount = 0;
+  }
+
+  const finalAmount = Math.max(1, subtotal - discount);
+  return {
+    promo,
+    discountAmount: discount,
+    finalAmount
+  };
+}
+
+app.post('/api/promo/validate', async (req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
+  try {
+    const b = req.body || {};
+    const code = String(b.code || '').trim().toUpperCase();
+    if (!code) {
+      return res.status(400).json({ valid: false, error: 'অনুগ্রহ করে একটি প্রোমো কোড লিখুন।' });
+    }
+
+    let subtotal = Math.max(0, Math.round(Number(b.amount || 0)));
+    if (b.orderType || (Array.isArray(b.items) && b.items.length > 0)) {
+      const resolved = await resolveOrderItemsAndTotal(
+        b.orderType === 'digital_service' ? 'digital_service' : 'job_bundle',
+        b,
+        Array.isArray(b.items) ? b.items : [],
+        subtotal
+      ).catch(() => null);
+      if (resolved && resolved.verifiedAmount > 0) {
+        subtotal = resolved.verifiedAmount;
+      }
+    }
+
+    if (subtotal <= 0) {
+      return res.status(400).json({ valid: false, error: 'অর্ডার পরিমাণ সঠিক নয়।' });
+    }
+
+    const { promo, discountAmount, finalAmount } = await resolvePromoDiscount(code, subtotal);
+    return res.json({
+      valid: true,
+      code: promo.code,
+      description: promo.description || '',
+      discountType: promo.discount_type,
+      discountValue: promo.discount_value,
+      originalAmount: subtotal,
+      discountAmount,
+      finalAmount
+    });
+  } catch (err) {
+    return res.status(400).json({ valid: false, error: err.message });
+  }
+});
+
 app.post('/api/orders', async (req, res) => {
   try {
     const b = req.body || {};
@@ -786,6 +893,21 @@ app.post('/api/orders', async (req, res) => {
       return res.status(400).json({ error: 'Invalid payable amount.' });
     }
 
+    const requestedPromo = String(b.promoCode || '').trim().toUpperCase();
+    let appliedPromo = null;
+    let discountAmount = 0;
+    let finalPayableAmount = verifiedAmount;
+    if (requestedPromo) {
+      try {
+        const promoRes = await resolvePromoDiscount(requestedPromo, verifiedAmount);
+        appliedPromo = promoRes.promo;
+        discountAmount = promoRes.discountAmount;
+        finalPayableAmount = promoRes.finalAmount;
+      } catch (pErr) {
+        return res.status(400).json({ error: pErr.message });
+      }
+    }
+
     let userId = null;
     let clientCode = '';
     const authHeader = req.headers.authorization || '';
@@ -808,7 +930,7 @@ app.post('/api/orders', async (req, res) => {
       email,
       payment_method: method,
       trx_id: trxId,
-      amount: verifiedAmount,
+      amount: finalPayableAmount,
       items: verifiedItems,
       payment_status: 'Pending',
       work_status: 'Pending',
@@ -820,6 +942,9 @@ app.post('/api/orders', async (req, res) => {
       order_type: orderType,
       service_id: serviceRow ? Number(serviceRow.id) : null,
       service_request_data: serviceReqData,
+      promo_code: appliedPromo ? appliedPromo.code : '',
+      original_amount: verifiedAmount,
+      discount_amount: discountAmount,
       sheet_sync_status: 'pending'
     };
 
@@ -830,15 +955,29 @@ app.post('/api/orders', async (req, res) => {
         .from('payment_orders')
         .upsert(extendedRecord, { onConflict: 'order_id' });
 
-      if (insErr && /order_type|service_id|service_request_data|sheet_sync_status/i.test(insErr.message)) {
-        const retry = await supabaseAdmin
+      if (insErr && /order_type|service_id|service_request_data|sheet_sync_status|promo_code|original_amount|discount_amount/i.test(insErr.message)) {
+        const fallbackExtended = { ...baseRecord, order_type: orderType, service_id: serviceRow ? Number(serviceRow.id) : null, service_request_data: serviceReqData, sheet_sync_status: 'pending' };
+        let retry = await supabaseAdmin
           .from('payment_orders')
-          .upsert(baseRecord, { onConflict: 'order_id' });
+          .upsert(fallbackExtended, { onConflict: 'order_id' });
+        if (retry.error && /order_type|service_id|service_request_data|sheet_sync_status/i.test(retry.error.message)) {
+          retry = await supabaseAdmin
+            .from('payment_orders')
+            .upsert(baseRecord, { onConflict: 'order_id' });
+        }
         insErr = retry.error;
       }
 
       if (insErr) dbError = insErr.message;
       else savedInDb = true;
+
+      if (savedInDb && appliedPromo) {
+        await supabaseAdmin
+          .from('promo_codes')
+          .update({ used_count: Number(appliedPromo.used_count || 0) + 1 })
+          .eq('id', appliedPromo.id)
+          .catch(() => {});
+      }
 
       // Auto-create independent job_applications / request tracking rows + initial history + notification
       if (savedInDb && verifiedItems.length > 0) {
@@ -891,7 +1030,7 @@ app.post('/api/orders', async (req, res) => {
               user_id: userId,
               order_id: orderId,
               title: `নতুন অর্ডার (${orderId}) গৃহীত`,
-              message: `${verifiedItems.length}টি আইটেমসহ আপনার ৳${verifiedAmount} পেমেন্ট তথ্য জমা হয়েছে। যাচাই সম্পন্ন হলে কাজ শুরু হবে।`
+              message: `${verifiedItems.length}টি আইটেমসহ আপনার ৳${finalPayableAmount} পেমেন্ট তথ্য জমা হয়েছে${appliedPromo ? ` (প্রোমো ${appliedPromo.code}: -৳${discountAmount})` : ''}। যাচাই সম্পন্ন হলে কাজ শুরু হবে।`
             });
           }
         } catch (_) {}
@@ -902,7 +1041,16 @@ app.post('/api/orders', async (req, res) => {
     let sheetError = null;
     if (isSheetsConfigured()) {
       try {
-        await appendOrderToSheet(baseRecord);
+        const sheetRecord = appliedPromo
+          ? {
+              ...baseRecord,
+              items: [
+                ...verifiedItems,
+                { title: `Promo (${appliedPromo.code})`, fee: -discountAmount }
+              ]
+            }
+          : baseRecord;
+        await appendOrderToSheet(sheetRecord);
         syncedToSheet = true;
         if (supabaseAdmin && savedInDb) {
           await supabaseAdmin
