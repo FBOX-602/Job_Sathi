@@ -249,20 +249,20 @@ let jobs = [
 
 const copy = {
   bn: {
-    topline: "আপনার ঘরে বসেই সরকারি চাকরির আবেদন প্রস্তুতি ও সহায়তা",
+    topline: "ঘরে বসেই সরকারি-বেসরকারি চাকরি, ভর্তি, সিভি ও অনলাইন ডিজিটাল সেবা",
     navHome: "হোম",
     navJobs: "চাকরির বিজ্ঞপ্তি",
     navHow: "যেভাবে কাজ করে",
     navServices: "সার্ভিস",
-    navProfile: "আমার প্রোফাইল",
+    navProfile: "আমার ড্যাশবোর্ড",
     navFaq: "সাধারণ প্রশ্ন",
-    profileBtn: "প্রোফাইল তৈরি করুন ↗",
-    heroEyebrow: "আপনার চাকরির প্রস্তুতির বিশ্বস্ত সঙ্গী",
-    heroTitle: 'সরকারি চাকরির আবেদন,<br><em>এখন আরও সহজ।</em>',
-    heroText: "বারবার তথ্য পূরণ নয়। একবার আপনার প্রোফাইল তৈরি করুন, পছন্দের চাকরি খুঁজুন এবং আবেদন প্রক্রিয়ায় ঘরে বসেই সহায়তা নিন।",
-    browseJobs: "চাকরি খুঁজুন",
+    profileBtn: "অ্যাকাউন্ট / ড্যাশবোর্ড ↗",
+    heroEyebrow: "আপনার ঘরে বসে সম্পূর্ণ অনলাইন ডিজিটাল সার্ভিস সেন্টার",
+    heroTitle: 'সকল অনলাইন আবেদন ও<br><em>ডিজিটাল সেবা, ঘরেই।</em>',
+    heroText: "সরকারি ও বেসরকারি চাকরির আবেদন, বিশ্ববিদ্যালয় ভর্তি, সিভি তৈরি, ছবি ও স্বাক্ষর রিসাইজ এবং পিডিএফ প্রস্তুতি — কম্পিউটার দোকানে না গিয়েই নির্ভুলভাবে সম্পন্ন করুন।",
+    browseJobs: "চাকরি ও সার্ভিস দেখুন",
     howWorks: "কীভাবে কাজ করে?",
-    trustText: "সহজ গাইড • ব্যক্তিগত সহায়তা • সময় বাঁচান",
+    trustText: "১ প্রোফাইল • ঘরে বসে আবেদন • নির্ভুল ডেলিভারি",
     profileReady: "আপনার ক্যারিয়ার প্রোফাইল",
     ready: "প্রস্তুত",
     candidate: "আপনার নাম",
@@ -306,26 +306,26 @@ const copy = {
     step3Text: "WhatsApp বা Telegram-এ যোগাযোগ করে পরবর্তী ধাপ জানুন।",
 
     /* Services & Pricing */
-    servicesEyebrow: "আমাদের সার্ভিস ও প্যাকেজ",
-    servicesTitle: "আপনার প্রয়োজন অনুযায়ী সার্ভিস ও প্রিমিয়ার প্রাইসিং",
-    servicesSub: "প্রোফাইল প্রস্তুতি, ছবি-স্বাক্ষর রিসাইজ থেকে শুরু করে ধাপে ধাপে আবেদন সহায়তা — স্বচ্ছ মূল্যে।",
-    viewAllServices: "সার্ভিস ও প্রাইসিং দেখুন ↗",
-    srvPageTitle: 'আমাদের সার্ভিস ও<br><em>প্রিমিয়ার প্রাইসিং</em>',
-    srvPageSub: "সরকারি চাকরির আবেদন প্রক্রিয়া নির্ভুল, ঝামেলামুক্ত ও দ্রুত করতে আমাদের চার ধরনের সার্ভিস এবং তিনটি স্বচ্ছ প্যাকেজ।",
-    srvBadge1: "৪টি সার্ভিস টাইপ",
+    servicesEyebrow: "অনলাইন ডিজিটাল সার্ভিস ও প্যাকেজ",
+    servicesTitle: "চাকরি, ভর্তি, সিভি ও ডিজিটাল সার্ভিস ক্যাটালগ",
+    servicesSub: "সরকারি-বেসরকারি আবেদন, বিশ্ববিদ্যালয় ভর্তি, সিভি তৈরি, ছবি-স্বাক্ষর রিসাইজ ও PDF সার্ভিস — স্বচ্ছ মূল্যে ঘরে বসে।",
+    viewAllServices: "সব সার্ভিস ও প্যাকেজ দেখুন ↗",
+    srvPageTitle: 'ডিজিটাল সার্ভিস ও<br><em>প্রিমিয়ার প্যাকেজ</em>',
+    srvPageSub: "চাকরির আবেদন, ভর্তি ফর্ম, প্রফেশনাল সিভি এবং ডকুমেন্ট প্রস্তুত করতে আধুনিক অনলাইন ডিজিটাল সার্ভিস সেন্টার।",
+    srvBadge1: "সম্পূর্ণ অনলাইন",
     srvBadge2: "৳৯৯ থেকে শুরু",
-    srvBadge3: "স্বচ্ছ প্যাকেজ মূল্য",
+    srvBadge3: "স্বচ্ছ সার্ভিস মূল্য",
     srvTypesEyebrow: "সার্ভিস সমূহ",
-    srvTypesTitle: "আমরা যে সার্ভিসগুলো প্রদান করি",
-    srvTypesSub: "আবেদন প্রস্তুতি থেকে শুরু করে অ্যাডমিট কার্ড আপডেট পর্যন্ত পূর্ণাঙ্গ সহায়তা।",
-    srvType1Title: "প্রোফাইল ও ডকুমেন্ট প্রস্তুতি",
-    srvType1Desc: "সরকারি পোর্টালের নিয়ম অনুযায়ী ৩০০×৩০০ ছবি ও ৩০০×৮০ স্বাক্ষর রিসাইজ, শিক্ষাগত তথ্য ও কাগজপত্র যাচাই করে সাজিয়ে দেওয়া।",
-    srvType2Title: "আবেদন ফর্ম প্রস্তুতি ও যাচাই",
-    srvType2Desc: "সার্কুলারের শর্ত অনুযায়ী যোগ্যতা মিলিয়ে দেখা, ফর্মের তথ্য ডাবল-চেক এবং নির্ভুলভাবে আবেদন করতে ধাপে ধাপে গাইড।",
-    srvType3Title: "সার্কুলার ও অ্যাডমিট অ্যালার্ট",
-    srvType3Desc: "আপনার শিক্ষাগত যোগ্যতা অনুযায়ী নতুন চাকরির বিজ্ঞপ্তি, আবেদনের শেষ তারিখ, অ্যাডমিট কার্ড ও পরীক্ষার তারিখ মনে করিয়ে দেওয়া।",
-    srvType4Title: "প্রায়োরিটি ১-অন-১ সাপোর্ট",
-    srvType4Desc: "WhatsApp, Telegram ও ফোনে সরাসরি যোগাযোগ, কোটা ও বয়সসীমা সংক্রান্ত সাধারণ প্রশ্নে সহায়তা এবং Applicant's Copy সংরক্ষণ গাইড।",
+    srvTypesTitle: "ঘরে বসেই যে ডিজিটাল সেবাগুলো পাবেন",
+    srvTypesSub: "চাকরির আবেদন প্রস্তুতি থেকে শুরু করে ভর্তি, সিভি ও ডকুমেন্ট ডেলিভারি পর্যন্ত পূর্ণাঙ্গ অনলাইন সেবা।",
+    srvType1Title: "চাকরি ও ভর্তি আবেদন",
+    srvType1Desc: "সরকারি (Teletalk/BPSC), বেসরকারি চাকরি ও বিশ্ববিদ্যালয়/কলেজ ভর্তি ফর্ম নির্ভুলভাবে প্রস্তুত, জমা ও ইউজার আইডি ডেলিভারি।",
+    srvType2Title: "সিভি ও রিজিউমি তৈরি",
+    srvType2Desc: "চাকরি বা কর্পোরেট প্রতিষ্ঠানের উপযোগী আধুনিক, পরিপাটি বাংলা ও ইংরেজি CV/Resume PDF ডকুমেন্ট তৈরি।",
+    srvType3Title: "ছবি, স্বাক্ষর ও PDF সার্ভিস",
+    srvType3Desc: "পোর্টালের নিয়ম অনুযায়ী ৩০০×৩০০ ছবি, ৩০০×৮০ স্বাক্ষর রিসাইজ, ডকুমেন্ট স্ক্যান পরিষ্কার করা, PDF মার্জ ও কম্প্রেস।",
+    srvType4Title: "ডেলিভারি ও ১-অন-১ সাপোর্ট",
+    srvType4Desc: "প্রতিটি আবেদনের User ID, পাসওয়ার্ড, অ্যাডমিট কার্ড আপডেট এবং WhatsApp/Telegram-এ সরাসরি সহায়তা।",
 
     pricingEyebrow: "প্রাইসিং কলাম",
     pricingTitle: "আপনার জন্য উপযুক্ত প্যাকেজ বেছে নিন",
@@ -497,11 +497,11 @@ const copy = {
     contactTg: "Telegram-এ কথা বলুন ↗",
 
     ctaEyebrow: "পরবর্তী পদক্ষেপ",
-    ctaTitle: "আপনার চাকরির যাত্রা শুরু হোক আজই।",
-    ctaButton: "প্রোফাইল তৈরি করুন ↗",
-    ctaServicesBtn: "সার্ভিস প্যাকেজ দেখুন ↗",
-    footerText: "সরকারি চাকরির বিজ্ঞপ্তি খোঁজা থেকে শুরু করে নির্ভুল আবেদন প্রস্তুতি, ছবি-স্বাক্ষর রিসাইজ ও অ্যাডমিট কার্ড আপডেট — এক ছাদের নিচে নির্ভরযোগ্য ডিজিটাল সহায়তা।",
-    footerPromo: "★ মাত্র ৳৯৯ থেকে শুরু • দ্রুত ও নির্ভুল আবেদন সেবা",
+    ctaTitle: "ঘরে বসেই আপনার ডিজিটাল সেবা ও আবেদন শুরু করুন।",
+    ctaButton: "ড্যাশবোর্ড / প্রোফাইল খুলুন ↗",
+    ctaServicesBtn: "সার্ভিস সমূহ দেখুন ↗",
+    footerText: "সরকারি-বেসরকারি চাকরি ও ভর্তি আবেদন, প্রফেশনাল সিভি, ছবি-স্বাক্ষর রিসাইজ ও PDF প্রস্তুতি — এক ছাদের নিচে নির্ভরযোগ্য অনলাইন ডিজিটাল সার্ভিস সেন্টার।",
+    footerPromo: "★ মাত্র ৳৯৯ থেকে শুরু • ঘরে বসেই ডিজিটাল সার্ভিস",
     footerQuickTitle: "দ্রুত লিংক",
     footerServicesTitle: "জনপ্রিয় সার্ভিস ও অফার",
     footerSrv1: "সিঙ্গেল আবেদন সহায়তা — ৳৯৯",
@@ -626,23 +626,49 @@ const copy = {
     statusInProgress: "চলমান",
     statusCompleted: "সম্পন্ন",
     statusRejected: "রিজেক্টেড",
-    adminNotePrefix: "এডমিন নোট:"
+    adminNotePrefix: "এডমিন নোট:",
+    dashTabOverview: "ওভারভিউ",
+    dashTabProfile: "আমার প্রোফাইল",
+    dashTabServices: "সার্ভিস সমূহ",
+    dashTabOrders: "অর্ডার ও ট্র্যাকিং",
+    dashTabDocuments: "ডকুমেন্ট ভল্ট",
+    dashTabPayments: "পেমেন্ট হিস্ট্রি",
+    dashTabNotifications: "নোটিফিকেশন",
+    dashTabSupport: "হেল্প ও সাপোর্ট",
+    dashWelcomeEyebrow: "ব্যক্তিগত সার্ভিস ড্যাশবোর্ড",
+    dashReqServiceBtn: "নতুন সার্ভিস নিন +",
+    dashEditProfileBtn: "প্রোফাইল আপডেট",
+    dashStatTotalOrders: "মোট অর্ডার",
+    dashStatActiveApps: "চলমান আবেদন",
+    dashStatCompletedApps: "সম্পন্ন আবেদন",
+    dashStatUnreadNotifs: "নতুন নোটিফিকেশন",
+    dashRecentAppsTitle: "সাম্প্রতিক আবেদন ও অর্ডার",
+    dashRecentNotifsTitle: "সাম্প্রতিক আপডেট",
+    dashViewAllBtn: "সব দেখুন →",
+    dashServicesTitle: "ঘরে বসে ডিজিটাল সার্ভিস অর্ডার করুন",
+    dashServicesSub: "পছন্দের সার্ভিস বেছে নিয়ে সরাসরি অর্ডার ও ডকুমেন্ট রিকোয়েস্ট পাঠান।",
+    dashPaymentsTitle: "পেমেন্ট ও ট্রানজেকশন ইতিহাস",
+    dashNotifsTitle: "আপনার নোটিফিকেশন সমূহ",
+    markAllReadBtn: "সবগুলো পঠিত করুন",
+    reviewsEyebrow: "ভেরিফাইড গ্রাহক মতামত",
+    reviewsTitle: "গ্রাহকদের অভিজ্ঞতা ও রিভিউ",
+    reviewsSub: "সার্ভিস সম্পন্ন হওয়া অর্ডার থেকে যাচাইকৃত গ্রাহকদের প্রকৃত মতামত।"
   },
   en: {
-    topline: "Government job application preparation and support, from home",
+    topline: "Complete Online Digital Service Center — Job Applications, Admissions, CV & Document Prep",
     navHome: "Home",
     navJobs: "Job Circulars",
     navHow: "How It Works",
     navServices: "Services",
-    navProfile: "My Profile",
+    navProfile: "My Dashboard",
     navFaq: "FAQs",
-    profileBtn: "Create Profile ↗",
-    heroEyebrow: "Your trusted job preparation partner",
-    heroTitle: 'Government job applications,<br><em>made simpler.</em>',
-    heroText: "No need to fill in your details again and again. Create your profile once, find a suitable job and get guided application support from home.",
-    browseJobs: "Explore Jobs",
+    profileBtn: "Dashboard / Account ↗",
+    heroEyebrow: "Online Digital Service Center From Home",
+    heroTitle: 'Online Applications &<br><em>Digital Services, Simplified.</em>',
+    heroText: "Apply for government and private jobs, university admissions, get professional CVs, photo-signature resizing, and PDF services from home without visiting local computer shops.",
+    browseJobs: "Explore Jobs & Services",
     howWorks: "How does it work?",
-    trustText: "Simple guidance • Personal support • Save time",
+    trustText: "One Profile • Guided Processing • Verified Delivery",
     profileReady: "Your career profile",
     ready: "Ready",
     candidate: "Your Name",
@@ -686,26 +712,26 @@ const copy = {
     step3Text: "Contact us on WhatsApp or Telegram for the next steps.",
 
     /* Services & Pricing */
-    servicesEyebrow: "SERVICES & PACKAGES",
-    servicesTitle: "Our services & premier pricing",
-    servicesSub: "From profile setup and photo/signature resizing to step-by-step application support at transparent rates.",
-    viewAllServices: "View full services & pricing ↗",
-    srvPageTitle: 'Our Services &<br><em>Premier Pricing</em>',
-    srvPageSub: "Four dedicated service types and three transparent pricing packages to make government job preparation accurate and stress-free.",
-    srvBadge1: "4 Service Types",
+    servicesEyebrow: "DIGITAL SERVICES & PACKAGES",
+    servicesTitle: "Jobs, Admissions, CV & Digital Services",
+    servicesSub: "Transparent pricing for government & private applications, admissions, CV design, photo/signature formatting, and PDF assistance.",
+    viewAllServices: "View all services & pricing ↗",
+    srvPageTitle: 'Digital Services &<br><em>Transparent Packages</em>',
+    srvPageSub: "An Online Digital Service Center built to prepare job applications, admissions, CVs, and formatted documents accurately from home.",
+    srvBadge1: "100% Online",
     srvBadge2: "Starting at BDT 99",
     srvBadge3: "Transparent Pricing",
     srvTypesEyebrow: "WHAT WE PROVIDE",
-    srvTypesTitle: "Services we offer",
-    srvTypesSub: "Complete support from preparing your profile and documents to exam and admit card reminders.",
-    srvType1Title: "Profile & Document Prep",
-    srvType1Desc: "Resize photos (300×300px) and signatures (300×80px) to official portal specs and organize your academic details in one place.",
-    srvType2Title: "Form Prep & Verification",
-    srvType2Desc: "Check circular eligibility conditions, double-check form entries, and guide you step-by-step for error-free submission.",
-    srvType3Title: "Circular & Admit Alerts",
-    srvType3Desc: "Timely reminders for new job notices matching your education, upcoming deadlines, admit card releases, and exam schedules.",
-    srvType4Title: "Priority 1-on-1 Support",
-    srvType4Desc: "Direct WhatsApp, Telegram and phone support for quota/age queries and guidance on saving your Applicant's Copy.",
+    srvTypesTitle: "Online digital services we offer",
+    srvTypesSub: "End-to-end digital desk support from profile setup and document prep to verified application delivery.",
+    srvType1Title: "Job & Admission Applications",
+    srvType1Desc: "Accurate application prep & submission for Govt (Teletalk/BPSC), Private jobs, and University/College admissions with full tracking.",
+    srvType2Title: "Professional CV & Resume",
+    srvType2Desc: "Clean, recruiter-ready Bangla or English CV/Resume creation tailored to job circulars and career roles.",
+    srvType3Title: "Photo, Signature & PDF Prep",
+    srvType3Desc: "Resize photos (300×300px) and signatures (300×80px) to portal rules, clean scanned files, merge/compress PDFs.",
+    srvType4Title: "Verified Delivery & Support",
+    srvType4Desc: "Receive your Application User ID, encrypted credentials, Applicant's Copy PDF, and direct WhatsApp/Telegram guidance.",
 
     pricingEyebrow: "PRICING COLUMNS",
     pricingTitle: "Choose the package that fits you",
@@ -877,11 +903,11 @@ const copy = {
     contactTg: "Chat on Telegram ↗",
 
     ctaEyebrow: "YOUR NEXT STEP",
-    ctaTitle: "Start your job journey today.",
-    ctaButton: "Create your profile ↗",
-    ctaServicesBtn: "Explore Service Packages ↗",
-    footerText: "Reliable digital support from discovering government job circulars to photo-signature formatting, application prep, and admit card updates.",
-    footerPromo: "★ Starting at BDT 99 • Fast & Accurate Application Support",
+    ctaTitle: "Request your online application or digital service today.",
+    ctaButton: "Open Dashboard / Profile ↗",
+    ctaServicesBtn: "Explore Digital Services ↗",
+    footerText: "Reliable Online Digital Service Center for government & private job applications, admissions, CV design, photo/signature resizing, and PDF services.",
+    footerPromo: "★ Starting at BDT 99 • Online Digital Service Center",
     footerQuickTitle: "Quick Links",
     footerServicesTitle: "Popular Services & Offers",
     footerSrv1: "Single Application Support — BDT 99",
@@ -1006,7 +1032,33 @@ const copy = {
     statusInProgress: "In Progress",
     statusCompleted: "Completed",
     statusRejected: "Rejected",
-    adminNotePrefix: "Admin Note:"
+    adminNotePrefix: "Admin Note:",
+    dashTabOverview: "Overview",
+    dashTabProfile: "My Profile",
+    dashTabServices: "My Services",
+    dashTabOrders: "Orders & Tracking",
+    dashTabDocuments: "Document Vault",
+    dashTabPayments: "Payments",
+    dashTabNotifications: "Notifications",
+    dashTabSupport: "Help & Support",
+    dashWelcomeEyebrow: "PERSONAL SERVICE DASHBOARD",
+    dashReqServiceBtn: "Request Service +",
+    dashEditProfileBtn: "Update Profile",
+    dashStatTotalOrders: "Total Orders",
+    dashStatActiveApps: "Active Applications",
+    dashStatCompletedApps: "Completed",
+    dashStatUnreadNotifs: "Unread Updates",
+    dashRecentAppsTitle: "Recent Applications & Orders",
+    dashRecentNotifsTitle: "Recent Notifications",
+    dashViewAllBtn: "View All →",
+    dashServicesTitle: "Order Digital Services From Home",
+    dashServicesSub: "Select any digital service below to submit your request and payment reference.",
+    dashPaymentsTitle: "Payment & Transaction History",
+    dashNotifsTitle: "Your Notifications",
+    markAllReadBtn: "Mark All Read",
+    reviewsEyebrow: "VERIFIED CUSTOMER REVIEWS",
+    reviewsTitle: "Real Feedback From Customers",
+    reviewsSub: "Verified ratings submitted directly from completed service orders."
   }
 };
 
@@ -1282,12 +1334,136 @@ function renderCart() {
 function statusBadgeInfo(statusVal, kind) {
   const raw = String(statusVal || "Pending");
   const norm = raw.toLowerCase();
+  const bn = lang === "bn";
   const labelPrefix = tr(kind === "work" ? "workStatusLabel" : "payStatusLabel");
-  if (norm === "verified") return { cls: "verified", text: `✓ ${labelPrefix}: ${tr("statusVerified")}` };
-  if (norm === "completed") return { cls: "completed", text: `✓ ${labelPrefix}: ${tr("statusCompleted")}` };
-  if (norm === "in progress") return { cls: "in-progress", text: `⚙ ${labelPrefix}: ${tr("statusInProgress")}` };
-  if (norm === "rejected") return { cls: "rejected", text: `✕ ${labelPrefix}: ${tr("statusRejected")}` };
-  return { cls: "pending", text: `⏳ ${labelPrefix}: ${tr("statusPending")}` };
+  const map = {
+    verified: { cls: "verified", icon: "✓", bn: "ভেরিফাইড", en: "Verified" },
+    completed: { cls: "completed", icon: "✓", bn: "সম্পন্ন", en: "Completed" },
+    "in progress": { cls: "in-progress", icon: "⚙", bn: "চলমান", en: "In Progress" },
+    processing: { cls: "in-progress", icon: "⚙", bn: "প্রসেসিং চলছে", en: "Processing" },
+    "under review": { cls: "in-progress", icon: "⌕", bn: "রিভিউ চলছে", en: "Under Review" },
+    "order received": { cls: "verified", icon: "✓", bn: "অর্ডার গৃহীত", en: "Order Received" },
+    "payment confirmed": { cls: "verified", icon: "✓", bn: "পেমেন্ট নিশ্চিত", en: "Payment Confirmed" },
+    "waiting for customer": { cls: "pending", icon: "⚑", bn: "আপনার তথ্য প্রয়োজন", en: "Action Needed" },
+    "awaiting payment": { cls: "pending", icon: "⏳", bn: "পেমেন্ট অপেক্ষমাণ", en: "Awaiting Payment" },
+    rejected: { cls: "rejected", icon: "✕", bn: "রিজেক্টেড", en: "Rejected" },
+    cancelled: { cls: "rejected", icon: "✕", bn: "বাতিল", en: "Cancelled" },
+    refunded: { cls: "rejected", icon: "↩", bn: "রিফান্ডেড", en: "Refunded" },
+    pending: { cls: "pending", icon: "⏳", bn: "পেন্ডিং", en: "Pending" }
+  };
+  const info = map[norm] || { cls: "pending", icon: "⏳", bn: raw, en: raw };
+  return {
+    cls: info.cls,
+    shortText: `${info.icon} ${bn ? info.bn : info.en}`,
+    text: `${info.icon} ${labelPrefix ? labelPrefix + ": " : ""}${bn ? info.bn : info.en}`
+  };
+}
+
+const revealedCredentialsMap = new Map();
+
+function renderOrderApplicationsBlock(ord) {
+  const bn = lang === "bn";
+  const apps = Array.isArray(ord.applications) ? ord.applications : [];
+  if (apps.length === 0) {
+    return `
+      <ul class="order-jobs-list">
+        ${(ord.items || []).map(it => `<li>${escText(bn ? it.title : (it.titleEn || it.title))} — <b>${formatPrice(it.fee || 99)}</b></li>`).join("")}
+      </ul>
+    `;
+  }
+
+  const prog = ord.progress || { total: apps.length, completed: apps.filter(a => a.status === "Completed").length, progressPct: 0 };
+  const pct = typeof prog.progressPct === "number" ? prog.progressPct : 0;
+
+  return `
+    <div class="order-progress-wrap">
+      <div class="order-progress-meta">
+        <span>${bn ? `আবেদন অগ্রগতি: ${toBnDigits(prog.completed)} / ${toBnDigits(prog.total)} সম্পন্ন` : `Progress: ${prog.completed} of ${prog.total} Completed`}</span>
+        <b>${bn ? toBnDigits(pct) : pct}%</b>
+      </div>
+      <div class="order-progress-track"><span style="width:${Math.max(pct, pct > 0 ? 6 : 2)}%"></span></div>
+    </div>
+    <div class="order-apps-list">
+      ${apps.map(app => {
+        const badge = statusBadgeInfo(app.status || "Pending", "");
+        const stText = badge.shortText;
+        const appTitle = bn ? (app.job_title || "Service") : (app.job_title_en || app.job_title || "Service");
+        const orgText = bn ? (app.organization_name || "") : (app.organization_name_en || app.organization_name || "");
+        const deliv = app.delivery || null;
+        const creds = revealedCredentialsMap.get(app.id) || null;
+        const hist = Array.isArray(app.history) ? app.history : [];
+
+        return `
+          <div class="order-app-card">
+            <div class="order-app-top">
+              <div>
+                <div class="order-app-code">${escText(app.app_code || "")} ${app.service_category ? `• ${escText(getCategoryLabel(app.service_category))}` : ""}</div>
+                <strong class="order-app-title">${escText(appTitle)}</strong>
+                ${orgText ? `<div class="order-app-org">${escText(orgText)}</div>` : ""}
+              </div>
+              <div class="order-app-right">
+                <span class="order-status-pill ${badge.cls}">${escText(stText)}</span>
+                <b class="order-app-fee">${formatPrice(app.fee || 0)}</b>
+              </div>
+            </div>
+            ${app.expected_delivery_date ? `<div class="order-app-eta">📅 ${bn ? "সম্ভাব্য ডেলিভারি:" : "Expected Delivery:"} <b>${escText(app.expected_delivery_date)}</b></div>` : ""}
+            ${app.customer_note ? `<div class="order-app-note"><b>${bn ? "বার্তা:" : "Update Note:"}</b> ${escText(app.customer_note)}</div>` : ""}
+            ${hist.length > 0 ? `
+              <div class="app-timeline">
+                ${hist.slice(-4).map(h => `
+                  <div class="app-timeline-item">
+                    <span class="app-tl-dot"></span>
+                    <div>
+                      <b>${escText(statusBadgeInfo(h.new_status, "").shortText)}</b>
+                      <small>${h.created_at ? new Date(h.created_at).toLocaleString(bn ? "bn-BD" : "en-GB", { dateStyle: "medium", timeStyle: "short" }) : ""}</small>
+                      ${h.note ? `<p>${escText(h.note)}</p>` : ""}
+                    </div>
+                  </div>
+                `).join("")}
+              </div>
+            ` : ""}
+            ${deliv ? `
+              <div class="app-delivery-box">
+                <div class="app-delivery-head">
+                  <b>✓ ${bn ? "আবেদন ডেলিভারি ও লগইন তথ্য" : "Application Delivery & Credentials"}</b>
+                  ${deliv.submitted_date ? `<small>${bn ? "জমা:" : "Submitted:"} ${escText(deliv.submitted_date)}</small>` : ""}
+                </div>
+                <div class="app-delivery-grid">
+                  ${deliv.portal_url ? `<div><small>${bn ? "পোর্টাল লিংক" : "Portal URL"}</small><a href="${escText(deliv.portal_url)}" target="_blank" rel="noopener" class="delivery-link">${bn ? "পোর্টাল খুলুন ↗" : "Open Portal ↗"}</a></div>` : ""}
+                  ${deliv.app_user_id ? `<div><small>User ID</small><div class="copy-val-row"><code>${escText(deliv.app_user_id)}</code><button type="button" class="mini-copy-btn" data-copy-val="${escText(deliv.app_user_id)}">${bn ? "কপি" : "Copy"}</button></div></div>` : ""}
+                  ${deliv.tracking_number ? `<div><small>${bn ? "ট্র্যাকিং নম্বর" : "Tracking No."}</small><b>${escText(deliv.tracking_number)}</b></div>` : ""}
+                  ${deliv.payment_ref ? `<div><small>${bn ? "পেমেন্ট রেফ" : "Payment Ref"}</small><b>${escText(deliv.payment_ref)}</b></div>` : ""}
+                  ${(deliv.has_pin || deliv.has_password) ? `
+                    <div class="full">
+                      <small>${bn ? "পিন / পাসওয়ার্ড (সুরক্ষিত)" : "PIN / Password (Encrypted Vault)"}</small>
+                      <div class="cred-reveal-row">
+                        ${creds ? `
+                          <div class="cred-values">
+                            ${creds.pin ? `<span>PIN: <code>${escText(creds.pin)}</code> <button type="button" class="mini-copy-btn" data-copy-val="${escText(creds.pin)}">${bn ? "কপি" : "Copy"}</button></span>` : ""}
+                            ${creds.password ? `<span>Pass: <code>${escText(creds.password)}</code> <button type="button" class="mini-copy-btn" data-copy-val="${escText(creds.password)}">${bn ? "কপি" : "Copy"}</button></span>` : ""}
+                          </div>
+                          <button type="button" class="btn btn-ghost" style="padding:4px 10px;font-size:11px;" data-hide-cred="${escText(app.id)}">${bn ? "লুকান" : "Hide"}</button>
+                        ` : `
+                          <code>•••••• / ••••••</code>
+                          <button type="button" class="btn btn-outline" style="padding:4px 10px;font-size:11px;" data-reveal-cred="${escText(app.id)}">${bn ? "তথ্য দেখুন" : "Reveal PIN/Pass"}</button>
+                        `}
+                      </div>
+                    </div>
+                  ` : ""}
+                </div>
+                ${deliv.instructions ? `<p class="app-delivery-inst">${escText(deliv.instructions)}</p>` : ""}
+                ${deliv.confirmation_doc_id ? `
+                  <div style="margin-top:8px;">
+                    <button type="button" class="btn btn-light" style="padding:6px 12px;font-size:12px;" data-delivery-doc="${escText(deliv.confirmation_doc_id)}">↓ ${bn ? "কনফার্মেশন / ডেলিভারি ফাইল ডাউনলোড" : "Download Confirmation File"}</button>
+                  </div>
+                ` : ""}
+              </div>
+            ` : ""}
+          </div>
+        `;
+      }).join("")}
+    </div>
+  `;
 }
 
 function renderSavedAndOrders() {
@@ -1316,8 +1492,8 @@ function renderSavedAndOrders() {
         return `
           <div class="saved-job-row">
             <div>
-              <h4>${lang === "bn" ? j.title : j.titleEn}</h4>
-              <small>${lang === "bn" ? j.org : j.orgEn} • ${tr("end")}: ${lang === "bn" ? j.deadline : j.deadlineEn} • <b>${formatPrice(j.fee || 99)}</b></small>
+              <h4>${escText(lang === "bn" ? j.title : j.titleEn)}</h4>
+              <small>${escText(lang === "bn" ? j.org : j.orgEn)} • ${tr("end")}: ${escText(lang === "bn" ? j.deadline : j.deadlineEn)} • <b>${formatPrice(j.fee || 99)}</b></small>
             </div>
             <div class="saved-job-btns">
               <button type="button" class="btn btn-ghost" data-saved-view="${j.id}">${tr("details")}</button>
@@ -1352,48 +1528,91 @@ function renderSavedAndOrders() {
         paymentStatus: o.payment_status || "Pending",
         workStatus: o.work_status || "Pending",
         adminNotes: o.admin_notes || "",
+        orderType: o.order_type || "job_bundle",
+        applications: Array.isArray(o.applications) ? o.applications : [],
+        progress: o.progress || null,
+        hasReview: Boolean(o.hasReview),
         items: Array.isArray(o.items) ? o.items : []
       }))
-    : getOrders().slice().reverse().map(o => ({
-        ...o,
-        paymentStatus: o.paymentStatus || o.status || "Pending",
-        workStatus: o.workStatus || "Pending",
-        adminNotes: o.adminNotes || ""
-      }));
+    : (!authSession
+        ? getOrders().slice().reverse().map(o => ({
+            ...o,
+            paymentStatus: o.paymentStatus || o.status || "Pending",
+            workStatus: o.workStatus || "Pending",
+            adminNotes: o.adminNotes || "",
+            applications: []
+          }))
+        : []);
 
   if ($("#ordersCountBadge")) {
     $("#ordersCountBadge").textContent = lang === "bn" ? toBnDigits(orders.length) : String(orders.length);
+  }
+  if ($("#dashOrdersBadge")) {
+    $("#dashOrdersBadge").hidden = orders.length === 0;
+    $("#dashOrdersBadge").textContent = String(orders.length);
   }
 
   if (ordersContainer) {
     if (orders.length === 0) {
       ordersContainer.innerHTML = `<div class="cart-empty">${tr("ordersEmpty")}</div>`;
     } else {
+      const bn = lang === "bn";
       ordersContainer.innerHTML = orders.map(ord => {
         const payBadge = statusBadgeInfo(ord.paymentStatus, "payment");
         const workBadge = statusBadgeInfo(ord.workStatus, "work");
+        const canReview = authSession && String(ord.workStatus || "").toLowerCase() === "completed" && !ord.hasReview;
         return `
-          <article class="order-card">
+          <article class="order-card" id="order-${escText(ord.id)}">
             <div class="order-card-top">
-              <span class="order-id">${ord.id}</span>
+              <div>
+                <span class="order-id">${escText(ord.id)}</span>
+                ${ord.orderType === "digital_service" ? `<span class="order-type-chip">${bn ? "ডিজিটাল সার্ভিস" : "Digital Service"}</span>` : ""}
+              </div>
               <div class="order-status-group">
-                <span class="order-status-pill ${payBadge.cls}">${payBadge.text}</span>
-                <span class="order-status-pill ${workBadge.cls}">${workBadge.text}</span>
+                <span class="order-status-pill ${payBadge.cls}">${escText(payBadge.text)}</span>
+                <span class="order-status-pill ${workBadge.cls}">${escText(workBadge.text)}</span>
               </div>
             </div>
-            <ul class="order-jobs-list">
-              ${ord.items.map(it => `<li>${lang === "bn" ? it.title : it.titleEn} — <b>${formatPrice(it.fee)}</b></li>`).join("")}
-            </ul>
-            ${ord.adminNotes ? `<div class="order-admin-note"><b>${tr("adminNotePrefix")}</b> ${ord.adminNotes}</div>` : ""}
+            ${renderOrderApplicationsBlock(ord)}
+            ${ord.adminNotes ? `<div class="order-admin-note"><b>${tr("adminNotePrefix")}</b> ${escText(ord.adminNotes)}</div>` : ""}
             <div class="order-card-foot">
-              <span>${ord.method}${ord.trxId ? ` • TrxID: ${ord.trxId}` : ""}${ord.date ? ` • ${ord.date}` : ""}</span>
-              <strong>${formatPrice(ord.total)}</strong>
+              <span>${escText(ord.method)}${ord.trxId ? ` • TrxID: ${escText(ord.trxId)}` : ""}${ord.date ? ` • ${escText(ord.date)}` : ""}</span>
+              <div style="display:flex;align-items:center;gap:10px;">
+                ${canReview ? `<button type="button" class="btn btn-outline" style="padding:4px 10px;font-size:11px;" data-review-order="${escText(ord.id)}">★ ${bn ? "রিভিউ দিন" : "Leave Review"}</button>` : ""}
+                ${ord.hasReview ? `<span class="reviewed-chip">★ ${bn ? "রিভিউ দেওয়া হয়েছে" : "Reviewed"}</span>` : ""}
+                <strong>${formatPrice(ord.total)}</strong>
+              </div>
             </div>
           </article>
         `;
       }).join("");
+
+      ordersContainer.querySelectorAll("[data-reveal-cred]").forEach(btn => {
+        btn.addEventListener("click", () => toggleCredentialsReveal(btn.dataset.revealCred, btn));
+      });
+      ordersContainer.querySelectorAll("[data-hide-cred]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          revealedCredentialsMap.delete(btn.dataset.hideCred);
+          renderSavedAndOrders();
+        });
+      });
+      ordersContainer.querySelectorAll("[data-copy-val]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          navigator.clipboard?.writeText(btn.dataset.copyVal || "");
+          const old = btn.textContent;
+          btn.textContent = "✓";
+          setTimeout(() => { btn.textContent = old; }, 1200);
+        });
+      });
+      ordersContainer.querySelectorAll("[data-delivery-doc]").forEach(btn => {
+        btn.addEventListener("click", () => handleDocDownload(btn.dataset.deliveryDoc, false));
+      });
+      ordersContainer.querySelectorAll("[data-review-order]").forEach(btn => {
+        btn.addEventListener("click", () => openReviewModal(btn.dataset.reviewOrder));
+      });
     }
   }
+  renderDashboardPanels();
 }
 
 function openJob(id) {
@@ -1597,6 +1816,7 @@ function openCheckout() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           orderId: submittedOrderId,
+          orderType: "job_bundle",
           name,
           phone,
           email,
@@ -1611,7 +1831,19 @@ function openCheckout() {
         syncErrorMsg = apiRes.sheetError || apiRes.dbError;
       }
     } catch (err) {
-      syncErrorMsg = err?.message || "Order sync failed";
+      if (submitBtn) {
+        submitBtn.disabled = false;
+        submitBtn.textContent = `${tr("payNowBtn")} (${formatPrice(total)})`;
+      }
+      let errBanner = $("#checkoutForm").querySelector(".checkout-err-banner");
+      if (!errBanner) {
+        errBanner = document.createElement("p");
+        errBanner.className = "checkout-err-banner";
+        errBanner.style.cssText = "color:#b42318;background:#fef3f2;border:1px solid #fecdca;padding:8px 10px;border-radius:8px;font-size:12px;margin:10px 0 0;";
+        submitBtn?.insertAdjacentElement("beforebegin", errBanner);
+      }
+      errBanner.textContent = err?.message || "Order submission failed. Check TrxID and try again.";
+      return;
     }
 
     const order = {
@@ -2312,11 +2544,14 @@ async function loadCloudDashboard() {
   if ($("#clientIdRow")) $("#clientIdRow").hidden = false;
   if ($("#documentsSection")) $("#documentsSection").hidden = false;
   if ($("#refreshOrdersBtn")) $("#refreshOrdersBtn").hidden = false;
+  if ($("#customerDashNavWrap")) $("#customerDashNavWrap").hidden = false;
+  if ($("#dashPanelsWrap")) $("#dashPanelsWrap").hidden = false;
 
   populateProfileFormFromCloud(currentProfile);
   renderDocumentSlots();
   renderDocuments();
-  await Promise.all([refreshAvatarPreview(), loadCloudOrders()]);
+  await Promise.all([refreshAvatarPreview(), loadCloudOrders(), loadDashboardSummary()]);
+  initDashboardTabs();
 }
 
 function showLoggedOutDashboard() {
@@ -2324,9 +2559,19 @@ function showLoggedOutDashboard() {
   currentDocuments = [];
   currentDocumentSlots = [];
   currentCloudOrders = [];
+  currentDashboardSummary = null;
   updateHeaderAuthUI();
 
   document.querySelector(".profile-layout")?.classList.remove("is-authed");
+  if ($("#customerDashNavWrap")) $("#customerDashNavWrap").hidden = true;
+  if ($("#dashPanelsWrap")) $("#dashPanelsWrap").hidden = true;
+  document.querySelectorAll("[data-dash-panel]").forEach(el => {
+    if (el.id === "profileSectionWrap" || el.id === "saved-jobs") {
+      el.hidden = false;
+    } else {
+      el.hidden = true;
+    }
+  });
   if ($("#authGatePanel")) {
     $("#authGatePanel").hidden = false;
     if ($("#profileForm")) $("#profileForm").hidden = true;
@@ -2483,6 +2728,30 @@ async function initAuthAndDashboard() {
 }
 
 let servicePackages = [];
+let activeServiceCategory = "all";
+let currentDashboardSummary = null;
+let currentActiveDashTab = "";
+
+const SERVICE_CATEGORIES = [
+  { id: "all", bn: "সকল সার্ভিস", en: "All Services" },
+  { id: "govt_jobs", bn: "সরকারি চাকরি", en: "Govt Jobs" },
+  { id: "private_jobs", bn: "বেসরকারি চাকরি", en: "Private Jobs" },
+  { id: "admission", bn: "ভর্তি আবেদন", en: "Admissions" },
+  { id: "cv_resume", bn: "সিভি ও রিজিউমি", en: "CV & Resume" },
+  { id: "photo_pdf", bn: "ছবি, স্বাক্ষর ও PDF", en: "Photo & PDF" },
+  { id: "other_digital", bn: "অন্যান্য ডিজিটাল সেবা", en: "Other Digital" }
+];
+
+function normalizeServiceCategory(cat) {
+  return cat === "govt_job" ? "govt_jobs" : (cat || "govt_jobs");
+}
+
+function getCategoryLabel(catId) {
+  const bn = lang === "bn";
+  const found = SERVICE_CATEGORIES.find(c => c.id === normalizeServiceCategory(catId));
+  if (found) return bn ? found.bn : found.en;
+  return catId || (bn ? "ডিজিটাল সার্ভিস" : "Digital Service");
+}
 
 function escText(v) {
   return String(v ?? "")
@@ -2492,13 +2761,48 @@ function escText(v) {
     .replace(/"/g, "&quot;");
 }
 
+function renderServiceCategoryPills() {
+  const containers = [$("#serviceCategoryTabs"), $("#dashServiceCategoryTabs")].filter(Boolean);
+  if (!containers.length || !Array.isArray(servicePackages) || servicePackages.length === 0) return;
+
+  const presentCats = new Set(servicePackages.map(s => normalizeServiceCategory(s.category)));
+  const catsToShow = SERVICE_CATEGORIES.filter(c => c.id === "all" || presentCats.has(c.id));
+  const bn = lang === "bn";
+
+  containers.forEach(wrap => {
+    if (catsToShow.length <= 2) {
+      wrap.hidden = true;
+      wrap.innerHTML = "";
+      return;
+    }
+    wrap.hidden = false;
+    wrap.innerHTML = catsToShow
+      .map(c => `<button type="button" class="cat-pill ${activeServiceCategory === c.id ? "active" : ""}" data-srv-cat="${c.id}">${escText(bn ? c.bn : c.en)}</button>`)
+      .join("");
+    wrap.querySelectorAll("[data-srv-cat]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        activeServiceCategory = btn.dataset.srvCat || "all";
+        renderServicePackages();
+      });
+    });
+  });
+}
+
 function renderServicePackages() {
   if (!Array.isArray(servicePackages) || servicePackages.length === 0) return;
   const grids = document.querySelectorAll(".pricing-grid");
   if (!grids.length) return;
   const bn = lang === "bn";
 
-  const cardsHtml = servicePackages
+  renderServiceCategoryPills();
+
+  const filtered = activeServiceCategory === "all"
+    ? servicePackages
+    : servicePackages.filter(s => normalizeServiceCategory(s.category) === activeServiceCategory);
+
+  const listToRender = filtered.length > 0 ? filtered : servicePackages;
+
+  const cardsHtml = listToRender
     .map(s => {
       const tier = bn ? s.tier : (s.tierEn || s.tier);
       const badge = bn ? s.badge : (s.badgeEn || s.badge);
@@ -2506,10 +2810,14 @@ function renderServicePackages() {
       const desc = bn ? s.description : (s.descriptionEn || s.description);
       const priceText = formatPrice(Number(s.price ?? 99));
       const unit = bn ? s.unit : (s.unitEn || s.unit);
+      const delivery = bn ? (s.deliveryTime || "") : (s.deliveryTimeEn || s.deliveryTime || "");
+      const available = s.isAvailable !== false;
       const feats = bn
         ? (Array.isArray(s.features) ? s.features : [])
         : (Array.isArray(s.featuresEn) && s.featuresEn.length ? s.featuresEn : (Array.isArray(s.features) ? s.features : []));
-      const ctaText = bn ? (s.ctaText || "সার্ভিস নিন ↗") : (s.ctaTextEn || s.ctaText || "Choose Service ↗");
+      const ctaText = !available
+        ? (bn ? "সাময়িক বন্ধ" : "Currently Unavailable")
+        : (bn ? (s.ctaText || "সার্ভিস রিকোয়েস্ট করুন ↗") : (s.ctaTextEn || s.ctaText || "Request Service ↗"));
       const btnClass =
         s.btnStyle === "light"
           ? "btn-light"
@@ -2518,10 +2826,6 @@ function renderServicePackages() {
             : s.isFeatured
               ? "btn-light"
               : "btn-outline";
-      const msg = bn
-        ? `আসসালামু আলাইকুম, আমি আমাদের আবেদনর ${title} (${priceText}) নিতে আগ্রহী।`
-        : `Hello, I am interested in My Application's ${title} (${priceText}).`;
-      const href = contactLinks.whatsapp + encodeURIComponent(msg);
 
       return `
         <article class="pricing-card${s.isFeatured ? " featured" : ""}">
@@ -2530,6 +2834,7 @@ function renderServicePackages() {
             ${badge ? `<span class="pricing-badge">${escText(badge)}</span>` : ""}
           </div>
           <h3>${escText(title)}</h3>
+          ${delivery ? `<div class="service-eta-chip">⏱ ${escText(delivery)}</div>` : ""}
           <p class="pricing-desc">${escText(desc)}</p>
           <div class="price-row">
             <span class="price-amount">${escText(priceText)}</span>
@@ -2538,7 +2843,7 @@ function renderServicePackages() {
           <ul class="pricing-features">
             ${feats.map(f => `<li>${escText(f)}</li>`).join("")}
           </ul>
-          <a class="btn ${btnClass} pricing-cta" href="${href}" target="_blank" rel="noopener">${escText(ctaText)}</a>
+          <button type="button" class="btn ${btnClass} pricing-cta" data-service-id="${escText(s.id)}" ${available ? "" : "disabled"}>${escText(ctaText)}</button>
         </article>
       `;
     })
@@ -2546,7 +2851,531 @@ function renderServicePackages() {
 
   grids.forEach(grid => {
     grid.innerHTML = cardsHtml;
+    grid.querySelectorAll("[data-service-id]").forEach(btn => {
+      btn.addEventListener("click", () => openServiceRequestModal(btn.dataset.serviceId));
+    });
   });
+}
+
+function ensureServiceRequestModal() {
+  if ($("#serviceRequestModal")) return;
+  document.body.insertAdjacentHTML("beforeend", `
+    <div class="modal-backdrop" id="serviceRequestModal" hidden>
+      <section class="job-modal checkout-modal" role="dialog" aria-modal="true" aria-labelledby="serviceReqModalTitle" style="width:min(820px,100%);">
+        <button type="button" class="modal-close" id="closeServiceReqModalBtn" aria-label="Close">×</button>
+        <div id="serviceReqContent"></div>
+      </section>
+    </div>
+  `);
+  $("#closeServiceReqModalBtn")?.addEventListener("click", closeServiceRequestModal);
+  $("#serviceRequestModal")?.addEventListener("click", e => {
+    if (e.target === $("#serviceRequestModal")) closeServiceRequestModal();
+  });
+}
+
+function closeServiceRequestModal() {
+  if (!$("#serviceRequestModal")) return;
+  $("#serviceRequestModal").hidden = true;
+  document.body.style.overflow = "";
+}
+
+function openServiceRequestModal(serviceId) {
+  const srv = servicePackages.find(s => String(s.id) === String(serviceId));
+  if (!srv) return;
+  ensureServiceRequestModal();
+
+  const bn = lang === "bn";
+  const title = bn ? srv.title : (srv.titleEn || srv.title);
+  const desc = bn ? srv.description : (srv.descriptionEn || srv.description);
+  const delivery = bn ? srv.deliveryTime : (srv.deliveryTimeEn || srv.deliveryTime);
+  const inst = bn ? (srv.instructionsBn || "") : (srv.instructionsEn || srv.instructionsBn || "");
+  const reqFields = Array.isArray(srv.requiredFields) ? srv.requiredFields : [];
+  const reqDocs = Array.isArray(srv.requiredDocs) ? srv.requiredDocs : [];
+
+  let localProfile = {};
+  try { localProfile = JSON.parse(localStorage.getItem(profileKey) || "{}"); } catch (_) {}
+  const activeProfile = currentProfile || localProfile || {};
+  const priceNum = Number(srv.price || 99);
+  const amountText = "BDT " + priceNum;
+  const orderId = "JS-" + new Date().getFullYear() + "-" + Math.floor(1000 + Math.random() * 9000);
+
+  const reqFieldInputs = reqFields.length > 0
+    ? reqFields.map((rf, idx) => {
+        const key = typeof rf === "string" ? rf : (rf.key || `field_${idx}`);
+        const label = typeof rf === "string" ? rf : (bn ? (rf.labelBn || rf.label || key) : (rf.labelEn || rf.label || key));
+        const placeholder = typeof rf === "object" ? (rf.placeholder || "") : "";
+        return `<label><span>${escText(label)} *</span><input name="req_${escText(key)}" data-req-label="${escText(label)}" required placeholder="${escText(placeholder)}"></label>`;
+      }).join("")
+    : `
+      <label><span>${bn ? "প্রতিষ্ঠান / পদের নাম / বিষয় *" : "Target Post / University / Service Topic *"}</span><input name="req_target" data-req-label="Target Post / Topic" required placeholder="${bn ? "যেমন: প্রাথমিক সহকারী শিক্ষক / আধুনিক সিভি" : "e.g. Govt Job Post / Admission Unit / CV"}"></label>
+      <label><span>${bn ? "সার্ভিস বিস্তারিত নির্দেশনা" : "Specific Details or Deadline"}</span><textarea name="req_notes" data-req-label="Details" rows="2" placeholder="${bn ? "কোনো বিশেষ অনুরোধ বা ডেডলাইন থাকলে লিখুন..." : "Any extra instructions or deadline..."}"></textarea></label>
+    `;
+
+  const msg = bn
+    ? `আসসালামু আলাইকুম, আমি আমাদের আবেদনর "${title}" (${formatPrice(priceNum)}) সার্ভিসটি নিতে আগ্রহী।`
+    : `Hello, I am interested in My Application's "${title}" (${formatPrice(priceNum)}) service.`;
+
+  $("#serviceReqContent").innerHTML = `
+    <div class="modal-org">${escText(getCategoryLabel(srv.category || "govt_jobs"))}${delivery ? ` • ⏱ ${escText(delivery)}` : ""}</div>
+    <h2 class="modal-title" id="serviceReqModalTitle">${escText(title)}</h2>
+    <p class="modal-description">${escText(desc)}</p>
+    ${inst ? `<div class="service-inst-banner"><b>${bn ? "গুরুত্বপূর্ণ নির্দেশনা:" : "Instructions:"}</b> ${escText(inst)}</div>` : ""}
+    ${reqDocs.length > 0 ? `
+      <div class="service-req-docs-box">
+        <b>${bn ? "প্রয়োজনীয় ডকুমেন্টস:" : "Required Documents:"}</b>
+        <ul>${reqDocs.map(d => `<li>${escText(d)}</li>`).join("")}</ul>
+        ${authSession
+          ? `<small>${bn ? "ডকুমেন্ট ভল্ট থেকে আগে থেকেই ডকুমেন্ট আপলোড করা থাকলে পুনরায় দিতে হবে না।" : "Documents already saved in your Vault can be used directly."}</small>`
+          : `<small>${bn ? "অর্ডারের পর প্রোফাইল ডকুমেন্ট ভল্টে ফাইল আপলোড করতে পারবেন।" : "You can upload required files in Profile → Document Vault after submitting."}</small>`
+        }
+      </div>
+    ` : ""}
+
+    <form id="serviceRequestForm">
+      <div class="checkout-grid">
+        <div class="checkout-box">
+          <h3>${bn ? "আবেদনকারীর তথ্য ও সার্ভিস বিবরণ" : "Applicant & Request Details"}</h3>
+          <div class="checkout-fields">
+            <label><span>${tr("fullName")}</span><input name="name" required value="${escText(activeProfile.full_name || activeProfile.name || "")}" placeholder="${bn ? "আপনার নাম" : "Your name"}"></label>
+            <label><span>${tr("mobile")}</span><input name="phone" required inputmode="tel" value="${escText(activeProfile.phone || "")}" placeholder="01XXXXXXXXX"></label>
+            <label><span>${tr("emailRequiredLabel")}</span><input name="email" type="email" required value="${escText(activeProfile.email || "")}" placeholder="name@example.com"></label>
+            ${reqFieldInputs}
+          </div>
+          <div class="checkout-total-row">
+            <span>${tr("totalPayableLabel")}</span>
+            <b>${formatPrice(priceNum)}</b>
+          </div>
+        </div>
+
+        <div class="checkout-box">
+          <h3>${tr("gatewayTitle")}</h3>
+          <div class="gateway-methods">
+            <label class="gateway-option selected"><input type="radio" name="gateway" value="bKash" required checked><span>bKash</span></label>
+            <label class="gateway-option"><input type="radio" name="gateway" value="Nagad" required><span>Nagad</span></label>
+            <label class="gateway-option"><input type="radio" name="gateway" value="Rocket" required><span>Rocket</span></label>
+          </div>
+          <div class="checkout-fields">
+            <label><span>${tr("trxIdLabel")}</span><input name="trxId" required placeholder="${tr("trxIdPlaceholder")}"></label>
+            <div class="checkout-session-row">
+              <label><span>${tr("paymentAmountLabel")}</span><input name="amount" required readonly value="${escText(amountText)}"></label>
+              <label><span>${tr("orderIdInputLabel")}</span><input name="orderId" required readonly value="${escText(orderId)}"></label>
+            </div>
+          </div>
+          <p class="modal-disclaimer" style="margin-top:10px;">${tr("gatewayDemoNote")}</p>
+          <p id="srvReqErrorMsg" style="color:#b42318;background:#fef3f2;border:1px solid #fecdca;padding:8px 10px;border-radius:8px;font-size:12px;margin:8px 0 0;" hidden></p>
+          <button type="submit" id="srvReqSubmitBtn" class="btn btn-primary" style="width:100%;margin-top:10px;">
+            ${tr("payNowBtn")} (${formatPrice(priceNum)})
+          </button>
+          <div style="text-align:center;margin-top:10px;">
+            <a style="color:var(--green);font-weight:700;font-size:13px;text-decoration:underline;" href="${contactLinks.whatsapp + encodeURIComponent(msg)}" target="_blank" rel="noopener">${bn ? "অথবা আগে WhatsApp-এ জিজ্ঞাসা করুন ↗" : "Or ask on WhatsApp first ↗"}</a>
+          </div>
+        </div>
+      </div>
+    </form>
+  `;
+
+  $("#serviceRequestForm").querySelectorAll('input[name="gateway"]').forEach(radio => {
+    radio.addEventListener("change", () => {
+      $("#serviceRequestForm").querySelectorAll(".gateway-option").forEach(opt => {
+        opt.classList.toggle("selected", opt.contains(radio) && radio.checked);
+      });
+    });
+  });
+
+  $("#serviceRequestForm").addEventListener("submit", async e => {
+    e.preventDefault();
+    const submitBtn = $("#srvReqSubmitBtn");
+    const errEl = $("#srvReqErrorMsg");
+    if (errEl) errEl.hidden = true;
+    if (submitBtn) {
+      submitBtn.disabled = true;
+      submitBtn.textContent = tr("submittingPaymentBtn");
+    }
+
+    const fd = new FormData(e.target);
+    const name = String(fd.get("name") || "").trim();
+    const phone = String(fd.get("phone") || "").trim();
+    const email = String(fd.get("email") || "").trim();
+    const method = String(fd.get("gateway") || "bKash");
+    const trxId = String(fd.get("trxId") || "").trim();
+    const submittedOrderId = String(fd.get("orderId") || orderId).trim();
+
+    const serviceRequestData = {};
+    $("#serviceRequestForm").querySelectorAll("[name^='req_']").forEach(el => {
+      const lbl = el.dataset.reqLabel || el.name.replace(/^req_/, "");
+      const val = String(el.value || "").trim();
+      if (val) serviceRequestData[lbl] = val;
+    });
+
+    try {
+      const apiRes = await apiFetch("/api/orders", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          orderId: submittedOrderId,
+          orderType: "digital_service",
+          serviceId: srv.id,
+          serviceRequestData,
+          name,
+          phone,
+          email,
+          method,
+          trxId,
+          amount: priceNum,
+          items: [{ id: srv.id, title: srv.title, titleEn: srv.titleEn || srv.title, fee: priceNum }]
+        })
+      });
+
+      const orders = getOrders();
+      orders.push({
+        id: submittedOrderId,
+        date: new Date().toLocaleDateString(bn ? "bn-BD" : "en-GB"),
+        name, phone, email, method, trxId, total: priceNum,
+        paymentStatus: "Pending",
+        workStatus: "Pending",
+        items: [{ id: srv.id, title: srv.title, titleEn: srv.titleEn || srv.title, fee: priceNum }]
+      });
+      writeList(ordersKey, orders);
+
+      if (authSession) {
+        await Promise.all([loadCloudOrders(), loadDashboardSummary()]).catch(() => {});
+      }
+
+      const waOrderText = bn
+        ? `আসসালামু আলাইকুম, আমি "${title}" ডিজিটাল সার্ভিসের জন্য পেমেন্ট জমা দিয়েছি।\nঅর্ডার আইডি: ${submittedOrderId}\nনাম: ${name}\nমোবাইল: ${phone}\nপেমেন্ট: ${method} (৳${priceNum})\nTrxID: ${trxId}`
+        : `Hello, I submitted payment for "${title}".\nOrder ID: ${submittedOrderId}\nName: ${name}\nMobile: ${phone}\nPayment: ${method} (BDT ${priceNum})\nTrxID: ${trxId}`;
+
+      $("#serviceReqContent").innerHTML = `
+        <div class="payment-success">
+          <div class="success-badge">⏳</div>
+          <h2 class="modal-title">${tr("paymentSuccessTitle")}</h2>
+          <p class="modal-description">${tr("paymentSuccessText")}</p>
+          ${apiRes.sheetError ? `<p class="modal-disclaimer" style="color:#a33333;">${escText(apiRes.sheetError)}</p>` : ""}
+          <div class="detail-grid" style="text-align:left;">
+            <div class="detail-item"><small>${tr("orderIdLabel")}</small><b>${escText(submittedOrderId)}</b></div>
+            <div class="detail-item"><small>${tr("paymentMethodLabel")}</small><b>${escText(method)} • ${formatPrice(priceNum)}</b></div>
+            <div class="detail-item"><small>${tr("payStatusLabel")}</small><b>${tr("statusPending")}</b></div>
+            <div class="detail-item"><small>${tr("workStatusLabel")}</small><b>${tr("statusPending")}</b></div>
+          </div>
+          <div class="modal-actions" style="justify-content:center;">
+            <a class="btn btn-primary" href="${contactLinks.whatsapp}${encodeURIComponent(waOrderText)}" target="_blank" rel="noopener">${tr("sendOrderWaBtn")}</a>
+            <a class="btn btn-outline" href="profile.html#saved-jobs">${tr("goToProfileOrdersBtn")}</a>
+          </div>
+        </div>
+      `;
+    } catch (err) {
+      if (submitBtn) {
+        submitBtn.disabled = false;
+        submitBtn.textContent = `${tr("payNowBtn")} (${formatPrice(priceNum)})`;
+      }
+      if (errEl) {
+        errEl.hidden = false;
+        errEl.textContent = err?.message || "Order request failed";
+      }
+    }
+  });
+
+  $("#serviceRequestModal").hidden = false;
+  document.body.style.overflow = "hidden";
+}
+
+async function toggleCredentialsReveal(appId, btn) {
+  if (!authSession || !appId) return;
+  if (btn) btn.disabled = true;
+  try {
+    const creds = await apiFetch(`/api/applications/${encodeURIComponent(appId)}/credentials`);
+    revealedCredentialsMap.set(appId, creds);
+    renderSavedAndOrders();
+  } catch (err) {
+    alert(err?.message || "Could not load credentials");
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
+
+async function loadDashboardSummary() {
+  if (!authSession || !publicConfig?.backendReady) return;
+  try {
+    currentDashboardSummary = await apiFetch("/api/dashboard-summary");
+    renderDashboardPanels();
+  } catch (_) {}
+}
+
+async function markNotificationRead(id) {
+  if (!authSession) return;
+  try {
+    await apiFetch(`/api/notifications/${encodeURIComponent(id)}/read`, { method: "PATCH" });
+    await loadDashboardSummary();
+  } catch (_) {}
+}
+
+function switchDashboardTab(tabKey) {
+  if (!authSession) return;
+  currentActiveDashTab = tabKey || "overview";
+  document.querySelectorAll("#customerDashTabs [data-dash-tab]").forEach(btn => {
+    btn.classList.toggle("active", btn.dataset.dashTab === currentActiveDashTab);
+  });
+  const wrap = $("#dashPanelsWrap");
+  const isWrapPanel = ["overview", "my_services", "my_payments", "my_notifications", "my_support"].includes(currentActiveDashTab);
+  if (wrap) wrap.hidden = !isWrapPanel;
+
+  document.querySelectorAll("[data-dash-panel]").forEach(panel => {
+    panel.hidden = panel.dataset.dashPanel !== currentActiveDashTab;
+  });
+
+  if (currentActiveDashTab === "my_services") {
+    renderServicePackages();
+  }
+  renderDashboardPanels();
+}
+
+function initDashboardTabs() {
+  const tabsWrap = $("#customerDashTabs");
+  if (!tabsWrap) return;
+
+  if (!tabsWrap.dataset.bound) {
+    tabsWrap.dataset.bound = "1";
+    tabsWrap.querySelectorAll("[data-dash-tab]").forEach(btn => {
+      btn.addEventListener("click", () => switchDashboardTab(btn.dataset.dashTab));
+    });
+    document.querySelectorAll("[data-jump-tab]").forEach(btn => {
+      btn.addEventListener("click", () => switchDashboardTab(btn.dataset.jumpTab));
+    });
+    $("#dashRefreshPaymentsBtn")?.addEventListener("click", async () => {
+      await loadCloudOrders();
+      await loadDashboardSummary();
+    });
+    $("#markAllNotifsReadBtn")?.addEventListener("click", () => markNotificationRead("all"));
+  }
+
+  let initial = currentActiveDashTab || "overview";
+  const hash = (window.location.hash || "").toLowerCase();
+  if (hash === "#saved-jobs" || hash === "#orders") initial = "my_orders";
+  else if (hash === "#profileform" || hash === "#profile") initial = "my_profile";
+  else if (hash === "#documentssection") initial = "my_documents";
+  else if (hash === "#notifications") initial = "my_notifications";
+
+  switchDashboardTab(initial);
+}
+
+function renderDashboardPanels() {
+  if (!authSession) return;
+  const bn = lang === "bn";
+  const summary = currentDashboardSummary || {};
+  const orders = Array.isArray(currentCloudOrders) ? currentCloudOrders : [];
+  const notifs = Array.isArray(summary.notifications) ? summary.notifications : [];
+  const unreadCount = typeof summary.unreadNotifications === "number"
+    ? summary.unreadNotifications
+    : notifs.filter(n => !n.is_read).length;
+
+  const num = n => (bn ? toBnDigits(n || 0) : String(n || 0));
+
+  if ($("#dashWelcomeTitle")) {
+    const displayName = currentProfile?.full_name || currentProfile?.email || "";
+    $("#dashWelcomeTitle").textContent = displayName
+      ? (bn ? `স্বাগতম, ${displayName}` : `Welcome, ${displayName}`)
+      : (bn ? "স্বাগতম!" : "Welcome!");
+  }
+  if ($("#dashStatOrders")) $("#dashStatOrders").textContent = num(summary.totalOrders ?? orders.length);
+  if ($("#dashStatProcessing")) $("#dashStatProcessing").textContent = num(summary.appSummary?.processing ?? summary.processingOrders ?? 0);
+  if ($("#dashStatCompleted")) $("#dashStatCompleted").textContent = num(summary.appSummary?.completed ?? summary.completedOrders ?? 0);
+  if ($("#dashStatNotifs")) $("#dashStatNotifs").textContent = num(unreadCount);
+
+  if ($("#dashNotifBadge")) {
+    $("#dashNotifBadge").hidden = unreadCount === 0;
+    $("#dashNotifBadge").textContent = String(unreadCount);
+  }
+
+  if ($("#dashRecentOrdersList")) {
+    if (orders.length === 0) {
+      $("#dashRecentOrdersList").innerHTML = `<div class="cart-empty">${tr("ordersEmpty")}</div>`;
+    } else {
+      $("#dashRecentOrdersList").innerHTML = orders.slice(0, 4).map(o => {
+        const badge = statusBadgeInfo(o.work_status || "Pending", "work");
+        const firstTitle = Array.isArray(o.items) && o.items[0]
+          ? (bn ? o.items[0].title : (o.items[0].titleEn || o.items[0].title))
+          : o.order_id;
+        return `
+          <div class="saved-job-row">
+            <div>
+              <h4>${escText(o.order_id)} — ${escText(firstTitle)}</h4>
+              <small>${escText(o.payment_method)} • <b>${formatPrice(o.amount)}</b></small>
+            </div>
+            <span class="order-status-pill ${badge.cls}">${escText(badge.shortText)}</span>
+          </div>
+        `;
+      }).join("");
+    }
+  }
+
+  if ($("#dashRecentNotifsList")) {
+    renderNotifListInto($("#dashRecentNotifsList"), notifs.slice(0, 4), true);
+  }
+  if ($("#dashNotificationsList")) {
+    renderNotifListInto($("#dashNotificationsList"), notifs, false);
+  }
+
+  if ($("#dashPaymentsList")) {
+    if (orders.length === 0) {
+      $("#dashPaymentsList").innerHTML = `<div class="cart-empty">${tr("ordersEmpty")}</div>`;
+    } else {
+      $("#dashPaymentsList").innerHTML = orders.map(o => {
+        const payBadge = statusBadgeInfo(o.payment_status || "Pending", "payment");
+        const dt = o.created_at ? new Date(o.created_at).toLocaleDateString(bn ? "bn-BD" : "en-GB") : "";
+        return `
+          <div class="doc-row">
+            <div class="doc-row-info">
+              <b><span class="doc-type-badge">${escText(o.payment_method)}</span>${escText(o.order_id)} • TrxID: ${escText(o.trx_id || "-")}</b>
+              <small>${dt} • <strong>${formatPrice(o.amount)}</strong></small>
+            </div>
+            <div class="doc-row-actions">
+              <span class="order-status-pill ${payBadge.cls}">${escText(payBadge.shortText)}</span>
+              <button type="button" class="btn btn-ghost" data-pay-jump="${escText(o.order_id)}">${bn ? "বিস্তারিত" : "Details"}</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+      $("#dashPaymentsList").querySelectorAll("[data-pay-jump]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          switchDashboardTab("my_orders");
+          document.getElementById(`order-${btn.dataset.payJump}`)?.scrollIntoView({ behavior: "smooth", block: "center" });
+        });
+      });
+    }
+  }
+}
+
+function renderNotifListInto(container, items, compact) {
+  if (!container) return;
+  const bn = lang === "bn";
+  if (!items || items.length === 0) {
+    container.innerHTML = `<div class="cart-empty">${bn ? "এখনো কোনো নোটিফিকেশন নেই।" : "No notifications yet."}</div>`;
+    return;
+  }
+  container.innerHTML = items.map(n => {
+    const title = bn ? (n.title_bn || n.title_en) : (n.title_en || n.title_bn);
+    const body = bn ? (n.body_bn || n.body_en) : (n.body_en || n.body_bn);
+    const dt = n.created_at ? new Date(n.created_at).toLocaleString(bn ? "bn-BD" : "en-GB", { dateStyle: "medium", timeStyle: "short" }) : "";
+    return `
+      <div class="notif-row ${n.is_read ? "" : "unread"}">
+        <div>
+          <b>${escText(title)}</b>
+          ${body ? `<p>${escText(body)}</p>` : ""}
+          <small>${escText(dt)}</small>
+        </div>
+        <div class="notif-actions">
+          ${!compact && !n.is_read ? `<button type="button" class="btn btn-ghost" style="padding:4px 10px;font-size:11px;" data-read-notif="${escText(n.id)}">${bn ? "পঠিত" : "Mark read"}</button>` : ""}
+          ${n.related_order_id ? `<button type="button" class="btn btn-outline" style="padding:4px 10px;font-size:11px;" data-open-notif-order="${escText(n.related_order_id)}">${bn ? "অর্ডার দেখুন" : "View Order"}</button>` : ""}
+        </div>
+      </div>
+    `;
+  }).join("");
+
+  container.querySelectorAll("[data-read-notif]").forEach(btn => {
+    btn.addEventListener("click", () => markNotificationRead(btn.dataset.readNotif));
+  });
+  container.querySelectorAll("[data-open-notif-order]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      switchDashboardTab("my_orders");
+      document.getElementById(`order-${btn.dataset.openNotifOrder}`)?.scrollIntoView({ behavior: "smooth", block: "center" });
+    });
+  });
+}
+
+function openReviewModal(orderId) {
+  if (!authSession || !orderId) return;
+  let modal = $("#reviewModal");
+  if (!modal) {
+    document.body.insertAdjacentHTML("beforeend", `
+      <div class="modal-backdrop" id="reviewModal" hidden>
+        <section class="job-modal checkout-modal" role="dialog" aria-modal="true" style="width:min(500px,100%);">
+          <button type="button" class="modal-close" id="closeReviewModalBtn" aria-label="Close">×</button>
+          <div id="reviewModalContent"></div>
+        </section>
+      </div>
+    `);
+    modal = $("#reviewModal");
+    $("#closeReviewModalBtn")?.addEventListener("click", () => { modal.hidden = true; document.body.style.overflow = ""; });
+    modal.addEventListener("click", e => { if (e.target === modal) { modal.hidden = true; document.body.style.overflow = ""; } });
+  }
+  const bn = lang === "bn";
+  $("#reviewModalContent").innerHTML = `
+    <h2 class="modal-title">${bn ? "ভেরিফাইড সার্ভিস রিভিউ দিন" : "Submit Verified Review"}</h2>
+    <p class="modal-description">${bn ? `অর্ডার ${escText(orderId)} সম্পর্কে আপনার অভিজ্ঞতা জানান:` : `Share your experience for order ${escText(orderId)}:`}</p>
+    <form id="submitReviewForm" style="display:flex;flex-direction:column;gap:12px;">
+      <label style="display:flex;flex-direction:column;gap:5px;font-size:13px;font-weight:600;">
+        <span>${bn ? "রেটিং (১ থেকে ৫)" : "Rating (1 to 5)"}</span>
+        <select name="rating" required style="padding:10px;border:1px solid #d7dfd2;border-radius:10px;">
+          <option value="5">★★★★★ (5/5)</option>
+          <option value="4">★★★★☆ (4/5)</option>
+          <option value="3">★★★☆☆ (3/5)</option>
+          <option value="2">★★☆☆☆ (2/5)</option>
+          <option value="1">★☆☆☆☆ (1/5)</option>
+        </select>
+      </label>
+      <label style="display:flex;flex-direction:column;gap:5px;font-size:13px;font-weight:600;">
+        <span>${bn ? "আপনার মতামত" : "Your Review Comment"}</span>
+        <textarea name="comment" required minlength="5" rows="3" placeholder="${bn ? "সার্ভিসের মান ও ডেলিভারি সম্পর্কে লিখুন..." : "Write about the service quality and delivery..."}" style="padding:10px;border:1px solid #d7dfd2;border-radius:10px;"></textarea>
+      </label>
+      <p id="reviewSubmitErr" style="color:#b42318;font-size:12px;margin:0;" hidden></p>
+      <button type="submit" class="btn btn-primary" id="reviewSubmitBtn">${bn ? "রিভিউ জমা দিন ✓" : "Submit Review ✓"}</button>
+    </form>
+  `;
+  $("#submitReviewForm").addEventListener("submit", async e => {
+    e.preventDefault();
+    const btn = $("#reviewSubmitBtn");
+    const errEl = $("#reviewSubmitErr");
+    if (errEl) errEl.hidden = true;
+    btn.disabled = true;
+    const fd = new FormData(e.target);
+    try {
+      await apiFetch("/api/reviews", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ orderId, rating: Number(fd.get("rating") || 5), comment: String(fd.get("comment") || "").trim() })
+      });
+      modal.hidden = true;
+      document.body.style.overflow = "";
+      await loadCloudOrders();
+      await loadPublicReviews();
+    } catch (err) {
+      btn.disabled = false;
+      if (errEl) {
+        errEl.hidden = false;
+        errEl.textContent = err?.message || "Failed to submit review";
+      }
+    }
+  });
+  modal.hidden = false;
+  document.body.style.overflow = "hidden";
+}
+
+async function loadPublicReviews() {
+  const sec = $("#reviewsSection");
+  const grid = $("#reviewsGrid");
+  if (!sec || !grid) return;
+  try {
+    const res = await fetch("/api/reviews", { cache: "no-store" });
+    if (!res.ok) return;
+    const data = await res.json();
+    const list = Array.isArray(data?.reviews) ? data.reviews : [];
+    if (list.length === 0) {
+      sec.hidden = true;
+      return;
+    }
+    sec.hidden = false;
+    grid.innerHTML = list.map(r => `
+      <article class="review-card">
+        <div class="review-stars">${"★".repeat(Math.max(1, Math.min(5, Number(r.rating || 5))))}</div>
+        <p class="review-comment">“${escText(r.comment)}”</p>
+        ${r.admin_reply ? `<div class="review-reply"><b>Reply:</b> ${escText(r.admin_reply)}</div>` : ""}
+        <div class="review-meta">
+          <b>${escText(r.customer_name || "Customer")}</b>
+          <span class="verified-review-badge">✓ Verified Order</span>
+        </div>
+      </article>
+    `).join("");
+  } catch (_) {}
 }
 
 async function loadLiveJobs() {
@@ -2631,4 +3460,5 @@ loadProfile();
 applyLang();
 loadLiveJobs();
 loadLiveServices();
+loadPublicReviews();
 initAuthAndDashboard();

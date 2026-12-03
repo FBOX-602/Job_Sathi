@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=20261202i">
+  <link rel="stylesheet" href="style.css?v=20261203a">
 </head>
 <body>
   <div class="page-loader" id="pageLoader" role="status" aria-live="polite" aria-label="Loading">
@@ -71,7 +71,135 @@
       </div>
     </section>
 
-    <section class="section profile-section">
+    <section class="dash-nav-strip" id="customerDashNavWrap" hidden>
+      <div class="container">
+        <div class="dash-nav-tabs" id="customerDashTabs" role="tablist">
+          <button type="button" class="dash-tab active" data-dash-tab="overview" data-i18n="dashTabOverview">ওভারভিউ</button>
+          <button type="button" class="dash-tab" data-dash-tab="my_profile" data-i18n="dashTabProfile">আমার প্রোফাইল</button>
+          <button type="button" class="dash-tab" data-dash-tab="my_services" data-i18n="dashTabServices">সার্ভিস সমূহ</button>
+          <button type="button" class="dash-tab" data-dash-tab="my_orders">
+            <span data-i18n="dashTabOrders">অর্ডার ও ট্র্যাকিং</span>
+            <span class="dash-tab-badge" id="dashOrdersBadge" hidden>0</span>
+          </button>
+          <button type="button" class="dash-tab" data-dash-tab="my_documents" data-i18n="dashTabDocuments">ডকুমেন্ট ভল্ট</button>
+          <button type="button" class="dash-tab" data-dash-tab="my_payments" data-i18n="dashTabPayments">পেমেন্ট হিস্ট্রি</button>
+          <button type="button" class="dash-tab" data-dash-tab="my_notifications">
+            <span data-i18n="dashTabNotifications">নোটিফিকেশন</span>
+            <span class="dash-tab-badge accent" id="dashNotifBadge" hidden>0</span>
+          </button>
+          <button type="button" class="dash-tab" data-dash-tab="my_support" data-i18n="dashTabSupport">হেল্প ও সাপোর্ট</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="section dash-workspace-section" id="dashPanelsWrap" hidden>
+      <div class="container">
+        <!-- Dashboard Overview Panel -->
+        <div class="dash-panel" id="dashOverviewPanel" data-dash-panel="overview" hidden>
+          <div class="dash-welcome-card">
+            <div>
+              <span class="eyebrow muted"><span class="live-dot"></span><span data-i18n="dashWelcomeEyebrow">ব্যক্তিগত সার্ভিস ড্যাশবোর্ড</span></span>
+              <h2 id="dashWelcomeTitle" style="margin:6px 0 4px;">স্বাগতম!</h2>
+              <p id="dashWelcomeSub" style="margin:0;color:var(--muted);font-size:14px;">আপনার প্রোফাইল, অর্ডার, আবেদন স্ট্যাটাস ও ডেলিভারি এখান থেকেই দেখুন।</p>
+            </div>
+            <div class="dash-welcome-actions">
+              <button type="button" class="btn btn-primary" data-jump-tab="my_services" data-i18n="dashReqServiceBtn">নতুন সার্ভিস নিন +</button>
+              <button type="button" class="btn btn-outline" data-jump-tab="my_profile" data-i18n="dashEditProfileBtn">প্রোফাইল আপডেট</button>
+            </div>
+          </div>
+
+          <div class="dash-stats-grid" id="dashStatsGrid">
+            <article class="dash-stat-card">
+              <small data-i18n="dashStatTotalOrders">মোট অর্ডার</small>
+              <strong id="dashStatOrders">০</strong>
+            </article>
+            <article class="dash-stat-card">
+              <small data-i18n="dashStatActiveApps">চলমান আবেদন</small>
+              <strong id="dashStatProcessing">০</strong>
+            </article>
+            <article class="dash-stat-card">
+              <small data-i18n="dashStatCompletedApps">সম্পন্ন আবেদন</small>
+              <strong id="dashStatCompleted">০</strong>
+            </article>
+            <article class="dash-stat-card">
+              <small data-i18n="dashStatUnreadNotifs">নতুন নোটিফিকেশন</small>
+              <strong id="dashStatNotifs">০</strong>
+            </article>
+          </div>
+
+          <div class="dash-overview-split">
+            <div class="saved-panel">
+              <div class="saved-panel-head">
+                <h3>≡ <span data-i18n="dashRecentAppsTitle">সাম্প্রতিক আবেদন ও অর্ডার</span></h3>
+                <button type="button" class="btn btn-ghost" style="padding:5px 10px;font-size:11px;" data-jump-tab="my_orders" data-i18n="dashViewAllBtn">সব দেখুন →</button>
+              </div>
+              <div class="saved-list" id="dashRecentOrdersList"></div>
+            </div>
+
+            <div class="saved-panel">
+              <div class="saved-panel-head">
+                <h3>⌁ <span data-i18n="dashRecentNotifsTitle">সাম্প্রতিক আপডেট</span></h3>
+                <button type="button" class="btn btn-ghost" style="padding:5px 10px;font-size:11px;" data-jump-tab="my_notifications" data-i18n="dashViewAllBtn">সব দেখুন →</button>
+              </div>
+              <div class="saved-list" id="dashRecentNotifsList"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- My Services Panel -->
+        <div class="dash-panel" id="dashServicesPanel" data-dash-panel="my_services" hidden>
+          <div class="section-head">
+            <div>
+              <div class="eyebrow muted"><span class="live-dot"></span><span data-i18n="servicesEyebrow">আমাদের সার্ভিস ও প্যাকেজ</span></div>
+              <h2 data-i18n="dashServicesTitle">ঘরে বসে ডিজিটাল সার্ভিস অর্ডার করুন</h2>
+              <p data-i18n="dashServicesSub">পছন্দের সার্ভিস বেছে নিয়ে সরাসরি অর্ডার ও ডকুমেন্ট রিকোয়েস্ট পাঠান।</p>
+            </div>
+          </div>
+          <div class="service-cat-tabs" id="dashServiceCategoryTabs" hidden></div>
+          <div class="pricing-grid" id="dashServicesGrid" style="margin-top:20px;"></div>
+        </div>
+
+        <!-- Payment History Panel -->
+        <div class="dash-panel" id="dashPaymentsPanel" data-dash-panel="my_payments" hidden>
+          <div class="saved-panel">
+            <div class="saved-panel-head">
+              <h3>৳ <span data-i18n="dashPaymentsTitle">পেমেন্ট ও ট্রানজেকশন ইতিহাস</span></h3>
+              <button type="button" class="btn btn-ghost" id="dashRefreshPaymentsBtn" style="padding:5px 10px;font-size:11px;" data-i18n="refreshStatusBtn">রিফ্রেশ</button>
+            </div>
+            <div class="saved-list" id="dashPaymentsList"></div>
+          </div>
+        </div>
+
+        <!-- Notifications Panel -->
+        <div class="dash-panel" id="dashNotificationsPanel" data-dash-panel="my_notifications" hidden>
+          <div class="saved-panel">
+            <div class="saved-panel-head">
+              <h3>⌁ <span data-i18n="dashNotifsTitle">আপনার নোটিফিকেশন সমূহ</span></h3>
+              <button type="button" class="btn btn-outline" id="markAllNotifsReadBtn" style="padding:5px 12px;font-size:11px;" data-i18n="markAllReadBtn">সবগুলো পঠিত করুন</button>
+            </div>
+            <div class="saved-list" id="dashNotificationsList"></div>
+          </div>
+        </div>
+
+        <!-- Support Panel -->
+        <div class="dash-panel" id="dashSupportPanel" data-dash-panel="my_support" hidden>
+          <div class="support-box">
+            <div>
+              <div class="eyebrow"><span class="live-dot"></span><span data-i18n="helpCenter">সহায়তা কেন্দ্র</span></div>
+              <h2 data-i18n="supportBoxTitle">সরাসরি সহায়তা ও যোগাযোগ</h2>
+              <p data-i18n="supportBoxText">সকাল ০৮:০০ থেকে রাত ১১:৩০ পর্যন্ত আমাদের সহায়তা টিম WhatsApp, Telegram ও ফোনে সক্রিয় রয়েছে।</p>
+            </div>
+            <div class="support-actions">
+              <a class="btn btn-light" href="https://wa.me/8801581503522" target="_blank" rel="noopener" data-i18n="contactWa">WhatsApp-এ মেসেজ দিন ↗</a>
+              <a class="btn btn-outline" href="https://t.me/+8801581503522" target="_blank" rel="noopener" style="border-color:rgba(255,255,255,.35);color:#fff;" data-i18n="contactTg">Telegram-এ কথা বলুন ↗</a>
+              <a class="btn btn-ghost" href="faq.html" style="color:#d6ece0;" data-i18n="faqAll">সব প্রশ্ন দেখুন →</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section profile-section" id="profileSectionWrap" data-dash-panel="my_profile">
       <div class="container profile-layout">
         <div class="profile-intro">
           <div class="eyebrow"><span class="live-dot"></span><span data-i18n="profileSpace">আপনার ব্যক্তিগত স্পেস</span></div>
@@ -383,7 +511,7 @@
       </div>
     </section>
 
-    <section class="section docs-section" id="documentsSection" hidden>
+    <section class="section docs-section" id="documentsSection" data-dash-panel="my_documents" hidden>
       <div class="container">
         <div class="section-head">
           <div>
@@ -420,7 +548,7 @@
       </div>
     </section>
 
-    <section class="section profile-saved-section" id="saved-jobs">
+    <section class="section profile-saved-section" id="saved-jobs" data-dash-panel="my_orders">
       <div class="container">
         <div class="saved-orders-grid">
           <div class="saved-panel">
@@ -544,6 +672,6 @@
   </footer>
 
   <script src="/vendor/supabase.js"></script>
-  <script src="script.js?v=20261202i"></script>
+  <script src="script.js?v=20261203a"></script>
 </body>
 </html>

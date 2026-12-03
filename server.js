@@ -17,6 +17,7 @@ const {
   appendOrderToSheet,
   fetchSheetOrderStatuses
 } = require('./lib/sheetsStorage');
+const { decryptSecret } = require('./lib/credentialCrypto');
 
 const PORT = Number(process.env.PORT) || 3000;
 const EXTRA_ORIGINS = [
@@ -287,11 +288,21 @@ async function getOrCreateProfile(user) {
 app.get('/api/me', requireAuth, async (req, res) => {
   try {
     const profile = await getOrCreateProfile(req.user);
-    const { data: documents, error: docsErr } = await supabaseAdmin
+    let { data: documents, error: docsErr } = await supabaseAdmin
       .from('client_documents')
-      .select('id, doc_type, file_name, mime_type, file_size, created_at, updated_at')
+      .select('id, doc_type, file_name, mime_type, file_size, order_id, application_id, uploaded_by, doc_category, created_at, updated_at')
       .eq('user_id', req.user.id)
       .order('created_at', { ascending: false });
+
+    if (docsErr && /order_id|application_id|uploaded_by|doc_category/i.test(docsErr.message)) {
+      const retryDocs = await supabaseAdmin
+        .from('client_documents')
+        .select('id, doc_type, file_name, mime_type, file_size, created_at, updated_at')
+        .eq('user_id', req.user.id)
+        .order('created_at', { ascending: false });
+      documents = retryDocs.data;
+      docsErr = retryDocs.error;
+    }
 
     if (docsErr) throw new Error(docsErr.message);
 
@@ -441,20 +452,46 @@ app.post('/api/documents', requireAuth, upload.single('file'), async (req, res) 
       buffer: req.file.buffer
     });
 
-    const { data: inserted, error: insErr } = await supabaseAdmin
+    const docCategory = ['profile', 'service_request'].includes(String(req.body?.doc_category || ''))
+      ? String(req.body.doc_category)
+      : 'profile';
+    const orderIdRef = req.body?.order_id ? String(req.body.order_id).trim().slice(0, 40) : null;
+    const appIdRef = req.body?.application_id ? String(req.body.application_id).trim() : null;
+
+    const insertRow = {
+      user_id: req.user.id,
+      client_code: profile.client_code,
+      doc_type: docType,
+      file_name: cleanName,
+      mime_type: req.file.mimetype,
+      file_size: Number(uploaded.size || req.file.size),
+      drive_file_id: uploaded.id,
+      drive_folder_id: targetFolderId,
+      uploaded_by: 'client',
+      doc_category: docCategory,
+      ...(orderIdRef ? { order_id: orderIdRef } : {}),
+      ...(appIdRef ? { application_id: appIdRef } : {})
+    };
+
+    let { data: inserted, error: insErr } = await supabaseAdmin
       .from('client_documents')
-      .insert({
-        user_id: req.user.id,
-        client_code: profile.client_code,
-        doc_type: docType,
-        file_name: cleanName,
-        mime_type: req.file.mimetype,
-        file_size: Number(uploaded.size || req.file.size),
-        drive_file_id: uploaded.id,
-        drive_folder_id: targetFolderId
-      })
-      .select('id, doc_type, file_name, mime_type, file_size, created_at, updated_at')
+      .insert(insertRow)
+      .select('id, doc_type, file_name, mime_type, file_size, order_id, application_id, uploaded_by, doc_category, created_at, updated_at')
       .single();
+
+    if (insErr && /uploaded_by|doc_category|order_id|application_id/i.test(insErr.message)) {
+      delete insertRow.uploaded_by;
+      delete insertRow.doc_category;
+      delete insertRow.order_id;
+      delete insertRow.application_id;
+      const retry = await supabaseAdmin
+        .from('client_documents')
+        .insert(insertRow)
+        .select('id, doc_type, file_name, mime_type, file_size, created_at, updated_at')
+        .single();
+      inserted = retry.data;
+      insErr = retry.error;
+    }
 
     if (insErr) {
       await deleteDriveFile(uploaded.id).catch(() => {});
@@ -588,6 +625,116 @@ app.delete('/api/documents/:id', requireAuth, async (req, res) => {
   }
 });
 
+function makeAppCode(idx = 0) {
+  const yr = new Date().getFullYear();
+  const rnd = Math.floor(1000 + Math.random() * 9000);
+  const ts = String(Date.now()).slice(-4);
+  return `APP-${yr}-${ts}${rnd}${idx > 0 ? '-' + (idx + 1) : ''}`;
+}
+
+function summarizeApplications(apps = []) {
+  const total = apps.length;
+  const completed = apps.filter(a => a.status === 'Completed').length;
+  const processingStatuses = new Set([
+    'Information Verification',
+    'Documents Under Review',
+    'Application Processing',
+    'Application Submitted',
+    'Credentials / Confirmation Ready',
+    'On Hold',
+    'Action Required'
+  ]);
+  const processing = apps.filter(a => processingStatuses.has(a.status)).length;
+  const pending = apps.filter(a => a.status === 'Order Received').length;
+  const rejected = apps.filter(a => ['Rejected / Unable to Process', 'Cancelled'].includes(a.status)).length;
+  const activeTotal = Math.max(0, total - rejected);
+  const progressPct = activeTotal > 0 ? Math.round((completed / activeTotal) * 100) : (completed > 0 ? 100 : 0);
+  return { total, completed, processing, pending, rejected, progressPct };
+}
+
+async function logSheetSync(orderId, direction, status, errorMessage = '', details = {}) {
+  if (!supabaseAdmin || !orderId) return;
+  try {
+    await supabaseAdmin.from('google_sheets_sync_logs').insert({
+      order_id: orderId,
+      direction,
+      status,
+      error_message: String(errorMessage || '').slice(0, 500),
+      details
+    });
+  } catch (_) {}
+}
+
+async function resolveOrderItemsAndTotal(orderType, b, clientItems, fallbackAmount) {
+  if (orderType === 'digital_service') {
+    const srvId = Number(b.serviceId || 0);
+    if (!Number.isInteger(srvId) || srvId <= 0 || !supabaseAdmin) {
+      return { verifiedAmount: Math.round(fallbackAmount), verifiedItems: clientItems, serviceRow: null };
+    }
+    const { data: srv, error } = await supabaseAdmin
+      .from('service_packages')
+      .select('*')
+      .eq('id', srvId)
+      .eq('is_active', true)
+      .maybeSingle();
+
+    if (error || !srv) {
+      throw new Error('Selected service package is unavailable.');
+    }
+    if (srv.is_available === false) {
+      throw new Error('This service is temporarily unavailable.');
+    }
+    const price = Math.max(0, Math.round(Number(srv.price || 0)));
+    if (price <= 0) throw new Error('Invalid service price.');
+    const item = {
+      id: srv.id,
+      type: 'service',
+      title: srv.title,
+      titleEn: srv.title_en || srv.title,
+      org: srv.tier || 'Digital Service',
+      orgEn: srv.tier_en || srv.tier || 'Digital Service',
+      fee: price
+    };
+    return { verifiedAmount: price, verifiedItems: [item], serviceRow: srv };
+  }
+
+  // Job Bundle / Cart order: validate item fees from job_circulars DB when IDs match
+  if (!Array.isArray(clientItems) || clientItems.length === 0) {
+    return { verifiedAmount: Math.round(fallbackAmount), verifiedItems: [], serviceRow: null };
+  }
+
+  const numericIds = clientItems.map(i => Number(i.id)).filter(n => Number.isInteger(n) && n > 0);
+  const dbMap = new Map();
+  if (supabaseAdmin && numericIds.length > 0) {
+    const { data: dbJobs } = await supabaseAdmin
+      .from('job_circulars')
+      .select('id, title, title_en, org, org_en, fee, official_url, deadline')
+      .in('id', numericIds);
+    (dbJobs || []).forEach(j => dbMap.set(Number(j.id), j));
+  }
+
+  let computedTotal = 0;
+  const normalizedItems = clientItems.map(it => {
+    const dbJob = dbMap.get(Number(it.id));
+    const fee = dbJob ? Math.max(0, Math.round(Number(dbJob.fee || 0))) : Math.max(0, Math.round(Number(it.fee || 99)));
+    computedTotal += fee;
+    return {
+      id: dbJob ? Number(dbJob.id) : (it.id ?? null),
+      type: 'job_application',
+      title: dbJob ? dbJob.title : String(it.title || 'Job Application').slice(0, 180),
+      titleEn: dbJob ? (dbJob.title_en || dbJob.title) : String(it.titleEn || it.title || 'Job Application').slice(0, 180),
+      org: dbJob ? dbJob.org : String(it.org || '').slice(0, 160),
+      orgEn: dbJob ? (dbJob.org_en || dbJob.org) : String(it.orgEn || it.org || '').slice(0, 160),
+      portalUrl: dbJob ? (dbJob.official_url || '') : '',
+      deadline: dbJob ? (dbJob.deadline || '') : '',
+      fee
+    };
+  });
+
+  const finalAmount = computedTotal > 0 ? computedTotal : Math.round(fallbackAmount);
+  return { verifiedAmount: finalAmount, verifiedItems: normalizedItems, serviceRow: null };
+}
+
 app.post('/api/orders', async (req, res) => {
   try {
     const b = req.body || {};
@@ -597,14 +744,46 @@ app.post('/api/orders', async (req, res) => {
     const email = String(b.email || '').trim().slice(0, 160);
     const method = String(b.method || '').trim();
     const trxId = String(b.trxId || '').trim().slice(0, 80);
-    const amount = Number(b.amount || 0);
-    const items = Array.isArray(b.items) ? b.items : [];
+    const rawAmount = Number(b.amount || 0);
+    const rawItems = Array.isArray(b.items) ? b.items : [];
+    const orderType = b.orderType === 'digital_service' ? 'digital_service' : 'job_bundle';
+    const serviceReqData =
+      b.serviceRequestData && typeof b.serviceRequestData === 'object' && !Array.isArray(b.serviceRequestData)
+        ? b.serviceRequestData
+        : {};
 
-    if (!orderId || !name || !phone || !email || !trxId || !Number.isFinite(amount) || amount <= 0) {
+    if (!orderId || !name || !phone || !email || !trxId || (!Number.isFinite(rawAmount) && orderType !== 'digital_service')) {
       return res.status(400).json({ error: 'All payment submission fields are required.' });
     }
     if (!['bKash', 'Nagad', 'Rocket'].includes(method)) {
       return res.status(400).json({ error: 'Invalid payment method. Choose bKash, Nagad, or Rocket.' });
+    }
+
+    if (supabaseAdmin) {
+      const { data: dupTrx } = await supabaseAdmin
+        .from('payment_orders')
+        .select('order_id, payment_status')
+        .ilike('trx_id', trxId)
+        .neq('order_id', orderId)
+        .neq('payment_status', 'Rejected')
+        .maybeSingle();
+
+      if (dupTrx) {
+        return res.status(409).json({
+          error: `এই Transaction ID (${trxId}) ইতিমধ্যেই অর্ডার ${dupTrx.order_id}-এ ব্যবহৃত হয়েছে।`
+        });
+      }
+    }
+
+    const { verifiedAmount, verifiedItems, serviceRow } = await resolveOrderItemsAndTotal(
+      orderType,
+      b,
+      rawItems,
+      rawAmount
+    );
+
+    if (!Number.isFinite(verifiedAmount) || verifiedAmount <= 0) {
+      return res.status(400).json({ error: 'Invalid payable amount.' });
     }
 
     let userId = null;
@@ -620,7 +799,7 @@ app.post('/api/orders', async (req, res) => {
       }
     }
 
-    const orderRecord = {
+    const baseRecord = {
       order_id: orderId,
       user_id: userId,
       client_code: clientCode,
@@ -629,36 +808,125 @@ app.post('/api/orders', async (req, res) => {
       email,
       payment_method: method,
       trx_id: trxId,
-      amount: Math.round(amount),
-      items,
+      amount: verifiedAmount,
+      items: verifiedItems,
       payment_status: 'Pending',
       work_status: 'Pending',
       admin_notes: ''
     };
 
+    const extendedRecord = {
+      ...baseRecord,
+      order_type: orderType,
+      service_id: serviceRow ? Number(serviceRow.id) : null,
+      service_request_data: serviceReqData,
+      sheet_sync_status: 'pending'
+    };
+
     let savedInDb = false;
     let dbError = null;
     if (supabaseAdmin) {
-      const { error: insErr } = await supabaseAdmin
+      let { error: insErr } = await supabaseAdmin
         .from('payment_orders')
-        .upsert(orderRecord, { onConflict: 'order_id' });
+        .upsert(extendedRecord, { onConflict: 'order_id' });
+
+      if (insErr && /order_type|service_id|service_request_data|sheet_sync_status/i.test(insErr.message)) {
+        const retry = await supabaseAdmin
+          .from('payment_orders')
+          .upsert(baseRecord, { onConflict: 'order_id' });
+        insErr = retry.error;
+      }
+
       if (insErr) dbError = insErr.message;
       else savedInDb = true;
+
+      // Auto-create independent job_applications / request tracking rows + initial history + notification
+      if (savedInDb && verifiedItems.length > 0) {
+        try {
+          const { count: existingAppsCount } = await supabaseAdmin
+            .from('job_applications')
+            .select('id', { count: 'exact', head: true })
+            .eq('order_id', orderId);
+
+          if (!existingAppsCount) {
+            for (let idx = 0; idx < verifiedItems.length; idx += 1) {
+              const it = verifiedItems[idx];
+              const appCode = makeAppCode(idx);
+              const { data: createdApp } = await supabaseAdmin
+                .from('job_applications')
+                .insert({
+                  app_code: appCode,
+                  order_id: orderId,
+                  user_id: userId,
+                  client_code: clientCode,
+                  circular_id: it.type === 'job_application' && Number.isInteger(Number(it.id)) ? Number(it.id) : null,
+                  job_title: it.title || 'Application / Service',
+                  job_title_en: it.titleEn || it.title || 'Application / Service',
+                  organization_name: it.org || '',
+                  organization_name_en: it.orgEn || it.org || '',
+                  portal_url: it.portalUrl || '',
+                  deadline: it.deadline || '',
+                  fee: Number(it.fee || 0),
+                  status: 'Order Received'
+                })
+                .select('*')
+                .single();
+
+              if (createdApp) {
+                await supabaseAdmin.from('application_status_history').insert({
+                  application_id: createdApp.id,
+                  user_id: userId,
+                  old_status: '',
+                  new_status: 'Order Received',
+                  note: 'অর্ডার গ্রহণ করা হয়েছে। পেমেন্ট যাচাই চলছে।',
+                  is_customer_visible: true,
+                  changed_by: 'system'
+                });
+              }
+            }
+          }
+
+          if (userId) {
+            await supabaseAdmin.from('notifications').insert({
+              user_id: userId,
+              order_id: orderId,
+              title: `নতুন অর্ডার (${orderId}) গৃহীত`,
+              message: `${verifiedItems.length}টি আইটেমসহ আপনার ৳${verifiedAmount} পেমেন্ট তথ্য জমা হয়েছে। যাচাই সম্পন্ন হলে কাজ শুরু হবে।`
+            });
+          }
+        } catch (_) {}
+      }
     }
 
     let syncedToSheet = false;
     let sheetError = null;
     if (isSheetsConfigured()) {
       try {
-        await appendOrderToSheet(orderRecord);
+        await appendOrderToSheet(baseRecord);
         syncedToSheet = true;
+        if (supabaseAdmin && savedInDb) {
+          await supabaseAdmin
+            .from('payment_orders')
+            .update({ sheet_sync_status: 'synced', sheet_synced_at: new Date().toISOString() })
+            .eq('order_id', orderId)
+            .catch(() => {});
+          await logSheetSync(orderId, 'to_sheet', 'success');
+        }
       } catch (err) {
         sheetError = err.message;
+        if (supabaseAdmin && savedInDb) {
+          await supabaseAdmin
+            .from('payment_orders')
+            .update({ sheet_sync_status: 'failed' })
+            .eq('order_id', orderId)
+            .catch(() => {});
+          await logSheetSync(orderId, 'to_sheet', 'failed', sheetError);
+        }
       }
     }
 
     res.status(201).json({
-      order: orderRecord,
+      order: extendedRecord,
       savedInDb,
       syncedToSheet,
       dbError,
@@ -670,6 +938,7 @@ app.post('/api/orders', async (req, res) => {
 });
 
 app.get('/api/orders', requireAuth, async (req, res) => {
+  res.setHeader('Cache-Control', 'private, no-store');
   try {
     const { data: orders, error } = await supabaseAdmin
       .from('payment_orders')
@@ -689,12 +958,15 @@ app.get('/api/orders', requireAuth, async (req, res) => {
     const syncedOrders = [];
     for (const ord of (orders || [])) {
       const live = sheetMap[ord.order_id];
-      if (
+      const canPullFromSheet =
         live &&
+        ord.sheet_sync_status !== 'failed' &&
+        (live.payment_status !== 'Pending' || live.work_status !== 'Pending' || Boolean(live.admin_notes)) &&
         (live.payment_status !== ord.payment_status ||
           live.work_status !== ord.work_status ||
-          live.admin_notes !== ord.admin_notes)
-      ) {
+          live.admin_notes !== ord.admin_notes);
+
+      if (canPullFromSheet) {
         const { data: updated } = await supabaseAdmin
           .from('payment_orders')
           .update({
@@ -712,9 +984,239 @@ app.get('/api/orders', requireAuth, async (req, res) => {
       }
     }
 
-    res.json({ orders: syncedOrders });
+    // Attach individual job_applications, visible timelines, and sanitized delivery metadata (never encrypted secrets)
+    const orderIds = syncedOrders.map(o => o.order_id).filter(Boolean);
+    let appsByOrder = new Map();
+    let reviewsByOrder = new Set();
+
+    if (orderIds.length > 0) {
+      try {
+        const [appsRes, histRes, delivRes, revRes] = await Promise.all([
+          supabaseAdmin
+            .from('job_applications')
+            .select('*')
+            .eq('user_id', req.user.id)
+            .in('order_id', orderIds)
+            .order('created_at', { ascending: true }),
+          supabaseAdmin
+            .from('application_status_history')
+            .select('id, application_id, old_status, new_status, note, changed_by, created_at')
+            .eq('user_id', req.user.id)
+            .eq('is_customer_visible', true)
+            .order('created_at', { ascending: true }),
+          supabaseAdmin
+            .from('application_deliveries')
+            .select('id, application_id, order_id, final_status, portal_url, app_user_id, has_pin, has_password, tracking_number, payment_ref, submitted_date, instructions, confirmation_doc_id, extra_info, delivered_at')
+            .eq('user_id', req.user.id)
+            .in('order_id', orderIds),
+          supabaseAdmin
+            .from('service_reviews')
+            .select('order_id')
+            .eq('user_id', req.user.id)
+            .in('order_id', orderIds)
+        ]);
+
+        const histMap = new Map();
+        (histRes.data || []).forEach(h => {
+          const arr = histMap.get(h.application_id) || [];
+          arr.push(h);
+          histMap.set(h.application_id, arr);
+        });
+
+        const delivMap = new Map();
+        (delivRes.data || []).forEach(d => {
+          delivMap.set(d.application_id, d);
+        });
+
+        (revRes.data || []).forEach(r => reviewsByOrder.add(r.order_id));
+
+        (appsRes.data || []).forEach(app => {
+          const enriched = {
+            ...app,
+            history: histMap.get(app.id) || [],
+            delivery: delivMap.get(app.id) || null
+          };
+          const arr = appsByOrder.get(app.order_id) || [];
+          arr.push(enriched);
+          appsByOrder.set(app.order_id, arr);
+        });
+      } catch (_) {}
+    }
+
+    const finalOrders = syncedOrders.map(ord => {
+      const apps = appsByOrder.get(ord.order_id) || [];
+      return {
+        ...ord,
+        applications: apps,
+        progress: summarizeApplications(apps),
+        hasReview: reviewsByOrder.has(ord.order_id)
+      };
+    });
+
+    res.json({ orders: finalOrders });
   } catch (err) {
     res.status(500).json({ error: err.message });
+  }
+});
+
+app.get('/api/applications/:id/credentials', requireAuth, async (req, res) => {
+  res.setHeader('Cache-Control', 'private, no-store');
+  try {
+    const appId = String(req.params.id || '').trim();
+    const { data: deliv, error } = await supabaseAdmin
+      .from('application_deliveries')
+      .select('*')
+      .eq('application_id', appId)
+      .eq('user_id', req.user.id)
+      .maybeSingle();
+
+    if (error) throw new Error(error.message);
+    if (!deliv) return res.status(404).json({ error: 'Delivery credentials not found.' });
+
+    const pin = deliv.pin_encrypted ? decryptSecret(deliv.pin_encrypted) : '';
+    const password = deliv.password_encrypted ? decryptSecret(deliv.password_encrypted) : '';
+
+    res.json({
+      application_id: deliv.application_id,
+      portal_url: deliv.portal_url || '',
+      app_user_id: deliv.app_user_id || '',
+      pin,
+      password,
+      tracking_number: deliv.tracking_number || '',
+      payment_ref: deliv.payment_ref || '',
+      submitted_date: deliv.submitted_date || null,
+      instructions: deliv.instructions || '',
+      extra_info: deliv.extra_info || '',
+      confirmation_doc_id: deliv.confirmation_doc_id || null,
+      delivered_at: deliv.delivered_at
+    });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.get('/api/dashboard-summary', requireAuth, async (req, res) => {
+  res.setHeader('Cache-Control', 'private, no-store');
+  try {
+    const [ordersRes, appsRes, notifRes] = await Promise.all([
+      supabaseAdmin.from('payment_orders').select('order_id, payment_status, work_status, created_at').eq('user_id', req.user.id),
+      supabaseAdmin.from('job_applications').select('id, status').eq('user_id', req.user.id),
+      supabaseAdmin.from('notifications').select('*').eq('user_id', req.user.id).order('created_at', { ascending: false }).limit(25)
+    ]);
+
+    const orders = ordersRes.data || [];
+    const apps = appsRes.data || [];
+    const notifications = notifRes.data || [];
+
+    const pendingOrders = orders.filter(o => ['Pending', 'Awaiting Payment', 'Order Received'].includes(o.work_status || 'Pending')).length;
+    const completedOrders = orders.filter(o => o.work_status === 'Completed').length;
+    const processingOrders = orders.filter(o =>
+      ['In Progress', 'Processing', 'Under Review', 'Payment Confirmed', 'Waiting for Customer'].includes(o.work_status)
+    ).length;
+
+    res.json({
+      totalOrders: orders.length,
+      pendingOrders,
+      processingOrders,
+      completedOrders,
+      appSummary: summarizeApplications(apps),
+      unreadNotifications: notifications.filter(n => !n.is_read).length,
+      notifications
+    });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.patch('/api/notifications/:id/read', requireAuth, async (req, res) => {
+  try {
+    const notifId = String(req.params.id || '').trim();
+    if (notifId === 'all') {
+      const { error } = await supabaseAdmin
+        .from('notifications')
+        .update({ is_read: true })
+        .eq('user_id', req.user.id)
+        .eq('is_read', false);
+      if (error) throw new Error(error.message);
+      return res.json({ updated: 'all' });
+    }
+    const { data, error } = await supabaseAdmin
+      .from('notifications')
+      .update({ is_read: true })
+      .eq('id', notifId)
+      .eq('user_id', req.user.id)
+      .select('*')
+      .single();
+    if (error) throw new Error(error.message);
+    res.json({ notification: data });
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
+app.get('/api/reviews', async (req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
+  if (!supabaseAdmin) return res.json({ reviews: [] });
+  try {
+    const { data, error } = await supabaseAdmin
+      .from('service_reviews')
+      .select('id, order_id, service_id, customer_name, rating, comment, admin_reply, created_at')
+      .eq('is_approved', true)
+      .order('created_at', { ascending: false })
+      .limit(20);
+    if (error) return res.json({ reviews: [] });
+    res.json({ reviews: data || [] });
+  } catch (_) {
+    res.json({ reviews: [] });
+  }
+});
+
+app.post('/api/reviews', requireAuth, async (req, res) => {
+  try {
+    const b = req.body || {};
+    const orderId = String(b.orderId || '').trim();
+    const rating = Math.round(Number(b.rating || 0));
+    const comment = String(b.comment || '').trim().slice(0, 600);
+    if (!orderId || rating < 1 || rating > 5 || !comment) {
+      return res.status(400).json({ error: 'অর্ডার আইডি, রেটিং (১-৫) এবং মতামত লিখুন।' });
+    }
+
+    const { data: ord, error: ordErr } = await supabaseAdmin
+      .from('payment_orders')
+      .select('order_id, user_id, service_id, customer_name, work_status')
+      .eq('order_id', orderId)
+      .eq('user_id', req.user.id)
+      .maybeSingle();
+
+    if (ordErr) throw new Error(ordErr.message);
+    if (!ord) return res.status(404).json({ error: 'Order not found.' });
+    if (ord.work_status !== 'Completed') {
+      return res.status(400).json({ error: 'শুধুমাত্র সম্পন্ন (Completed) অর্ডারের জন্য রিভিউ দেওয়া যাবে।' });
+    }
+
+    const { data: created, error } = await supabaseAdmin
+      .from('service_reviews')
+      .insert({
+        order_id: ord.order_id,
+        user_id: req.user.id,
+        service_id: ord.service_id || null,
+        customer_name: ord.customer_name || 'Verified Customer',
+        rating,
+        comment,
+        is_approved: true
+      })
+      .select('id, order_id, service_id, customer_name, rating, comment, admin_reply, created_at')
+      .single();
+
+    if (error) {
+      if (/duplicate|unique/i.test(error.message)) {
+        return res.status(409).json({ error: 'এই অর্ডারের জন্য আপনি ইতিমধ্যেই রিভিউ দিয়েছেন।' });
+      }
+      throw new Error(error.message);
+    }
+    res.status(201).json({ review: created });
+  } catch (err) {
+    res.status(400).json({ error: err.message });
   }
 });
 
@@ -776,7 +1278,15 @@ function mapDbServiceToFrontend(row) {
     btnStyle: ['outline', 'light', 'primary'].includes(row.btn_style) ? row.btn_style : 'outline',
     isFeatured: Boolean(row.is_featured),
     sortOrder: Number(row.sort_order ?? 10),
-    isActive: row.is_active !== false
+    isActive: row.is_active !== false,
+    category: row.category === 'govt_job' ? 'govt_jobs' : (row.category || 'govt_jobs'),
+    deliveryTime: row.delivery_time || '২৪–৪৮ ঘণ্টা',
+    deliveryTimeEn: row.delivery_time_en || '24–48 Hours',
+    instructionsBn: row.instructions_bn || '',
+    instructionsEn: row.instructions_en || '',
+    requiredFields: Array.isArray(row.required_fields) ? row.required_fields : [],
+    requiredDocs: Array.isArray(row.required_docs) ? row.required_docs : [],
+    isAvailable: row.is_available !== false
   };
 }
 
