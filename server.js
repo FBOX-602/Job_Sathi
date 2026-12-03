@@ -972,11 +972,12 @@ app.post('/api/orders', async (req, res) => {
       else savedInDb = true;
 
       if (savedInDb && appliedPromo) {
-        await supabaseAdmin
-          .from('promo_codes')
-          .update({ used_count: Number(appliedPromo.used_count || 0) + 1 })
-          .eq('id', appliedPromo.id)
-          .catch(() => {});
+        try {
+          await supabaseAdmin
+            .from('promo_codes')
+            .update({ used_count: Number(appliedPromo.used_count || 0) + 1 })
+            .eq('id', appliedPromo.id);
+        } catch (_) {}
       }
 
       // Auto-create independent job_applications / request tracking rows + initial history + notification
@@ -1053,21 +1054,23 @@ app.post('/api/orders', async (req, res) => {
         await appendOrderToSheet(sheetRecord);
         syncedToSheet = true;
         if (supabaseAdmin && savedInDb) {
-          await supabaseAdmin
-            .from('payment_orders')
-            .update({ sheet_sync_status: 'synced', sheet_synced_at: new Date().toISOString() })
-            .eq('order_id', orderId)
-            .catch(() => {});
+          try {
+            await supabaseAdmin
+              .from('payment_orders')
+              .update({ sheet_sync_status: 'synced', sheet_synced_at: new Date().toISOString() })
+              .eq('order_id', orderId);
+          } catch (_) {}
           await logSheetSync(orderId, 'to_sheet', 'success');
         }
       } catch (err) {
         sheetError = err.message;
         if (supabaseAdmin && savedInDb) {
-          await supabaseAdmin
-            .from('payment_orders')
-            .update({ sheet_sync_status: 'failed' })
-            .eq('order_id', orderId)
-            .catch(() => {});
+          try {
+            await supabaseAdmin
+              .from('payment_orders')
+              .update({ sheet_sync_status: 'failed' })
+              .eq('order_id', orderId);
+          } catch (_) {}
           await logSheetSync(orderId, 'to_sheet', 'failed', sheetError);
         }
       }
