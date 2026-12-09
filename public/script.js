@@ -1204,7 +1204,7 @@ function ensureCheckoutModal() {
   wrap.className = "modal-backdrop";
   wrap.id = "checkoutModal";
   wrap.hidden = true;
-  wrap.innerHTML = `<section class="job-modal checkout-modal" role="dialog" aria-modal="true" aria-labelledby="checkoutTitle"><button class="modal-close" id="checkoutClose" aria-label="Close">×</button><div id="checkoutContent"></div></section>`;
+  wrap.innerHTML = `<section class="job-modal checkout-modal" role="dialog" aria-modal="true" aria-labelledby="checkoutTitle"><button class="modal-close" id="checkoutClose" aria-label="Close">×</button><div class="checkout-scroll" id="checkoutContent"></div></section>`;
   document.body.appendChild(wrap);
   $("#checkoutClose").addEventListener("click", closeCheckout);
   $("#checkoutModal").addEventListener("click", e => {
@@ -1819,8 +1819,17 @@ function openCheckout() {
   const amountText = "BDT " + total;
 
   $("#checkoutContent").innerHTML = `
-    <h2 class="modal-title" id="checkoutTitle">${tr("checkoutTitle")}</h2>
-    <p class="modal-description">${tr("checkoutSub")}</p>
+    <div class="checkout-head">
+      <h2 class="modal-title" id="checkoutTitle">${tr("checkoutTitle")}</h2>
+      <p class="modal-description">${tr("checkoutSub")}</p>
+      <div class="checkout-steps">
+        <span class="checkout-step"><i>1</i>${tr("applicantInfoTitle")}</span>
+        <span class="checkout-step-sep"></span>
+        <span class="checkout-step"><i>2</i>${tr("gatewayTitle")}</span>
+        <span class="checkout-step-sep"></span>
+        <span class="checkout-step"><i>3</i>${tr("payNowBtn")}</span>
+      </div>
+    </div>
     <form id="checkoutForm">
       <div class="checkout-grid">
         <div class="checkout-box">
@@ -1884,7 +1893,7 @@ function openCheckout() {
             </div>
           </div>
           <p class="modal-disclaimer" style="margin-top:10px;">${tr("gatewayDemoNote")}</p>
-          <button type="submit" id="checkoutSubmitBtn" class="btn btn-primary" style="width:100%;margin-top:10px;">
+          <button type="submit" id="checkoutSubmitBtn" class="btn btn-primary checkout-submit-btn">
             ${tr("payNowBtn")} (${formatPrice(total)})
           </button>
         </div>
@@ -3048,9 +3057,9 @@ function ensureServiceRequestModal() {
   if ($("#serviceRequestModal")) return;
   document.body.insertAdjacentHTML("beforeend", `
     <div class="modal-backdrop" id="serviceRequestModal" hidden>
-      <section class="job-modal checkout-modal" role="dialog" aria-modal="true" aria-labelledby="serviceReqModalTitle" style="width:min(820px,100%);">
+      <section class="job-modal checkout-modal" role="dialog" aria-modal="true" aria-labelledby="serviceReqModalTitle">
         <button type="button" class="modal-close" id="closeServiceReqModalBtn" aria-label="Close">×</button>
-        <div id="serviceReqContent"></div>
+        <div class="checkout-scroll" id="serviceReqContent"></div>
       </section>
     </div>
   `);
@@ -3103,9 +3112,11 @@ function openServiceRequestModal(serviceId) {
     : `Hello, I am interested in My Application's "${title}" (${formatPrice(priceNum)}) service.`;
 
   $("#serviceReqContent").innerHTML = `
-    <div class="modal-org">${escText(getCategoryLabel(srv.category || "govt_jobs"))}${delivery ? ` • ⏱ ${escText(delivery)}` : ""}</div>
-    <h2 class="modal-title" id="serviceReqModalTitle">${escText(title)}</h2>
-    <p class="modal-description">${escText(desc)}</p>
+    <div class="checkout-head">
+      <div class="modal-org">${escText(getCategoryLabel(srv.category || "govt_jobs"))}${delivery ? ` • ⏱ ${escText(delivery)}` : ""}</div>
+      <h2 class="modal-title" id="serviceReqModalTitle">${escText(title)}</h2>
+      <p class="modal-description">${escText(desc)}</p>
+    </div>
     ${inst ? `<div class="service-inst-banner"><b>${bn ? "গুরুত্বপূর্ণ নির্দেশনা:" : "Instructions:"}</b> ${escText(inst)}</div>` : ""}
     ${reqDocs.length > 0 ? `
       <div class="service-req-docs-box">
@@ -3174,7 +3185,7 @@ function openServiceRequestModal(serviceId) {
           </div>
           <p class="modal-disclaimer" style="margin-top:10px;">${tr("gatewayDemoNote")}</p>
           <p id="srvReqErrorMsg" style="color:#b42318;background:#fef3f2;border:1px solid #fecdca;padding:8px 10px;border-radius:8px;font-size:12px;margin:8px 0 0;" hidden></p>
-          <button type="submit" id="srvReqSubmitBtn" class="btn btn-primary" style="width:100%;margin-top:10px;">
+          <button type="submit" id="srvReqSubmitBtn" class="btn btn-primary checkout-submit-btn">
             ${tr("payNowBtn")} (${formatPrice(priceNum)})
           </button>
           <div style="text-align:center;margin-top:10px;">
@@ -3536,7 +3547,7 @@ function openReviewModal(orderId) {
   if (!modal) {
     document.body.insertAdjacentHTML("beforeend", `
       <div class="modal-backdrop" id="reviewModal" hidden>
-        <section class="job-modal checkout-modal" role="dialog" aria-modal="true" style="width:min(500px,100%);">
+        <section class="job-modal" role="dialog" aria-modal="true" style="width:min(500px,100%);">
           <button type="button" class="modal-close" id="closeReviewModalBtn" aria-label="Close">×</button>
           <div id="reviewModalContent"></div>
         </section>
