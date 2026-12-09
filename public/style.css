@@ -3944,6 +3944,77 @@ footer {
   margin-bottom: 12px;
 }
 
+.payment-instructions {
+  background: #f6faf5;
+  border: 1px solid #cfe0c9;
+  border-left: 4px solid var(--green);
+  border-radius: 12px;
+  padding: 14px 16px;
+  margin: 12px 0;
+}
+
+.pay-inst-title {
+  margin: 0 0 6px;
+  font-size: 13.5px;
+  font-weight: 800;
+  color: var(--green);
+}
+
+.pay-inst-title-rules {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px dashed #cfe0c9;
+}
+
+.pay-inst-text {
+  margin: 0 0 8px;
+  font-size: 12.8px;
+  line-height: 1.65;
+  color: #33473c;
+}
+
+.pay-inst-number {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 10px 0;
+  padding: 10px 12px;
+  background: #ffffff;
+  border: 1px solid #cfe0c9;
+  border-radius: 10px;
+}
+
+.pay-inst-number-label {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #5a695f;
+}
+
+.pay-inst-number-value {
+  font-size: 17px;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+  color: var(--green);
+  user-select: all;
+}
+
+.pay-inst-rules {
+  margin: 0;
+  padding-left: 20px;
+}
+
+.pay-inst-rules li {
+  font-size: 12.4px;
+  line-height: 1.7;
+  color: #33473c;
+  margin-bottom: 7px;
+}
+
+.pay-inst-rules li:last-child {
+  margin-bottom: 0;
+}
+
 .promo-label {
   display: block;
   font-size: 11.5px;

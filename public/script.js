@@ -566,6 +566,15 @@ const copy = {
     applicantInfoTitle: "আবেদনকারীর তথ্য",
     selectedJobsSummary: "নির্বাচিত চাকরিসমূহ",
     gatewayTitle: "পেমেন্ট বিবরণ ও ট্রানজেকশন আইডি",
+    paymentInstructionTitle: "পেমেন্ট নির্দেশনা:",
+    paymentInstructionBody: "আপনার নির্বাচিত পেমেন্ট মাধ্যম (বিকাশ/নগদ/রকেট) ব্যবহার করে নিচের নম্বরে নির্ধারিত টাকা Send Money করুন।",
+    paymentNumberLabel: "পেমেন্ট নম্বর:",
+    paymentNumberValue: "01581503522",
+    paymentTrxNotice: "পেমেন্ট সম্পন্ন হওয়ার পর প্রাপ্ত Transaction ID (TrxID) নির্ধারিত ঘরে সঠিকভাবে প্রদান করুন।",
+    paymentRulesTitle: "গুরুত্বপূর্ণ বিজ্ঞপ্তি ও শর্তাবলি:",
+    paymentRule1: "আবেদনকারীকে অবশ্যই আবেদন করার সময় সঠিক ও নির্ভুল তথ্য এবং প্রয়োজনীয় ডকুমেন্ট প্রদান করতে হবে। আবেদনকারীর প্রদান করা কোনো তথ্য বা ডকুমেন্ট ভুল, অসম্পূর্ণ কিংবা অসত্য প্রমাণিত হলে তার সম্পূর্ণ দায়ভার আবেদনকারীকে বহন করতে হবে। এ ধরনার ভুলের জন্য কর্তৃপক্ষ কোনোভাবেই দায়ী থাকবে না।",
+    paymentRule2: "আবেদনকারী কর্তৃক চাকরি নির্বাচন, প্রয়োজনীয় তথ্য ও ডকুমেন্ট জমা এবং পেমেন্ট সম্পন্ন করার পর কোনো অবস্থাতেই পেমেন্টের অর্থ ফেরতযোগ্য (Non-Refundable) হবে না। ভুল চাকরি নির্বাচন, ভুল তথ্য প্রদান কিংবা ব্যক্তিগত কোনো কারণে আবেদন বাতিল হলেও পরিশোধিত অর্থ ফেরত দেওয়া হবে না।",
+    paymentRule3: "আবেদন সম্পন্ন করার মাধ্যমে আপনি উপরোক্ত সকল শর্তাবলিতে সম্মতি প্রদান করছেন বলে গণ্য হবে।",
     emailRequiredLabel: "ইমেইল ঠিকানা *",
     trxIdLabel: "ট্রানজেকশন আইডি (Transaction ID) *",
     trxIdPlaceholder: "যেমন: BKA8X92K10",
@@ -972,6 +981,15 @@ const copy = {
     applicantInfoTitle: "Applicant Information",
     selectedJobsSummary: "Selected Circulars",
     gatewayTitle: "Payment Details & Transaction ID",
+    paymentInstructionTitle: "Payment Instructions:",
+    paymentInstructionBody: "Using your selected payment method (bKash/Nagad/Rocket), send the exact amount to the number below using Send Money.",
+    paymentNumberLabel: "Payment Number:",
+    paymentNumberValue: "01581503522",
+    paymentTrxNotice: "After completing the payment, provide the Transaction ID (TrxID) you received in the designated field.",
+    paymentRulesTitle: "Important Notice & Terms:",
+    paymentRule1: "The applicant must provide correct, accurate information and all required documents at the time of application. If any information or document provided by the applicant is found to be incorrect, incomplete, or false, the applicant shall bear the entire liability. The organization shall not be held responsible in any way for such errors.",
+    paymentRule2: "After the applicant selects a job, submits the required information and documents, and completes payment, the payment amount shall in no way be refundable (Non-Refundable). This includes wrong job selection, incorrect information provided, or cancellation of the application for any personal reason.",
+    paymentRule3: "By completing the application, it shall be deemed that you have consented to all of the above terms and conditions.",
     emailRequiredLabel: "Email Address *",
     trxIdLabel: "Transaction ID *",
     trxIdPlaceholder: "e.g. BKA8X92K10",
@@ -1834,6 +1852,29 @@ function openCheckout() {
             <label class="gateway-option"><input type="radio" name="gateway" value="Nagad" required><span>Nagad</span></label>
             <label class="gateway-option"><input type="radio" name="gateway" value="Rocket" required><span>Rocket</span></label>
           </div>
+
+          <div class="payment-instructions">
+            <h4 class="pay-inst-title">${tr("paymentInstructionTitle")}</h4>
+            <p class="pay-inst-text">${tr("paymentInstructionBody")}</p>
+            <p class="pay-inst-number">
+              <span class="pay-inst-number-label">${tr("paymentNumberLabel")}</span>
+              <strong class="pay-inst-number-value">${tr("paymentNumberValue")}</strong>
+              <button
+                type="button"
+                class="btn btn-light btn-xs"
+                data-copy-payment-number="${tr("paymentNumberValue")}"
+              >কপি</button>
+            </p>
+            <p class="pay-inst-text">${tr("paymentTrxNotice")}</p>
+
+            <h4 class="pay-inst-title pay-inst-title-rules">${tr("paymentRulesTitle")}</h4>
+            <ul class="pay-inst-rules">
+              <li>${tr("paymentRule1")}</li>
+              <li>${tr("paymentRule2")}</li>
+              <li>${tr("paymentRule3")}</li>
+            </ul>
+          </div>
+
           ${buildPromoFieldHtml()}
           <div class="checkout-fields">
             <label><span>${tr("trxIdLabel")}</span><input name="trxId" required placeholder="${tr("trxIdPlaceholder")}"></label>
@@ -1866,6 +1907,27 @@ function openCheckout() {
       $("#checkoutForm").querySelectorAll(".gateway-option").forEach(opt => {
         opt.classList.toggle("selected", opt.contains(radio) && radio.checked);
       });
+    });
+  });
+
+  $("#checkoutForm").querySelectorAll("[data-copy-payment-number]").forEach(btn => {
+    btn.addEventListener("click", async () => {
+      const num = btn.dataset.copyPaymentNumber || "";
+      try {
+        await navigator.clipboard.writeText(num);
+      } catch (_) {
+        const ta = document.createElement("textarea");
+        ta.value = num;
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand("copy"); } catch (_) {}
+        document.body.removeChild(ta);
+      }
+      const old = btn.textContent;
+      btn.textContent = lang === "bn" ? "কপি হয়েছে ✓" : "Copied ✓";
+      setTimeout(() => { btn.textContent = old; }, 1500);
     });
   });
 
@@ -3079,6 +3141,29 @@ function openServiceRequestModal(serviceId) {
             <label class="gateway-option"><input type="radio" name="gateway" value="Nagad" required><span>Nagad</span></label>
             <label class="gateway-option"><input type="radio" name="gateway" value="Rocket" required><span>Rocket</span></label>
           </div>
+
+          <div class="payment-instructions">
+            <h4 class="pay-inst-title">${tr("paymentInstructionTitle")}</h4>
+            <p class="pay-inst-text">${tr("paymentInstructionBody")}</p>
+            <p class="pay-inst-number">
+              <span class="pay-inst-number-label">${tr("paymentNumberLabel")}</span>
+              <strong class="pay-inst-number-value">${tr("paymentNumberValue")}</strong>
+              <button
+                type="button"
+                class="btn btn-light btn-xs"
+                data-copy-payment-number="${tr("paymentNumberValue")}"
+              >কপি</button>
+            </p>
+            <p class="pay-inst-text">${tr("paymentTrxNotice")}</p>
+
+            <h4 class="pay-inst-title pay-inst-title-rules">${tr("paymentRulesTitle")}</h4>
+            <ul class="pay-inst-rules">
+              <li>${tr("paymentRule1")}</li>
+              <li>${tr("paymentRule2")}</li>
+              <li>${tr("paymentRule3")}</li>
+            </ul>
+          </div>
+
           ${buildPromoFieldHtml()}
           <div class="checkout-fields">
             <label><span>${tr("trxIdLabel")}</span><input name="trxId" required placeholder="${tr("trxIdPlaceholder")}"></label>
@@ -3115,6 +3200,27 @@ function openServiceRequestModal(serviceId) {
       $("#serviceRequestForm").querySelectorAll(".gateway-option").forEach(opt => {
         opt.classList.toggle("selected", opt.contains(radio) && radio.checked);
       });
+    });
+  });
+
+  $("#serviceRequestForm").querySelectorAll("[data-copy-payment-number]").forEach(btn => {
+    btn.addEventListener("click", async () => {
+      const num = btn.dataset.copyPaymentNumber || "";
+      try {
+        await navigator.clipboard.writeText(num);
+      } catch (_) {
+        const ta = document.createElement("textarea");
+        ta.value = num;
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand("copy"); } catch (_) {}
+        document.body.removeChild(ta);
+      }
+      const old = btn.textContent;
+      btn.textContent = lang === "bn" ? "কপি হয়েছে ✓" : "Copied ✓";
+      setTimeout(() => { btn.textContent = old; }, 1500);
     });
   });
 
