@@ -1205,41 +1205,50 @@ function renderJobs() {
   const savedIds = getSavedIds();
 
   const filtered = jobs.filter(j => {
-    const title = lang === "bn" ? j.title : j.titleEn;
-    const org = lang === "bn" ? j.org : j.orgEn;
-    const min = lang === "bn" ? j.ministry : j.ministryEn;
-    return (!q || (title + " " + org + " " + min).toLowerCase().includes(q)) &&
-      (cat === "all" || j.category === cat) &&
-      (status === "all" || j.status === status);
+    const title = (lang === "bn" ? (j.jobDesignation || j.title) : (j.jobDesignationEn || j.titleEn)) || "";
+    const org = (lang === "bn" ? (j.ministryCompanyName || j.org) : (j.ministryCompanyNameEn || j.orgEn)) || "";
+    const jobIdStr = String(j.jobId || j.id || "");
+    const jCat = j.category || "admin";
+    const jStatus = j.status || "open";
+    return (!q || (title + " " + org + " " + jobIdStr).toLowerCase().includes(q)) &&
+      (cat === "all" || jCat === cat) &&
+      (status === "all" || jStatus === status);
   });
 
   grid.innerHTML = filtered.map(j => {
     const inCart = cartIds.includes(j.id);
     const isSaved = savedIds.includes(j.id);
+    const title = (lang === "bn" ? (j.jobDesignation || j.title) : (j.jobDesignationEn || j.titleEn)) || "";
+    const org = (lang === "bn" ? (j.ministryCompanyName || j.org) : (j.ministryCompanyNameEn || j.orgEn)) || "";
+    const startDt = (lang === "bn" ? (j.applyStartDate || j.start) : (j.applyStartDateEn || j.startEn)) || "-";
+    const endDt = (lang === "bn" ? (j.applyEndDate || j.end || j.deadline) : (j.applyEndDateEn || j.endEn || j.deadlineEn)) || "-";
+    const jobIdVal = j.jobId || String(j.id);
+    const badgeShort = (lang === "bn" ? (j.short || org.slice(0, 8)) : (j.shortEn || org.slice(0, 8))) || "JOB";
+    const jStatus = j.status || "open";
     return `
       <article class="job-card ${inCart ? "in-cart" : ""}" data-job="${j.id}">
         <div class="job-card-top">
-          <div class="org-logo">${lang === "bn" ? j.short : j.shortEn}</div>
+          <div class="org-logo">${escText(badgeShort)}</div>
           <div class="job-card-top-actions">
             <button type="button" class="save-job-btn ${isSaved ? "saved" : ""}" data-save-job="${j.id}" aria-pressed="${isSaved}">
               ${isSaved ? "♥" : "♡"} ${tr(isSaved ? "savedJob" : "saveJob")}
             </button>
-            <span class="job-status ${j.status === "soon" ? "soon" : ""}">${tr(j.status === "soon" ? "soon" : "closing")}</span>
+            <span class="job-status ${jStatus === "soon" ? "soon" : ""}">${tr(jStatus === "soon" ? "soon" : "closing")}</span>
           </div>
         </div>
-        <h3>${lang === "bn" ? j.title : j.titleEn}</h3>
-        <div class="job-org">${lang === "bn" ? j.org : j.orgEn}</div>
+        <h3>${escText(title)}</h3>
+        <div class="job-org">${escText(org)}</div>
         <div class="job-meta">
-          <span>▣ ${lang === "bn" ? j.vacancies : j.vacanciesEn} ${lang === "bn" ? "পদ" : "posts"}</span>
-          <span>⌑ ${lang === "bn" ? j.grade : j.gradeEn}</span>
-          <span>৳ ${lang === "bn" ? j.salary : j.salaryEn}</span>
+          <span>Job ID: <b>${escText(jobIdVal)}</b></span>
+          <span>▣ ${tr("start")}: ${escText(startDt)}</span>
+          <span>⌑ ${tr("end")}: ${escText(endDt)}</span>
         </div>
         <div class="job-price-row">
           <span class="job-price-label">${tr("serviceChargeLabel")}</span>
           <span class="job-price-val">${formatPrice(j.fee || 99)}</span>
         </div>
         <div class="job-card-bottom">
-          <span class="job-deadline">${tr("end")}: ${lang === "bn" ? j.deadline : j.deadlineEn}</span>
+          <span class="job-deadline">${tr("end")}: ${escText(endDt)}</span>
         </div>
         <div class="job-card-actions">
           <button type="button" class="btn btn-ghost" data-view-job="${j.id}">${tr("details")}</button>
@@ -1310,8 +1319,8 @@ function renderCart() {
     listEl.innerHTML = cartJobs.map(j => `
       <div class="cart-item">
         <div class="cart-item-info">
-          <b>${lang === "bn" ? j.title : j.titleEn}</b>
-          <small>${lang === "bn" ? j.org : j.orgEn}</small>
+          <b>${escText(lang === "bn" ? (j.jobDesignation || j.title) : (j.jobDesignationEn || j.titleEn))}</b>
+          <small>${escText(lang === "bn" ? (j.ministryCompanyName || j.org) : (j.ministryCompanyNameEn || j.orgEn))} • Job ID: ${escText(j.jobId || j.id)}</small>
         </div>
         <div class="cart-item-right">
           <span class="cart-item-price">${formatPrice(j.fee || 99)}</span>
@@ -1492,8 +1501,8 @@ function renderSavedAndOrders() {
         return `
           <div class="saved-job-row">
             <div>
-              <h4>${escText(lang === "bn" ? j.title : j.titleEn)}</h4>
-              <small>${escText(lang === "bn" ? j.org : j.orgEn)} • ${tr("end")}: ${escText(lang === "bn" ? j.deadline : j.deadlineEn)} • <b>${formatPrice(j.fee || 99)}</b></small>
+              <h4>${escText(lang === "bn" ? (j.jobDesignation || j.title) : (j.jobDesignationEn || j.titleEn))}</h4>
+              <small>${escText(lang === "bn" ? (j.ministryCompanyName || j.org) : (j.ministryCompanyNameEn || j.orgEn))} • Job ID: ${escText(j.jobId || j.id)} • ${tr("end")}: ${escText(lang === "bn" ? (j.applyEndDate || j.deadline) : (j.applyEndDateEn || j.deadlineEn))} • <b>${formatPrice(j.fee || 99)}</b></small>
             </div>
             <div class="saved-job-btns">
               <button type="button" class="btn btn-ghost" data-saved-view="${j.id}">${tr("details")}</button>
@@ -1623,29 +1632,24 @@ function openJob(id) {
   const j = jobs.find(x => x.id === id);
   if (!j || !$("#jobModal")) return;
   const bn = lang === "bn";
-  const title = bn ? j.title : j.titleEn;
-  const org = bn ? j.org : j.orgEn;
-  const req = bn ? j.requirements : j.requirementsEn;
+  const title = (bn ? (j.jobDesignation || j.title) : (j.jobDesignationEn || j.titleEn)) || "";
+  const org = (bn ? (j.ministryCompanyName || j.org) : (j.ministryCompanyNameEn || j.orgEn)) || "";
+  const startDt = (bn ? (j.applyStartDate || j.start) : (j.applyStartDateEn || j.startEn)) || "-";
+  const endDt = (bn ? (j.applyEndDate || j.end || j.deadline) : (j.applyEndDateEn || j.endEn || j.deadlineEn)) || "-";
+  const jobIdVal = j.jobId || String(j.id);
   const inCart = getCartIds().includes(j.id);
   const isSaved = getSavedIds().includes(j.id);
-  const detail = (label, value) => `<div class="detail-item"><small>${label}</small><b>${value}</b></div>`;
+  const detail = (label, value) => `<div class="detail-item"><small>${label}</small><b>${escText(value)}</b></div>`;
 
   $("#modalContent").innerHTML = `
-    <div class="modal-org">${org}</div>
-    <h2 class="modal-title" id="modalTitle">${title}</h2>
-    <p class="modal-description">${bn ? j.description : j.descriptionEn}</p>
+    <div class="modal-org">${escText(org)}</div>
+    <h2 class="modal-title" id="modalTitle">${escText(title)}</h2>
     <div class="detail-grid">
-      ${detail(tr("vacancies"), bn ? j.vacancies : j.vacanciesEn)}
-      ${detail(tr("grade"), bn ? j.grade : j.gradeEn)}
-      ${detail(tr("salary"), bn ? j.salary : j.salaryEn)}
-      ${detail(tr("start"), bn ? j.start : j.startEn)}
-      ${detail(tr("end"), bn ? j.end : j.endEn)}
+      ${detail("Job ID", jobIdVal)}
+      ${detail(tr("start"), startDt)}
+      ${detail(tr("end"), endDt)}
       ${detail(tr("serviceChargeLabel"), formatPrice(j.fee || 99))}
     </div>
-    <h3 class="modal-section-title">${tr("duties")}</h3>
-    <p class="modal-description">${bn ? j.duties : j.dutiesEn}</p>
-    <h3 class="modal-section-title">${tr("requirements")}</h3>
-    <ul class="modal-list">${req.map(x => `<li>${x}</li>`).join("")}</ul>
     <div class="modal-actions">
       <button type="button" class="btn ${inCart ? "btn-cart-added" : "btn-primary"}" id="modalCartBtn">
         ${tr(inCart ? "addedToCart" : "addToCart")}
@@ -1653,7 +1657,7 @@ function openJob(id) {
       <button type="button" class="btn btn-outline" id="modalSaveBtn">
         ${isSaved ? "♥" : "♡"} ${tr(isSaved ? "savedJob" : "saveJob")}
       </button>
-      <a class="btn btn-ghost" href="${contactLinks.whatsapp}${encodeURIComponent((bn ? "আসসালামু আলাইকুম, আমি " : "Hello, I need support applying for ") + title)}" target="_blank" rel="noopener">${tr("apply")} ↗</a>
+      <a class="btn btn-ghost" href="${contactLinks.whatsapp}${encodeURIComponent((bn ? "আসসালামু আলাইকুম, আমি Job ID: " + jobIdVal + " (" + title + ") এর জন্য আবেদন করতে চাই" : "Hello, I need support applying for Job ID: " + jobIdVal + " (" + title + ")"))}" target="_blank" rel="noopener">${tr("apply")} ↗</a>
     </div>
     <p class="modal-disclaimer">${tr("disclaimer")}</p>
   `;
@@ -1812,7 +1816,7 @@ function openCheckout() {
           <div class="checkout-summary-list">
             ${cartJobs.map(j => `
               <div class="checkout-summary-item">
-                <span>${lang === "bn" ? j.title : j.titleEn}</span>
+                <span>${escText(lang === "bn" ? (j.jobDesignation || j.title) : (j.jobDesignationEn || j.titleEn))} (ID: ${escText(j.jobId || j.id)})</span>
                 <b>${formatPrice(j.fee || 99)}</b>
               </div>
             `).join("")}

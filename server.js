@@ -1373,38 +1373,45 @@ app.post('/api/reviews', requireAuth, async (req, res) => {
 });
 
 function mapDbJobToFrontend(row) {
+  const jobDesignation = row.title || '';
+  const jobDesignationEn = row.title_en || jobDesignation;
+  const ministryCompanyName = row.ministry || row.org || '';
+  const ministryCompanyNameEn = row.ministry_en || row.org_en || ministryCompanyName;
+  const applyStartDate = row.start_date || '';
+  const applyStartDateEn = row.start_en || applyStartDate;
+  const applyEndDate = row.end_date || row.deadline || '';
+  const applyEndDateEn = row.end_en || row.deadline_en || applyEndDate;
+  const shortFallback = ministryCompanyName ? ministryCompanyName.slice(0, 8) : 'GOV';
+  const shortEnFallback = ministryCompanyNameEn ? ministryCompanyNameEn.slice(0, 8) : 'GOV';
+
   return {
     id: Number(row.id),
-    org: row.org || '',
-    orgEn: row.org_en || row.org || '',
-    short: row.short_name || '',
-    shortEn: row.short_en || row.short_name || '',
-    title: row.title || '',
-    titleEn: row.title_en || row.title || '',
-    ministry: row.ministry || '',
-    ministryEn: row.ministry_en || row.ministry || '',
+    // 5 Simplified Public Fields (shown on Job Card)
+    jobDesignation,
+    jobDesignationEn,
+    ministryCompanyName,
+    ministryCompanyNameEn,
+    jobId: String(row.id),
+    applyStartDate,
+    applyStartDateEn,
+    applyEndDate,
+    applyEndDateEn,
+    // Backward-compatible aliases (no official_url / ministryApplicationLink exposed!)
+    title: jobDesignation,
+    titleEn: jobDesignationEn,
+    org: ministryCompanyName,
+    orgEn: ministryCompanyNameEn,
+    short: row.short_name || shortFallback,
+    shortEn: row.short_en || shortEnFallback,
     category: row.category || 'admin',
-    vacancies: row.vacancies || '',
-    vacanciesEn: row.vacancies_en || row.vacancies || '',
-    grade: row.grade || '',
-    gradeEn: row.grade_en || row.grade || '',
-    salary: row.salary || '',
-    salaryEn: row.salary_en || row.salary || '',
-    start: row.start_date || '',
-    startEn: row.start_en || row.start_date || '',
-    end: row.end_date || '',
-    endEn: row.end_en || row.end_date || '',
-    deadline: row.deadline || row.end_date || '',
-    deadlineEn: row.deadline_en || row.end_en || row.end_date || '',
-    status: row.status === 'soon' ? 'soon' : 'open',
-    fee: Number(row.fee ?? 99),
-    description: row.description || '',
-    descriptionEn: row.description_en || row.description || '',
-    requirements: Array.isArray(row.requirements) ? row.requirements : [],
-    requirementsEn: Array.isArray(row.requirements_en) ? row.requirements_en : [],
-    duties: row.duties || '',
-    dutiesEn: row.duties_en || row.duties || '',
-    official: row.official_url || '#',
+    start: applyStartDate,
+    startEn: applyStartDateEn,
+    end: applyEndDate,
+    endEn: applyEndDateEn,
+    deadline: applyEndDate,
+    deadlineEn: applyEndDateEn,
+    status: row.status || 'open',
+    fee: Number(row.fee ?? 99) || 99,
     isActive: row.is_active !== false
   };
 }
