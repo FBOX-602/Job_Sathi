@@ -717,7 +717,8 @@ async function resolveOrderItemsAndTotal(orderType, b, clientItems, fallbackAmou
   let computedTotal = 0;
   const normalizedItems = clientItems.map(it => {
     const dbJob = dbMap.get(Number(it.id));
-    const fee = dbJob ? Math.max(0, Math.round(Number(dbJob.fee || 0))) : Math.max(0, Math.round(Number(it.fee || 99)));
+    const dbFee = dbJob ? Math.round(Number(dbJob.fee || 0)) : 0;
+    const fee = dbJob ? (dbFee > 0 ? dbFee : 99) : Math.max(1, Math.round(Number(it.fee || 99)));
     computedTotal += fee;
     return {
       id: dbJob ? Number(dbJob.id) : (it.id ?? null),

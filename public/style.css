@@ -228,13 +228,15 @@ textarea {
   font-size: 13px;
 }
 
-.btn-light {
+.btn-light,
+.btn-lime {
   background: var(--lime);
   color: var(--green);
   font-weight: 700;
 }
 
-.btn-light:hover {
+.btn-light:hover,
+.btn-lime:hover {
   background: #d7f59d;
   transform: translateY(-2px);
 }
@@ -4227,6 +4229,336 @@ footer {
 
 .pay-inst-rules li:last-child {
   margin-bottom: 0;
+}
+
+/* =========================================================
+   INVOICE (PDF DOWNLOADABLE)
+   ========================================================= */
+.invoice-modal {
+  width: min(880px, 100%);
+  max-height: 94vh;
+  padding: 0;
+  overflow: hidden;
+  border-radius: 22px;
+  box-shadow: 0 30px 80px rgba(7, 28, 21, 0.3);
+}
+
+.invoice-modal .modal-close {
+  right: 20px;
+  top: 18px;
+  width: 36px;
+  height: 36px;
+  font-size: 24px;
+  background: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  z-index: 5;
+  transition: background 0.16s ease, transform 0.16s ease;
+}
+
+.invoice-modal .modal-close:hover {
+  background: rgba(255, 255, 255, 0.26);
+  transform: rotate(90deg);
+}
+
+.invoice-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 18px 22px;
+  background: linear-gradient(135deg, #0b3b2e 0%, #10493a 52%, #145b43 100%);
+}
+
+.invoice-toolbar h2 {
+  margin: 0;
+  font-family: Manrope, "Hind Siliguri", sans-serif;
+  font-size: 19px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: #ffffff;
+}
+
+.invoice-toolbar p {
+  margin: 3px 0 0;
+  font-size: 12.5px;
+  color: #cfe3d8;
+}
+
+.invoice-toolbar-actions {
+  display: flex;
+  gap: 9px;
+  flex-wrap: wrap;
+}
+
+.invoice-scroll {
+  max-height: calc(94vh - 82px);
+  overflow-y: auto;
+  padding: 26px 22px 28px;
+  background: #eef1ea;
+}
+
+.invoice-sheet {
+  width: 100%;
+  max-width: 760px;
+  margin: 0 auto;
+  background: #ffffff;
+  border-radius: 16px;
+  padding: 34px 34px 30px;
+  box-shadow: 0 12px 40px rgba(11, 59, 46, 0.12);
+  color: #1b2721;
+}
+
+.invoice-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 20px;
+  flex-wrap: wrap;
+  padding-bottom: 20px;
+  border-bottom: 2px solid #0b3b2e;
+}
+
+.invoice-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.invoice-brand img {
+  width: 46px;
+  height: 46px;
+  object-fit: contain;
+}
+
+.invoice-brand b {
+  display: block;
+  font-family: Manrope, "Hind Siliguri", sans-serif;
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: #0b3b2e;
+}
+
+.invoice-brand small {
+  display: block;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #6b7971;
+  margin-top: 2px;
+}
+
+.invoice-title-block {
+  text-align: right;
+}
+
+.invoice-title-block h3 {
+  margin: 0;
+  font-family: Manrope, "Hind Siliguri", sans-serif;
+  font-size: 27px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #0b3b2e;
+}
+
+.invoice-title-block p {
+  margin: 4px 0 0;
+  font-size: 12.5px;
+  color: #58675f;
+}
+
+.invoice-meta-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 22px;
+  margin: 22px 0 24px;
+}
+
+.invoice-meta-block h4 {
+  margin: 0 0 9px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #145b43;
+}
+
+.invoice-meta-block p {
+  margin: 0 0 4px;
+  font-size: 13px;
+  line-height: 1.6;
+  color: #33473c;
+}
+
+.invoice-meta-block b {
+  color: #111b15;
+}
+
+.invoice-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-bottom: 20px;
+}
+
+.invoice-table th {
+  text-align: left;
+  padding: 11px 12px;
+  background: #0b3b2e;
+  color: #ffffff;
+  font-size: 11.5px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.invoice-table th:first-child {
+  border-radius: 10px 0 0 0;
+}
+
+.invoice-table th:last-child {
+  border-radius: 0 10px 0 0;
+  text-align: right;
+}
+
+.invoice-table td {
+  padding: 12px;
+  border-bottom: 1px solid #e8ece4;
+  font-size: 13px;
+  color: #33473c;
+  vertical-align: top;
+}
+
+.invoice-table td:last-child {
+  text-align: right;
+  white-space: nowrap;
+  font-weight: 700;
+  color: #111b15;
+}
+
+.invoice-table .inv-serial {
+  width: 34px;
+  color: #8a968e;
+  font-weight: 600;
+}
+
+.invoice-table .inv-org {
+  display: block;
+  font-size: 11.5px;
+  color: #78857d;
+  margin-top: 3px;
+}
+
+.invoice-totals {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 22px;
+}
+
+.invoice-totals-box {
+  width: min(320px, 100%);
+}
+
+.invoice-total-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 8px 0;
+  font-size: 13.5px;
+  color: #46544b;
+}
+
+.invoice-total-row b {
+  font-family: Manrope, "Hind Siliguri", sans-serif;
+  font-weight: 700;
+  color: #111b15;
+}
+
+.invoice-total-row.is-discount b {
+  color: #a33333;
+}
+
+.invoice-total-row.is-grand {
+  margin-top: 6px;
+  padding: 13px 16px;
+  background: #0b3b2e;
+  border-radius: 12px;
+  font-size: 15px;
+  font-weight: 800;
+  color: #ffffff;
+}
+
+.invoice-total-row.is-grand b {
+  font-size: 20px;
+  font-weight: 800;
+  color: #c9ef83;
+}
+
+.invoice-note {
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: #f6faf5;
+  border: 1px solid #d7e5d0;
+  font-size: 12px;
+  line-height: 1.75;
+  color: #46544b;
+}
+
+.invoice-note b {
+  color: #0b3b2e;
+}
+
+.invoice-foot {
+  margin-top: 24px;
+  padding-top: 16px;
+  border-top: 1px solid #e8ece4;
+  display: flex;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  font-size: 11.5px;
+  color: #78857d;
+}
+
+.invoice-foot b {
+  color: #0b3b2e;
+}
+
+.invoice-busy {
+  display: none;
+  align-items: center;
+  gap: 9px;
+  font-size: 13px;
+  color: #58675f;
+}
+
+.invoice-busy.is-on {
+  display: inline-flex;
+}
+
+.invoice-busy i {
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  border: 2px solid #c9d8c2;
+  border-top-color: #0b3b2e;
+  animation: invoiceSpin 0.7s linear infinite;
+}
+
+@keyframes invoiceSpin {
+  to { transform: rotate(360deg); }
+}
+
+@media print {
+  body * { visibility: hidden !important; }
+  #invoiceModal, #invoiceModal * { visibility: visible !important; }
+  #invoiceModal { position: static !important; padding: 0 !important; background: #fff !important; }
+  .invoice-toolbar, .invoice-modal .modal-close { display: none !important; }
+  .invoice-scroll { max-height: none !important; overflow: visible !important; padding: 0 !important; background: #fff !important; }
+  .invoice-sheet { box-shadow: none !important; border-radius: 0 !important; max-width: 100% !important; padding: 0 !important; }
 }
 
 .promo-label {

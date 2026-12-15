@@ -591,6 +591,32 @@ const copy = {
     paymentMethodLabel: "পেমেন্ট মাধ্যম",
     sendOrderWaBtn: "WhatsApp-এ অর্ডার পাঠান ↗",
     goToProfileOrdersBtn: "প্রোফাইলে অর্ডার দেখুন →",
+    invoiceTitle: "ইনভয়েস",
+    invoiceSubtitle: "আবেদন সার্ভিসের ইনভয়েস",
+    invoiceBilledTo: "আবেদনকারীর তথ্য",
+    invoiceOrderMeta: "অর্ডারের তথ্য",
+    invoiceNoLabel: "ইনভয়েস নম্বর",
+    invoiceOrderIdLabel: "অর্ডার আইডি",
+    invoiceDateLabel: "তারিখ",
+    invoiceMethodLabel: "পেমেন্ট মাধ্যম",
+    invoiceTrxLabel: "ট্রানজেকশন আইডি",
+    invoiceStatusLabel: "পেমেন্ট স্ট্যাটাস",
+    invoiceItemsTitle: "সেবার বিবরণ",
+    invoiceColSerial: "ক্রম",
+    invoiceColService: "সেবা / চাকরির বিজ্ঞপ্তি",
+    invoiceColFee: "ফি",
+    invoiceSubtotalLabel: "উপমোট",
+    invoiceDiscountLabel: "ছাড়",
+    invoiceGrandLabel: "সর্বমোট পরিশোধযোগ্য",
+    invoiceNoteTitle: "বিবরণ:",
+    invoiceNoteText: "এই ইনভয়েসটি আবেদন সার্ভিসের ফি প্রদানের রসিদ হিসেবে প্রদান করা হয়েছে। পেমেন্ট যাচাই এডমিন করার পর স্ট্যাটাস আপডেট হবে।",
+    invoiceDownloadBtn: "পিডিএফ ডাউনলোড ↓",
+    invoicePrintBtn: "প্রিন্ট করুন",
+    invoiceCloseBtn: "বন্ধ করুন",
+    invoicePreparing: "পিডিএফ তৈরি হচ্ছে...",
+    invoicePdfError: "পিডিএফ তৈরি করা যায়নি। দয়া করে প্রিন্ট অপশন ব্যবহার করুন।",
+    invoiceBtn: "ইনভয়েস দেখুন",
+    invoiceBtnTitle: "ইনভয়েস দেখুন ও ডাউনলোড করুন",
 
     /* Google Auth & Personal Dashboard */
     continueWithGoogle: "Continue with Google",
@@ -1006,6 +1032,32 @@ const copy = {
     paymentMethodLabel: "Payment Method",
     sendOrderWaBtn: "Send Order on WhatsApp ↗",
     goToProfileOrdersBtn: "View Orders in Profile →",
+    invoiceTitle: "Invoice",
+    invoiceSubtitle: "Application Service Invoice",
+    invoiceBilledTo: "Billed To",
+    invoiceOrderMeta: "Order Details",
+    invoiceNoLabel: "Invoice No",
+    invoiceOrderIdLabel: "Order ID",
+    invoiceDateLabel: "Date",
+    invoiceMethodLabel: "Payment Method",
+    invoiceTrxLabel: "Transaction ID",
+    invoiceStatusLabel: "Payment Status",
+    invoiceItemsTitle: "Service Details",
+    invoiceColSerial: "#",
+    invoiceColService: "Service / Circular",
+    invoiceColFee: "Fee",
+    invoiceSubtotalLabel: "Subtotal",
+    invoiceDiscountLabel: "Discount",
+    invoiceGrandLabel: "Total Payable",
+    invoiceNoteTitle: "Note:",
+    invoiceNoteText: "This invoice is issued as a receipt of the application service fee. The payment status will be updated after admin verification.",
+    invoiceDownloadBtn: "Download PDF ↓",
+    invoicePrintBtn: "Print",
+    invoiceCloseBtn: "Close",
+    invoicePreparing: "Preparing PDF...",
+    invoicePdfError: "Could not generate the PDF. Please use the print option instead.",
+    invoiceBtn: "View Invoice",
+    invoiceBtnTitle: "View and download invoice",
 
     /* Google Auth & Personal Dashboard */
     continueWithGoogle: "Continue with Google",
@@ -1608,6 +1660,7 @@ function renderSavedAndOrders() {
             <div class="order-card-foot">
               <span>${escText(ord.method)}${ord.trxId ? ` • TrxID: ${escText(ord.trxId)}` : ""}${ord.promoCode ? ` • Promo: ${escText(ord.promoCode)} (-${formatPrice(ord.discountAmount || 0)})` : ""}${ord.date ? ` • ${escText(ord.date)}` : ""}</span>
               <div style="display:flex;align-items:center;gap:10px;">
+                <button type="button" class="btn btn-outline" style="padding:4px 10px;font-size:11px;" data-invoice-order="${escText(ord.id)}" title="${escText(tr("invoiceBtnTitle"))}">${escText(tr("invoiceBtn"))}</button>
                 ${canReview ? `<button type="button" class="btn btn-outline" style="padding:4px 10px;font-size:11px;" data-review-order="${escText(ord.id)}">★ ${bn ? "রিভিউ দিন" : "Leave Review"}</button>` : ""}
                 ${ord.hasReview ? `<span class="reviewed-chip">★ ${bn ? "রিভিউ দেওয়া হয়েছে" : "Reviewed"}</span>` : ""}
                 <strong>${formatPrice(ord.total)}</strong>
@@ -1639,6 +1692,12 @@ function renderSavedAndOrders() {
       });
       ordersContainer.querySelectorAll("[data-review-order]").forEach(btn => {
         btn.addEventListener("click", () => openReviewModal(btn.dataset.reviewOrder));
+      });
+      ordersContainer.querySelectorAll("[data-invoice-order]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const ord = findOrderById(btn.dataset.invoiceOrder);
+          if (ord) openInvoiceModal(ord);
+        });
       });
     }
   }
@@ -1993,8 +2052,10 @@ function openCheckout() {
 
     const itemsPayload = cartJobs.map(j => ({
       id: j.id,
-      title: j.title,
-      titleEn: j.titleEn,
+      title: j.jobDesignation || j.title,
+      titleEn: j.jobDesignationEn || j.titleEn || j.jobDesignation || j.title,
+      org: j.ministryCompanyName || j.org || "",
+      orgEn: j.ministryCompanyNameEn || j.orgEn || "",
       fee: j.fee || 99
     }));
 
@@ -2083,12 +2144,34 @@ function openCheckout() {
           <div class="detail-item"><small>${tr("workStatusLabel")}</small><b>${tr("statusPending")}</b></div>
         </div>
         <div class="modal-actions" style="justify-content:center;">
+          <button type="button" class="btn btn-lime" id="successInvoiceBtn">${escText(tr("invoiceDownloadBtn"))}</button>
           ${prefilledFormUrl ? `<a class="btn btn-ghost" href="${prefilledFormUrl}" target="_blank" rel="noopener">${tr("openPrefilledFormBtn")}</a>` : ""}
           <a class="btn btn-primary" href="${contactLinks.whatsapp}${encodeURIComponent(waText)}" target="_blank" rel="noopener">${tr("sendOrderWaBtn")}</a>
           <a class="btn btn-outline" href="profile.html#saved-jobs">${tr("goToProfileOrdersBtn")}</a>
         </div>
       </div>
     `;
+
+    $("#successInvoiceBtn")?.addEventListener("click", () => {
+      const ord = findOrderById(submittedOrderId) || {
+        id: submittedOrderId,
+        name,
+        phone,
+        email,
+        method,
+        trxId,
+        promoCode: promoState.code || "",
+        originalAmount: total,
+        discountAmount: promoState.discountAmount || 0,
+        total: finalPayable,
+        paymentStatus: "Pending",
+        workStatus: "Pending",
+        orderType: "job_bundle",
+        date: dateStr,
+        items: itemsPayload
+      };
+      openInvoiceModal(ord);
+    });
   });
 
   $("#checkoutModal").hidden = false;
@@ -3317,11 +3400,33 @@ function openServiceRequestModal(serviceId) {
             <div class="detail-item"><small>${tr("workStatusLabel")}</small><b>${tr("statusPending")}</b></div>
           </div>
           <div class="modal-actions" style="justify-content:center;">
+            <button type="button" class="btn btn-lime" id="srvSuccessInvoiceBtn">${escText(tr("invoiceDownloadBtn"))}</button>
             <a class="btn btn-primary" href="${contactLinks.whatsapp}${encodeURIComponent(waOrderText)}" target="_blank" rel="noopener">${tr("sendOrderWaBtn")}</a>
             <a class="btn btn-outline" href="profile.html#saved-jobs">${tr("goToProfileOrdersBtn")}</a>
           </div>
         </div>
       `;
+
+      $("#srvSuccessInvoiceBtn")?.addEventListener("click", () => {
+        const ord = findOrderById(submittedOrderId) || {
+          id: submittedOrderId,
+          name,
+          phone,
+          email,
+          method,
+          trxId,
+          promoCode: promoState.code || "",
+          originalAmount: priceNum,
+          discountAmount: promoState.discountAmount || 0,
+          total: finalPayable,
+          paymentStatus: "Pending",
+          workStatus: "Pending",
+          orderType: "digital_service",
+          date: new Date().toLocaleDateString(lang === "bn" ? "bn-BD" : "en-GB"),
+          items: [{ title, titleEn: title, org: "", fee: priceNum }]
+        };
+        openInvoiceModal(ord);
+      });
     } catch (err) {
       if (submitBtn) {
         submitBtn.disabled = false;
@@ -3711,6 +3816,304 @@ function initPageLoader() {
       setTimeout(hide, 2500);
     } catch (_) {}
   });
+}
+
+/* =========================================================
+   INVOICE MODULE — printable + PDF downloadable invoice
+   ========================================================= */
+const INVOICE_LIBS = {
+  jspdf: "https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js",
+  html2canvas: "https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"
+};
+
+let invoiceLibPromise = null;
+
+function loadInvoiceLibs() {
+  if (window.jspdf && window.html2canvas) return Promise.resolve(true);
+  if (invoiceLibPromise) return invoiceLibPromise;
+
+  invoiceLibPromise = (async () => {
+    const load = (src) => new Promise((resolve, reject) => {
+      const s = document.createElement("script");
+      s.src = src;
+      s.async = true;
+      s.onload = () => resolve(true);
+      s.onerror = () => reject(new Error("lib load failed"));
+      document.head.appendChild(s);
+    });
+    try {
+      if (!window.jspdf) await load(INVOICE_LIBS.jspdf);
+      if (!window.html2canvas) await load(INVOICE_LIBS.html2canvas);
+      return Boolean(window.jspdf && window.html2canvas);
+    } catch (_) {
+      return false;
+    }
+  })();
+
+  return invoiceLibPromise;
+}
+
+function invoiceNumberFor(orderId) {
+  const raw = String(orderId || "INV").replace(/[^a-zA-Z0-9]/g, "");
+  const digits = (String(orderId || "").match(/\d+/g) || []).join("") || "0";
+  return `INV-${raw.slice(-6).toUpperCase() || "JS"}-${digits.slice(-6).padStart(6, "0")}`;
+}
+
+function normalizeInvoiceItems(order) {
+  const items = Array.isArray(order.items) ? order.items : [];
+  if (items.length) {
+    return items.map(it => ({
+      title: String(it.title || it.titleEn || "আবেদন সার্ভিস"),
+      titleEn: String(it.titleEn || it.title || "Application Service"),
+      org: String(it.org || it.orgEn || ""),
+      fee: Number(it.fee || 0)
+    }));
+  }
+  return [{
+    title: order.orderType === "digital_service" ? (order.serviceTitle || "ডিজিটাল সার্ভিস") : "আবেদন সার্ভিস",
+    titleEn: order.orderType === "digital_service" ? (order.serviceTitle || "Digital Service") : "Application Service",
+    org: "",
+    fee: Number(order.originalAmount || order.total || 0)
+  }];
+}
+
+function buildInvoiceHtml(order, opts = {}) {
+  const bn = opts.bn !== undefined ? opts.bn : (lang === "bn");
+  const items = normalizeInvoiceItems(order);
+  const subtotal = Number(order.originalAmount ?? items.reduce((s, i) => s + i.fee, 0));
+  const discount = Number(order.discountAmount || 0);
+  const grand = Number(order.total ?? (subtotal - discount));
+  const invNo = invoiceNumberFor(order.id);
+  const dateText = order.date || new Date().toLocaleDateString(bn ? "bn-BD" : "en-GB");
+  const money = (n) => (bn ? "৳" + toBnDigits(n) : "৳" + String(n));
+
+  const rows = items.map((it, idx) => `
+    <tr>
+      <td class="inv-serial">${bn ? toBnDigits(idx + 1) : idx + 1}</td>
+      <td>
+        ${escText(bn ? it.title : it.titleEn)}
+        ${it.org ? `<span class="inv-org">${escText(it.org)}</span>` : ""}
+      </td>
+      <td>${escText(money(it.fee))}</td>
+    </tr>
+  `).join("");
+
+  return `
+    <article class="invoice-sheet" id="invoiceSheet">
+      <header class="invoice-head">
+        <div class="invoice-brand">
+          <img src="/logo.svg" alt="My Application">
+          <div>
+            <b>${bn ? "আমাদের আবেদন" : "My Application"}</b>
+            <small>${bn ? "আবেদন সহায়তা সার্ভিস" : "Application Support Service"}</small>
+          </div>
+        </div>
+        <div class="invoice-title-block">
+          <h3>${escText(tr("invoiceTitle"))}</h3>
+          <p>${escText(tr("invoiceSubtitle"))}</p>
+        </div>
+      </header>
+
+      <section class="invoice-meta-grid">
+        <div class="invoice-meta-block">
+          <h4>${escText(tr("invoiceBilledTo"))}</h4>
+          <p><b>${escText(order.name || "")}</b></p>
+          <p>${escText(order.phone || "")}</p>
+          <p>${escText(order.email || "")}</p>
+        </div>
+        <div class="invoice-meta-block">
+          <h4>${escText(tr("invoiceOrderMeta"))}</h4>
+          <p>${escText(tr("invoiceNoLabel"))}: <b>${escText(invNo)}</b></p>
+          <p>${escText(tr("invoiceOrderIdLabel"))}: <b>${escText(order.id || "")}</b></p>
+          <p>${escText(tr("invoiceDateLabel"))}: <b>${escText(dateText)}</b></p>
+          <p>${escText(tr("invoiceMethodLabel"))}: <b>${escText(order.method || "")}</b></p>
+          ${order.trxId ? `<p>${escText(tr("invoiceTrxLabel"))}: <b>${escText(order.trxId)}</b></p>` : ""}
+          <p>${escText(tr("invoiceStatusLabel"))}: <b>${escText(order.paymentStatus || "Pending")}</b></p>
+        </div>
+      </section>
+
+      <table class="invoice-table">
+        <thead>
+          <tr>
+            <th>${escText(tr("invoiceColSerial"))}</th>
+            <th>${escText(tr("invoiceColService"))}</th>
+            <th>${escText(tr("invoiceColFee"))}</th>
+          </tr>
+        </thead>
+        <tbody>${rows}</tbody>
+      </table>
+
+      <div class="invoice-totals">
+        <div class="invoice-totals-box">
+          <div class="invoice-total-row">
+            <span>${escText(tr("invoiceSubtotalLabel"))}</span>
+            <b>${escText(money(subtotal))}</b>
+          </div>
+          ${discount > 0 ? `
+          <div class="invoice-total-row is-discount">
+            <span>${escText(tr("invoiceDiscountLabel"))}${order.promoCode ? ` (${escText(order.promoCode)})` : ""}</span>
+            <b>- ${escText(money(discount))}</b>
+          </div>` : ""}
+          <div class="invoice-total-row is-grand">
+            <span>${escText(tr("invoiceGrandLabel"))}</span>
+            <b>${escText(money(grand))}</b>
+          </div>
+        </div>
+      </div>
+
+      <div class="invoice-note">
+        <b>${escText(tr("invoiceNoteTitle"))}</b> ${escText(tr("invoiceNoteText"))}
+      </div>
+
+      <footer class="invoice-foot">
+        <span>${escText(tr("invoiceNoLabel"))}: <b>${escText(invNo)}</b></span>
+        <span>${escText(tr("invoiceDateLabel"))}: <b>${escText(dateText)}</b></span>
+        <span>${bn ? "ধন্যবাদ — আমাদের আবেদন" : "Thank you — My Application"}</span>
+      </footer>
+    </article>
+  `;
+}
+
+function ensureInvoiceModal() {
+  if ($("#invoiceModal")) return;
+  document.body.insertAdjacentHTML("beforeend", `
+    <div class="modal-backdrop" id="invoiceModal" hidden>
+      <section class="job-modal invoice-modal" role="dialog" aria-modal="true" aria-labelledby="invoiceModalTitle">
+        <button type="button" class="modal-close" id="invoiceCloseBtn" aria-label="Close">×</button>
+        <div class="invoice-toolbar">
+          <div>
+            <h2 id="invoiceModalTitle">${escText(tr("invoiceTitle"))}</h2>
+            <p id="invoiceBusyText" class="invoice-busy"><i></i>${escText(tr("invoicePreparing"))}</p>
+          </div>
+          <div class="invoice-toolbar-actions">
+            <button type="button" class="btn btn-lime" id="invoicePdfBtn">${escText(tr("invoiceDownloadBtn"))}</button>
+            <button type="button" class="btn btn-outline" id="invoicePrintBtn" style="background:#ffffff;color:#0b3b2e;border-color:#cfd8c9;">${escText(tr("invoicePrintBtn"))}</button>
+            <button type="button" class="btn btn-outline" id="invoiceCancelBtn" style="background:#ffffff;color:#0b3b2e;border-color:#cfd8c9;">${escText(tr("invoiceCloseBtn"))}</button>
+          </div>
+        </div>
+        <div class="invoice-scroll" id="invoiceContent"></div>
+      </section>
+    </div>
+  `);
+
+  $("#invoiceCloseBtn")?.addEventListener("click", closeInvoiceModal);
+  $("#invoiceCancelBtn")?.addEventListener("click", closeInvoiceModal);
+  $("#invoiceModal")?.addEventListener("click", e => {
+    if (e.target === $("#invoiceModal")) closeInvoiceModal();
+  });
+  $("#invoicePrintBtn")?.addEventListener("click", () => {
+    window.print();
+  });
+  $("#invoicePdfBtn")?.addEventListener("click", () => downloadInvoicePdf());
+}
+
+function closeInvoiceModal() {
+  const modal = $("#invoiceModal");
+  if (!modal) return;
+  modal.hidden = true;
+  document.body.style.overflow = "";
+}
+
+let activeInvoiceOrder = null;
+
+function openInvoiceModal(order) {
+  if (!order) return;
+  ensureInvoiceModal();
+  activeInvoiceOrder = order;
+  $("#invoiceContent").innerHTML = buildInvoiceHtml(order);
+  $("#invoiceModal").hidden = false;
+  document.body.style.overflow = "hidden";
+}
+
+async function downloadInvoicePdf() {
+  const sheet = $("#invoiceSheet");
+  const btn = $("#invoicePdfBtn");
+  const busy = $("#invoiceBusyText");
+  if (!sheet || !activeInvoiceOrder) return;
+
+  const ready = await loadInvoiceLibs();
+  if (!ready) {
+    alert(tr("invoicePdfError"));
+    return;
+  }
+
+  if (busy) busy.classList.add("is-on");
+  if (btn) btn.disabled = true;
+
+  try {
+    const canvas = await window.html2canvas(sheet, {
+      scale: 2,
+      backgroundColor: "#ffffff",
+      useCORS: true,
+      logging: false
+    });
+    const { jsPDF } = window.jspdf;
+    const imgData = canvas.toDataURL("image/jpeg", 0.96);
+    const pdf = new jsPDF("p", "mm", "a4");
+    const pdfW = pdf.internal.pageSize.getWidth();
+    const pdfH = pdf.internal.pageSize.getHeight();
+    const imgW = pdfW - 16;
+    const imgH = (canvas.height * imgW) / canvas.width;
+
+    if (imgH <= pdfH - 16) {
+      pdf.addImage(imgData, "JPEG", 8, 8, imgW, imgH, undefined, "FAST");
+    } else {
+      let remaining = imgH;
+      let offset = 0;
+      while (remaining > 0) {
+        pdf.addImage(imgData, "JPEG", 8, 8 + offset, imgW, imgH, undefined, "FAST");
+        remaining -= (pdfH - 16);
+        offset -= (pdfH - 16);
+        if (remaining > 0) pdf.addPage();
+      }
+    }
+
+    const invNo = invoiceNumberFor(activeInvoiceOrder.id);
+    pdf.save(`${invNo}.pdf`);
+  } catch (_) {
+    alert(tr("invoicePdfError"));
+  } finally {
+    if (busy) busy.classList.remove("is-on");
+    if (btn) btn.disabled = false;
+  }
+}
+
+function findOrderById(orderId) {
+  if (!orderId) return null;
+  const cloud = Array.isArray(currentCloudOrders) ? currentCloudOrders : [];
+  const c = cloud.find(o => String(o.order_id) === String(orderId));
+  if (c) {
+    return {
+      id: c.order_id,
+      name: c.customer_name || "",
+      phone: c.phone_number || "",
+      email: c.email || "",
+      method: c.payment_method || "",
+      trxId: c.trx_id || "",
+      promoCode: c.promo_code || "",
+      originalAmount: Number(c.original_amount || c.amount || 0),
+      discountAmount: Number(c.discount_amount || 0),
+      total: Number(c.amount || 0),
+      paymentStatus: c.payment_status || "Pending",
+      workStatus: c.work_status || "Pending",
+      orderType: c.order_type || "job_bundle",
+      date: c.created_at ? new Date(c.created_at).toLocaleDateString(lang === "bn" ? "bn-BD" : "en-GB") : "",
+      items: Array.isArray(c.items) ? c.items : []
+    };
+  }
+  const local = getOrders().find(o => String(o.id) === String(orderId));
+  if (local) {
+    return {
+      ...local,
+      orderType: local.orderType || "job_bundle",
+      originalAmount: Number(local.originalAmount ?? local.total ?? 0),
+      discountAmount: Number(local.discountAmount || 0),
+      total: Number(local.total ?? 0),
+      paymentStatus: local.paymentStatus || local.status || "Pending",
+      workStatus: local.workStatus || "Pending"
+    };
+  }
+  return null;
 }
 
 initPageLoader();
