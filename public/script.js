@@ -2061,6 +2061,7 @@ function openCheckout() {
 
     const finalPayable = promoState.finalAmount ?? total;
 
+    let savedInDb = false;
     let syncedToSheet = false;
     let syncErrorMsg = "";
     try {
@@ -2080,9 +2081,12 @@ function openCheckout() {
           items: itemsPayload
         })
       });
+      savedInDb = Boolean(apiRes.savedInDb);
       syncedToSheet = Boolean(apiRes.syncedToSheet);
-      if (!syncedToSheet && (apiRes.sheetError || apiRes.dbError)) {
-        syncErrorMsg = apiRes.sheetError || apiRes.dbError;
+      if (apiRes.dbError) {
+        syncErrorMsg = apiRes.dbError;
+      } else if (!syncedToSheet && apiRes.sheetError) {
+        syncErrorMsg = apiRes.sheetError;
       }
     } catch (err) {
       if (submitBtn) {
@@ -2136,7 +2140,7 @@ function openCheckout() {
         <div class="success-badge">⏳</div>
         <h2 class="modal-title" id="checkoutTitle">${tr("paymentSuccessTitle")}</h2>
         <p class="modal-description">${tr("paymentSuccessText")}</p>
-        ${syncErrorMsg ? `<p class="modal-disclaimer" style="color:#a33333;">${syncErrorMsg}</p>` : (!syncedToSheet && !isFormConfigured ? `<p class="modal-disclaimer">${tr("paymentPendingSetupNote")}</p>` : "")}
+        ${syncErrorMsg ? `<p class="modal-disclaimer" style="color:#a33333;">${syncErrorMsg}</p>` : (!savedInDb && !syncedToSheet && !isFormConfigured ? `<p class="modal-disclaimer">${tr("paymentPendingSetupNote")}</p>` : "")}
         <div class="detail-grid" style="text-align:left;">
           <div class="detail-item"><small>${tr("orderIdLabel")}</small><b>${submittedOrderId}</b></div>
           <div class="detail-item"><small>${tr("paymentMethodLabel")}</small><b>${method} • ${formatPrice(finalPayable)}${promoState.code ? ` (${escText(promoState.code)})` : ""}</b></div>

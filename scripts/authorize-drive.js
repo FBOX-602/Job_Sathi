@@ -23,8 +23,7 @@ const authUrl = oauth2Client.generateAuthUrl({
   access_type: 'offline',
   prompt: 'consent',
   scope: [
-    'https://www.googleapis.com/auth/drive.file',
-    'https://www.googleapis.com/auth/spreadsheets'
+    'https://www.googleapis.com/auth/drive.file'
   ]
 });
 
@@ -61,6 +60,7 @@ const server = http.createServer(async (req, res) => {
     }
 
     process.env.GOOGLE_DRIVE_REFRESH_TOKEN = tokens.refresh_token;
+    delete process.env.GOOGLE_DRIVE_ROOT_FOLDER_ID;
     oauth2Client.setCredentials(tokens);
     const drive = google.drive({ version: 'v3', auth: oauth2Client });
     const rootFolderId = await ensureRootStorageFolder(drive);
@@ -72,9 +72,6 @@ const server = http.createServer(async (req, res) => {
 
     envText = upsertEnvVar(envText, 'GOOGLE_DRIVE_REFRESH_TOKEN', tokens.refresh_token);
     envText = upsertEnvVar(envText, 'GOOGLE_DRIVE_ROOT_FOLDER_ID', rootFolderId);
-    if (!/^GOOGLE_SHEET_ID=/m.test(envText)) {
-      envText = upsertEnvVar(envText, 'GOOGLE_SHEET_ID', '1pB3idlbA4_SJDcv2JVuCRDdtNLh5pJ4yzr5GvWeUaXA');
-    }
     fs.writeFileSync(envPath, envText, 'utf8');
 
     res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
@@ -91,6 +88,6 @@ const server = http.createServer(async (req, res) => {
 });
 
 server.listen(port, '127.0.0.1', () => {
-  console.log('\nOpen this URL in your browser as the Drive owner (fmdomar602@gmail.com) and approve access:\n');
+  console.log('\nOpen this URL in your browser as the Drive owner and approve access:\n');
   console.log(authUrl + '\n');
 });
