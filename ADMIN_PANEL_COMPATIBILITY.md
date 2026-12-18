@@ -201,3 +201,12 @@ None of these touch the schema, so the existing database stays exactly as it is.
 সাইটের টেবিলে কোনো সারি মুছিনি, সরাইনি — কোনো `DELETE`/`TRUNCATE`/`DROP`, `db push` বা মাইগ্রেশন কখনো চালানো হয়নি। প্যানেলে জমা হওয়া ডেটা `job_circulars` / `service_packages`-এ অক্ষত আছে; সাইট প্রতি রিকোয়েস্টে সেখান থেকেই পড়ে (`Cache-Control: no-store`)।
 
 লাইভ যাচাইয়ের একমাত্র ধাপ (ব্রাউজারে): `https://myapplication.mdomar.com/api/jobs` → `"jobs"` অ্যারে হলে ডেটা আসছে, `null` হলে সাইটের `SUPABASE_SERVICE_ROLE_KEY` সমস্যা।
+
+---
+
+## 12. প্যানেল এখন নিজের ডোমেইনে (2026-12-18)
+
+- `admin.mdomar.com` → `job-shatha-admin` প্রকল্পে যোগ করা হয়েছে (`verified: true`, `misconfigured: false`, SSL স্বয়ংক্রিয়ভাবে ইস্যু হয়)।
+- প্যানেল আগের মতোই **নিজের সার্ভার** (`job-shatha-admin`) চালায়, শুধু এখন আপনার ডোমেইন থেকে খোলে: `https://admin.mdomar.com`
+- ডেটা-সংযোগ অপরিবর্তিত: প্যানেল ও সাইট একই Supabase (`swjlannnkyjmvwfzhmpp`) — সাইট প্রতি রিকোয়েস্টে `job_circulars` পড়ে, তাই প্যানেলে সেভ/পাবলিশ করা সার্কুলার রিলোডেই সাইটে আসে।
+- সাইটের `SUPABASE_SERVICE_ROLE_KEY` ২০২৬-১২-১৮ তারিখে নতুন করে বসানো হয়েছে এবং প্রোডাকশন রিডিপ্লয় (`dpl_6ztCq…`) হয়েছে — এর আগে key কাজ না করায় সাইট ডেমো ডেটা (৬টি) দেখাচ্ছিল।
