@@ -131,3 +131,44 @@ None of these touch the schema, so the existing database stays exactly as it is.
 - No SQL was executed, no migration applied, no `db push` / `db reset` / `prisma` command (this repo has no ORM).
 - The admin repository was cloned to a temporary directory for reading only; **nothing was committed or pushed there**.
 - No change to either deployment.
+
+---
+
+## 9. "প্যানেলের জব সাইটে দেখা যাচ্ছে না" — কারণ ও নির্ণয় (2026-12-18 যোগ)
+
+### যেটা নিশ্চিতভাবে জানা গেল
+
+| তথ্য | মান |
+| --- | --- |
+| সাইটের প্রকল্প | `job-sathi` (`prj_sl7c9…`) |
+| সাইটের `SUPABASE_URL` | `https://swjlannnkyjmvwfzhmpp.supabase.co` (**plain** env, পাঠযোগ্য) |
+| সাইটের verdict এন্ডপয়েন্ট | `/api/public-config` → `backendReady` (DB কানেক্টেড কি না) · `/api/jobs` → আসল জব লিস্ট |
+| প্যানেলের প্রকল্প | `job-shatha-admin` (`prj_tAws…`), production `READY/PROMOTED` |
+| প্যানেলের `SUPABASE_URL` | env-এ **আছে**, কিন্তু `encrypted` — মান পাঠা যায় না (ইচ্ছাকৃতভাবে পড়িনি) |
+| সাইটের `GOOGLE_SHEET_ID` | `1pB3idlbA4_SJDcv…UaXA` — **প্যানেলের `lib/sheetsStorage.js:3`-এ হার্ডকোড করা একই আইডি** → প্যানেল এই প্রজেক্টের জন্যই বানানো |
+| সাইটের `CREDENTIAL_ENCRYPTION_KEY` মন্তব্য | "AES-256-GCM key **shared with Admin Desk**" |
+| Deployment Protection | `all_except_custom_domains` → **কাস্টম ডোমেইন `myapplication.mdomar.com` পাবলিক**; শুধু `*.vercel.app` লগইন চায় |
+
+অর্থাৎ কোড-আর্কিটেকচার ঠিক আছে; **একমাত্র অজানা হলো প্যানেলের `SUPABASE_URL`-এর মান সাইটের মতোই কি না**। ওটা প্রতি-প্রজেক্ট env, আর Vercel-এ এটা `encrypted` টাইপ, তাই তুলনা করতে হলে হয় আপনি Vercel UI-তে দেখবেন, নয় Supabase ড্যাশবোর্ডে ডেটা মিলিয়ে দেখতে হবে।
+
+### সাইট কীভাবে জব দেখায় (কোড অনুযায়ী)
+
+1. `GET /api/jobs` → `job_circulars` থেকে `select('*').eq('is_active', true).order('id')` (`routes/publicRoutes.js:44-58`)।
+2. `client` না থাকলে (service key নেই) রেসপন্স `{ jobs: null }` → `public/script.js:4063` চেক করে `Array.isArray && length > 0`, নাহলে **বিল্ট-ইন ডেমো জব** দেখিয়ে দেয় (কোনো এরর দেখায় না)।
+3. হোমপেজে সর্বোচ্চ **৬টা** কার্ড (`data-limit="6"`, ক্যাটাগরিতে ৪) — বাকিগুলো `jobs.html`-এ "See More Circulars" দিয়ে।
+4. প্যানেল প্রতিটি জব `category: 'admin'` দিয়ে লেখে — তাই সব প্যানেল-জব "প্রশাসনিক" চিপে পড়ে।
+
+### ৩ ধাপের নির্ণয় (আপনার ব্রাউজারে, ~১ মিনিট)
+
+| ধাপ | কী করবেন | কী বোঝা যাবে |
+| --- | --- | --- |
+| ১ | খুলুন `https://myapplication.mdomar.com/api/public-config` | `"backendReady": true` না হলে সাইটের DB কানেকশনই নেই (env/ডিপ্লয় সমস্যা) |
+| ২ | খুলুন `https://myapplication.mdomar.com/api/jobs` | `"jobs": null` → সার্ভারে Supabase client নেই · `"jobs": []` → **ভিন্ন/খালি ডেটাবেস** · লম্বা লিস্ট → ডেটা আসছে, সমস্যা UI-তে |
+| ৩ | Supabase ড্যাশবোর্ড (প্রজেক্ট `swjlannnkyjmvwfzhmpp`) → Table editor → `job_circulars` | সারি সংখ্যা + `is_active` দেখুন। প্যানেলে যে জবগুলো দেখছেন সেগুলো এখানে আছে কি না |
+
+### ফলাফল অনুযায়ী সমাধান
+
+- **ধাপ ৩-এ জব নেই** → প্যানেলের `SUPABASE_URL` অন্য প্রজেক্টে পয়েন্ট করা। Vercel → `job-shatha-admin` → Settings → Environment Variables → `SUPABASE_URL` বদলে সাইটের URL দিন, তারপর Redeploy। (এই পরিবর্তনটা আমি করব না — env বদলানো আপনার সম্মতি সাপেক্ষ।)
+- **ধাপ ৩-এ জব আছে কিন্তু `is_active = false`** → প্যানেলের জব লিস্টে "পাবলিশ করুন" চাপুন (সাইট শুধু `is_active = true` দেখায়)।
+- **ধাপ ২-এ লম্বা লিস্ট কিন্তু পেজে কম** → বাগ নয়, ডিজাইন: হোমপেজে ৬টা, পুরো লিস্ট `jobs.html`-এ (আপনার দেওয়া ব্রিফ অনুযায়ী)।
+- **জব দেখাচ্ছে কিন্তু কার্ড ফাঁকা** (বেতন/বিবরণ নেই) → §4-এর `buildDbJobPayload` ওভাররাইট বাগ।
