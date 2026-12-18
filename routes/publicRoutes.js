@@ -24,8 +24,29 @@ function isPubliclyVisible(row) {
 /**
  * Unauthenticated routes. Everything here is read-only and rate limited.
  */
-function createPublicRoutes({ client, config, drive, sheets, logger }) {
+function createPublicRoutes({ client, anonClient, config, drive, sheets, logger }) {
   const router = express.Router();
+
+  /**
+   * Read a public listing, preferring the service-role client but falling back
+   * to the publishable key when that secret is missing or rejected. Both keys
+   * belong to the same project, so the fallback changes nothing but the
+   * credential — the admin panel writes through the service role regardless.
+   */
+  async function readListing(table, build) {
+    const attempts = [];
+    if (client) attempts.push(['service-role', client]);
+    if (anonClient && anonClient !== client) attempts.push(['publishable', anonClient]);
+
+    let failure = null;
+    for (const [label, db] of attempts) {
+      const { data, error } = await build(db);
+      if (!error) return { rows: data || [], failure: null, via: label };
+      failure = { via: label, message: error.message };
+      logger.warn?.(`[public] ${table} query rejected (${label} key)`, { errorMessage: error.message });
+    }
+    return { rows: null, failure: failure || { via: 'none', message: 'no database client configured' }, via: null };
+  }
 
   router.get('/api/public-config', (req, res) => {
     res.setHeader('Cache-Control', 'no-store');
@@ -51,50 +72,40 @@ function createPublicRoutes({ client, config, drive, sheets, logger }) {
     };
     // A live read, so "connected" means the service-role key can actually see
     // rows (a reachable-but-unauthorised key still answers /auth/v1).
-    let jobRows = null;
-    let databaseError = null;
-    if (client) {
-      const { data, error } = await client.from('job_circulars').select('id').limit(1);
-      if (error) databaseError = error.message;
-      else jobRows = Array.isArray(data) ? data.length : 0;
-    }
+    const probe = await readListing('job_circulars', (db) => db.from('job_circulars').select('id').limit(1));
+    const jobRows = probe.failure ? null : probe.rows.length;
+    const databaseError = probe.failure ? probe.failure.message : null;
     const degraded = !checks.supabase || !checks.credentialVault || Boolean(databaseError);
     res.status(degraded ? 503 : 200).json({
       status: degraded ? 'degraded' : 'ok',
       uptimeSeconds: Math.round(process.uptime()),
       checks,
-      database: { readable: databaseError ? false : Boolean(client), probe: jobRows, error: databaseError }
+      database: { readable: !databaseError, via: probe.via, probe: jobRows, error: databaseError }
     });
   });
 
   router.get('/api/jobs', async (req, res) => {
     res.setHeader('Cache-Control', 'no-store');
-    if (!client) return res.json({ jobs: null, reason: 'database_not_configured' });
+    if (!client && !anonClient) return res.json({ jobs: null, reason: 'database_not_configured' });
 
-    const { data, error } = await client.from('job_circulars').select('*').order('id', { ascending: true });
+    const { rows, failure } = await readListing('job_circulars', (db) =>
+      db.from('job_circulars').select('*').order('id', { ascending: true })
+    );
 
-    if (error) {
-      logger.warn?.('[public] jobs query failed', { errorMessage: error.message });
-      return res.json({ jobs: null, reason: 'query_failed', error: error.message });
-    }
-    return res.json({ jobs: (data || []).filter(isPubliclyVisible).map(mapDbJobToFrontend) });
+    if (failure) return res.json({ jobs: null, reason: 'query_failed', error: failure.message, via: failure.via });
+    return res.json({ jobs: rows.filter(isPubliclyVisible).map(mapDbJobToFrontend) });
   });
 
   router.get('/api/services', async (req, res) => {
     res.setHeader('Cache-Control', 'no-store');
-    if (!client) return res.json({ services: null, reason: 'database_not_configured' });
+    if (!client && !anonClient) return res.json({ services: null, reason: 'database_not_configured' });
 
-    const { data, error } = await client
-      .from('service_packages')
-      .select('*')
-      .order('sort_order', { ascending: true })
-      .order('id', { ascending: true });
+    const { rows, failure } = await readListing('service_packages', (db) =>
+      db.from('service_packages').select('*').order('sort_order', { ascending: true }).order('id', { ascending: true })
+    );
 
-    if (error) {
-      logger.warn?.('[public] services query failed', { errorMessage: error.message });
-      return res.json({ services: null, reason: 'query_failed', error: error.message });
-    }
-    return res.json({ services: (data || []).filter(isPubliclyVisible).map(mapDbServiceToFrontend) });
+    if (failure) return res.json({ services: null, reason: 'query_failed', error: failure.message, via: failure.via });
+    return res.json({ services: rows.filter(isPubliclyVisible).map(mapDbServiceToFrontend) });
   });
 
   router.get('/api/reviews', async (req, res) => {

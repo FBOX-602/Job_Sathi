@@ -8,7 +8,7 @@ const helmet = require('helmet');
 const { loadConfig, assertConfig } = require('./lib/config');
 const { createLogger } = require('./lib/logger');
 const { requestContext, errorHandler } = require('./lib/errors');
-const { createAdminClient } = require('./lib/supabase');
+const { createAdminClient, createPublicClient } = require('./lib/supabase');
 const { createAuth } = require('./lib/auth');
 const { createRateLimiter, clientIp } = require('./lib/rateLimit');
 const { RevealTokenStore } = require('./lib/revealTokens');
@@ -78,6 +78,8 @@ function createApp(options = {}) {
   assertConfig(config, { strict: options.strictConfig ?? config.isProduction, logger });
 
   const client = options.client !== undefined ? options.client : createAdminClient(config);
+  const anonClient =
+    options.anonClient !== undefined ? options.anonClient : options.client !== undefined ? client : createPublicClient(config);
   const auth = createAuth({ client, config, logger });
   const revealTokens = options.revealTokens || new RevealTokenStore({ ttlSeconds: config.crypto.revealTokenTtlSeconds });
 
@@ -140,7 +142,7 @@ function createApp(options = {}) {
 
   const drive = options.drive || driveModule;
   const sheets = options.sheets || sheetsModule;
-  const deps = { client, config, logger, auth, drive, sheets, revealTokens };
+  const deps = { client, anonClient, config, logger, auth, drive, sheets, revealTokens };
   app.use(createPublicRoutes(deps));
   app.use(createAccountRoutes(deps));
   app.use(createOrderRoutes(deps));
