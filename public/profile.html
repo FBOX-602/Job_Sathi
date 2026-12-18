@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=20261215a">
+  <link rel="stylesheet" href="style.css?v=20261218b">
 </head>
 <body>
   <div class="page-loader" id="pageLoader" role="status" aria-live="polite" aria-label="Loading">
@@ -503,6 +503,13 @@
             </div>
           </div>
 
+          <label class="consent-row" style="display:flex;gap:10px;align-items:flex-start;margin:0 0 14px;font-size:13.5px;line-height:1.6;">
+            <input type="checkbox" name="consent" id="profileConsent" required style="margin-top:3px;flex:0 0 auto;">
+            <span>আমি <a href="privacy.html" target="_blank" rel="noopener">গোপনীয়তা নীতি</a> ও
+              <a href="terms.html" target="_blank" rel="noopener">শর্তাবলী</a> পড়েছি এবং আমার তথ্য আবেদন প্রস্তুতির জন্য
+              সংরক্ষণে সম্মতি দিচ্ছি।</span>
+          </label>
+
           <div class="form-footer">
             <span id="saveStatus" data-i18n="cloudSaveHint">তথ্য আপনার নিরাপদ ক্লায়েন্ট অ্যাকাউন্টে সংরক্ষিত হবে।</span>
             <div>
@@ -511,6 +518,15 @@
             </div>
           </div>
         </form>
+
+        <div class="account-danger-zone" id="accountDangerZone" hidden style="margin-top:32px;border:1px solid #f3c7c1;background:#fff7f6;border-radius:14px;padding:16px 18px;">
+          <b style="display:block;margin-bottom:6px;color:#8a2b1f;">অ্যাকাউন্ট মুছে ফেলুন</b>
+          <p style="margin:0 0 10px;font-size:13px;line-height:1.65;color:#6b423c;">
+            আপনার প্রোফাইল, ডকুমেন্ট ও অ্যাকাউন্ট স্থায়ীভাবে মুছে যাবে। এই কাজটি ফিরিয়ে আনা যাবে না।
+          </p>
+          <button type="button" class="btn btn-danger-ghost" id="deleteAccountBtn">অ্যাকাউন্ট মুছুন</button>
+          <span id="deleteAccountStatus" style="display:block;margin-top:8px;font-size:12.5px;color:#8a2b1f;"></span>
+        </div>
       </div>
     </section>
 
@@ -669,12 +685,13 @@
 
       <div class="footer-bottom">
         <small>© 2026 My Application (আমাদের আবেদন). <span data-i18n="rights">সর্বস্বত্ব সংরক্ষিত।</span></small>
-        <span class="footer-trust" data-i18n="footerTrustLine">নিরাপদ প্রাইভেসি • দ্রুত ডেলিভারি • বিশ্বস্ত সাপোর্ট</span>
+        <span class="footer-trust"><a href="privacy.html">গোপনীয়তা নীতি</a> • <a href="terms.html">শর্তাবলী</a> • <span data-i18n="footerTrustLine">নিরাপদ প্রাইভেসি • দ্রুত ডেলিভারি • বিশ্বস্ত সাপোর্ট</span></span>
       </div>
     </div>
   </footer>
 
   <script src="/vendor/supabase.js"></script>
-  <script src="script.js?v=20261215b"></script>
+  <script src="/js/shared.js"></script>
+  <script src="script.js?v=20261218b"></script>
 </body>
 </html>

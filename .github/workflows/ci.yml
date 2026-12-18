@@ -1,0 +1,70 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Lint & test (Node ${{ matrix.node }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node: ['20', '22']
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Use Node ${{ matrix.node }}
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Unit tests
+        run: npm run test:unit
+
+      - name: Integration tests
+        run: npm run test:integration
+
+      - name: Homepage UI tests (jsdom)
+        run: npm run test:dom
+
+      - name: Syntax check entry points
+        run: |
+          node --check server.js
+          node --check app.js
+          node --check public/script.js
+          node --check public/js/shared.js
+
+  migrations:
+    name: SQL sanity (no database required)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Verify migrations are additive and ordered
+        run: |
+          set -e
+          echo "Migration files:"
+          ls -1 supabase/migrations
+          # Every migration must be idempotent-friendly: no bare DROP TABLE/DATABASE.
+          if grep -RInE '^\s*drop\s+(table|database|schema)\s+(public\.)?[a-z_]+\s*;' supabase/migrations; then
+            echo "::error::Destructive DROP without IF EXISTS found in migrations"
+            exit 1
+          fi
+          echo "No destructive statements detected."

@@ -1,5 +1,31 @@
+# Dependencies
 node_modules/
+
+# Environment / secrets — never commit these
 .env
-.env.local
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Deployment metadata
+.vercel/
+.netlify/
+
+# Build + test output
+coverage/
+dist/
+build/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Local tooling caches
+.cache/
+.eslintcache
+.prettiercache
 .DS_Store
-.vercel
+Thumbs.db
+.idea/
+.vscode/

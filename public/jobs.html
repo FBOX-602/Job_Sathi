@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=20261215a">
+  <link rel="stylesheet" href="style.css?v=20261218b">
 </head>
 <body>
   <div class="page-loader" id="pageLoader" role="status" aria-live="polite" aria-label="Loading">
@@ -118,21 +118,34 @@
             </div>
             <div class="cart-empty" id="sideCartEmpty" data-i18n="cartEmptyText">এখনো কোনো চাকরি কার্টে যোগ করা হয়নি। বাম পাশের যেকোনো সার্কুলার থেকে 'কার্টে যোগ করুন +' বাটনে ক্লিক করুন।</div>
             <div class="cart-items-list" id="sideCartItems" hidden></div>
-            <div class="cart-summary">
-              <div class="cart-summary-row">
-                <span data-i18n="subtotalLabel">মোট সার্ভিস ফি</span>
-                <span id="sideCartSubtotal">৳০</span>
-              </div>
-              <div class="cart-summary-row total">
-                <span data-i18n="totalPayableLabel">সর্বমোট পরিশোধযোগ্য</span>
-                <b id="sideCartTotal">৳০</b>
-              </div>
-            </div>
+
+            <p class="cart-review-hint" id="cartReviewHint" hidden></p>
             <div class="side-cart-actions">
-              <button type="button" class="btn btn-primary" id="checkoutBtn" disabled data-i18n="checkoutBtn">চেকআউট ও পেমেন্ট করুন →</button>
+              <button type="button" class="btn btn-primary" id="cartConfirmBtn" hidden data-i18n="cartConfirmBtn">নির্বাচন নিশ্চিত করুন ✓</button>
               <button type="button" class="btn btn-ghost" id="clearCartBtn" hidden data-i18n="clearCartBtn">কার্ট খালি করুন</button>
-              <a class="side-cart-saved-link" href="profile.html#saved-jobs" data-i18n="viewSavedInProfile">সেভ করা চাকরি প্রোফাইলে দেখুন →</a>
             </div>
+
+            <div class="cart-payment" id="cartPaymentCard" hidden>
+              <div class="cart-payment-head">
+                <span class="cart-payment-badge" aria-hidden="true">✓</span>
+                <span data-i18n="paymentCardTitle">পেমেন্ট সামারি</span>
+              </div>
+              <div class="cart-summary">
+                <div class="cart-summary-row">
+                  <span data-i18n="subtotalLabel">মোট সার্ভিস ফি</span>
+                  <span id="sideCartSubtotal">৳০</span>
+                </div>
+                <div class="cart-summary-row total">
+                  <span data-i18n="totalPayableLabel">সর্বমোট পরিশোধযোগ্য</span>
+                  <b id="sideCartTotal">৳০</b>
+                </div>
+              </div>
+              <div class="side-cart-actions">
+                <button type="button" class="btn btn-primary" id="checkoutBtn" disabled data-i18n="checkoutBtn">চেকআউট ও পেমেন্ট করুন →</button>
+              </div>
+            </div>
+
+            <a class="side-cart-saved-link" href="profile.html#saved-jobs" data-i18n="viewSavedInProfile">সেভ করা চাকরি প্রোফাইলে দেখুন →</a>
           </aside>
         </div>
       </div>
@@ -262,7 +275,7 @@
 
       <div class="footer-bottom">
         <small>© 2026 My Application (আমাদের আবেদন). <span data-i18n="rights">সর্বস্বত্ব সংরক্ষিত।</span></small>
-        <span class="footer-trust" data-i18n="footerTrustLine">নিরাপদ প্রাইভেসি • দ্রুত ডেলিভারি • বিশ্বস্ত সাপোর্ট</span>
+        <span class="footer-trust"><a href="privacy.html">গোপনীয়তা নীতি</a> • <a href="terms.html">শর্তাবলী</a> • <span data-i18n="footerTrustLine">নিরাপদ প্রাইভেসি • দ্রুত ডেলিভারি • বিশ্বস্ত সাপোর্ট</span></span>
       </div>
     </div>
   </footer>
@@ -274,6 +287,8 @@
     </section>
   </div>
   <script src="/vendor/supabase.js"></script>
-  <script src="script.js?v=20261215b"></script>
+  <script src="/js/shared.js"></script>
+  <script src="/js/showcase.js?v=20261218b"></script>
+  <script src="script.js?v=20261218b"></script>
 </body>
 </html>
