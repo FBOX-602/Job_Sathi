@@ -12,7 +12,7 @@
     "dev": "node --watch server.js",
     "drive-auth": "node scripts/authorize-drive.js",
     "test": "node --test \"tests/*.test.js\"",
-    "test:unit": "node --test tests/unit.test.js tests/shared.browser.test.js tests/showcase.test.js",
+    "test:unit": "node --test tests/unit.test.js tests/shared.browser.test.js",
     "test:integration": "node --test tests/api.integration.test.js tests/security.regression.test.js",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
