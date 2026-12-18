@@ -4055,18 +4055,69 @@ async function loadPublicReviews() {
   } catch (_) {}
 }
 
+/**
+ * Shows why the live data is missing, instead of silently pretending the
+ * built-in sample circulars are the customer's real data.
+ */
+function showJobsDataNotice(message) {
+  const grid = $("#jobsGrid");
+  if (!grid || !grid.parentNode) return;
+  let el = $("#jobsDataNotice");
+  if (!el) {
+    el = document.createElement("div");
+    el.id = "jobsDataNotice";
+    el.setAttribute("role", "status");
+    el.style.cssText =
+      "margin:0 0 14px;padding:12px 14px;border-radius:10px;border:1px solid #d97706;" +
+      "background:#fffbeb;color:#7c2d12;font-size:14px;line-height:1.65";
+    grid.parentNode.insertBefore(el, grid);
+  }
+  el.textContent = message;
+}
+
+function clearJobsDataNotice() {
+  const el = $("#jobsDataNotice");
+  if (el) el.remove();
+}
+
 async function loadLiveJobs() {
   try {
     const res = await fetch("/api/jobs", { cache: "no-store" });
-    if (!res.ok) return;
+    if (!res.ok) {
+      showJobsDataNotice(
+        lang === "bn"
+          ? `ডেটাবেস থেকে বিজ্ঞপ্তি আনা যায়নি (HTTP ${res.status})।`
+          : `Circulars could not be loaded from the database (HTTP ${res.status}).`
+      );
+      return;
+    }
     const data = await res.json();
     if (Array.isArray(data?.jobs) && data.jobs.length > 0) {
       jobs = data.jobs;
+      clearJobsDataNotice();
       renderJobs();
       renderCart();
       renderSavedAndOrders();
+      return;
     }
-  } catch (_) {}
+
+    // No database configured at all (local preview): the built-in sample list
+    // is the intended content, so keep it without an error banner.
+    if (data?.reason === "database_not_configured") return;
+
+    const detail = [data?.reason, data?.error].filter(Boolean).join(" — ");
+    showJobsDataNotice(
+      lang === "bn"
+        ? `ডেটাবেসে বিজ্ঞপ্তি আছে, কিন্তু সাইট সেগুলো পড়তে পারছে না${detail ? ` (${detail})` : ""}। নিচের কার্ডগুলো নমুনা — আসল বিজ্ঞপ্তি নয়।`
+        : `The database cannot be read from this server${detail ? ` (${detail})` : ""}. The cards below are samples, not real circulars.`
+    );
+  } catch (_) {
+    showJobsDataNotice(
+      lang === "bn"
+        ? "ডেটাবেস থেকে বিজ্ঞপ্তি আনা যায়নি (নেটওয়ার্ক সমস্যা)।"
+        : "Circulars could not be loaded (network error)."
+    );
+  }
 }
 
 async function loadLiveServices() {
