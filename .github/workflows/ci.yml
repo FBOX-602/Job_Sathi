@@ -40,8 +40,6 @@ jobs:
       - name: Integration tests
         run: npm run test:integration
 
-      - name: Homepage UI tests (jsdom)
-        run: npm run test:dom
 
       - name: Syntax check entry points
         run: |

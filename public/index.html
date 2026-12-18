@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=20261218b">
+  <link rel="stylesheet" href="style.css?v=20261218c">
 </head>
 <body>
   <div class="page-loader" id="pageLoader" role="status" aria-live="polite" aria-label="Loading">
@@ -136,45 +136,28 @@
           </div>
           <a class="view-all" href="jobs.html" data-i18n="viewAll">সব বিজ্ঞপ্তি দেখুন ↗</a>
         </div>
-        <div class="showcase-toolbar">
+        <div class="filter-row">
           <div class="search-box">
             <span>⌕</span>
             <input id="searchInput" type="search" data-placeholder="searchPlaceholder" placeholder="পদ, মন্ত্রণালয় বা প্রতিষ্ঠানের নাম লিখুন">
           </div>
+          <select id="categoryFilter" aria-label="Category">
+            <option value="all" data-i18n="allCategory">সব ক্যাটাগরি</option>
+            <option value="admin" data-i18n="admin">প্রশাসন</option>
+            <option value="education" data-i18n="educationCat">শিক্ষা</option>
+            <option value="health" data-i18n="health">স্বাস্থ্য</option>
+            <option value="finance" data-i18n="finance">অর্থ ও হিসাব</option>
+          </select>
           <select id="statusFilter" aria-label="Status">
             <option value="all" data-i18n="allStatus">সব অবস্থা</option>
             <option value="open" data-i18n="openOnly">আবেদন চলছে</option>
             <option value="soon" data-i18n="closingSoon">শিগগির শেষ</option>
           </select>
         </div>
-
-        <div class="job-chips" id="categoryChips" role="tablist" aria-label="Job categories" data-active="all">
-          <button type="button" class="job-chip is-active" role="tab" aria-selected="true" data-cat="all">
-            <span data-i18n="jobsAllTab">সব</span><span class="job-chip-count">৬</span>
-          </button>
-          <button type="button" class="job-chip" role="tab" aria-selected="false" data-cat="admin">
-            <span data-i18n="admin">প্রশাসন</span><span class="job-chip-count">০</span>
-          </button>
-          <button type="button" class="job-chip" role="tab" aria-selected="false" data-cat="education">
-            <span data-i18n="educationCat">শিক্ষা</span><span class="job-chip-count">০</span>
-          </button>
-          <button type="button" class="job-chip" role="tab" aria-selected="false" data-cat="health">
-            <span data-i18n="health">স্বাস্থ্য</span><span class="job-chip-count">০</span>
-          </button>
-          <button type="button" class="job-chip" role="tab" aria-selected="false" data-cat="finance">
-            <span data-i18n="finance">অর্থ ও হিসাব</span><span class="job-chip-count">০</span>
-          </button>
-        </div>
         <div class="jobs-shop-layout">
-          <div class="jobs-showcase-main">
-            <div class="jobs-grid jobs-grid--showcase" id="jobsGrid" data-limit="6" data-category-limit="4"></div>
+          <div>
+            <div class="jobs-grid" id="jobsGrid"></div>
             <div class="empty-state" id="emptyState" hidden data-i18n="noJobs">কোনো বিজ্ঞপ্তি পাওয়া যায়নি। অন্য শব্দ দিয়ে খুঁজুন।</div>
-            <div class="showcase-footer">
-              <span class="showcase-note" id="jobsShownNote"></span>
-              <a class="btn btn-outline showcase-more" id="jobsSeeMore" href="jobs.html">
-                <span data-see-more-label data-i18n="seeMoreCirculars">আরও বিজ্ঞপ্তি দেখুন</span> <b aria-hidden="true">→</b>
-              </a>
-            </div>
             <p class="demo-note" data-i18n="demoNote">* এখানে নমুনা বিজ্ঞপ্তি দেখানো হয়েছে। প্রকাশের আগে প্রতিটি চাকরির তথ্য ও তারিখ অফিসিয়াল সার্কুলার থেকে যাচাই করুন।</p>
           </div>
           <aside class="side-cart" aria-label="Application Cart">
@@ -185,33 +168,21 @@
             <div class="cart-empty" id="sideCartEmpty" data-i18n="cartEmptyText">এখনো কোনো চাকরি কার্টে যোগ করা হয়নি। বাম পাশের যেকোনো সার্কুলার থেকে 'কার্টে যোগ করুন +' বাটনে ক্লিক করুন।</div>
             <div class="cart-items-list" id="sideCartItems" hidden></div>
 
-            <p class="cart-review-hint" id="cartReviewHint" hidden></p>
+            <div class="cart-summary">
+              <div class="cart-summary-row">
+                <span data-i18n="subtotalLabel">মোট সার্ভিস ফি</span>
+                <span id="sideCartSubtotal">৳০</span>
+              </div>
+              <div class="cart-summary-row total">
+                <span data-i18n="totalPayableLabel">সর্বমোট পরিশোধযোগ্য</span>
+                <b id="sideCartTotal">৳০</b>
+              </div>
+            </div>
             <div class="side-cart-actions">
-              <button type="button" class="btn btn-primary" id="cartConfirmBtn" hidden data-i18n="cartConfirmBtn">নির্বাচন নিশ্চিত করুন ✓</button>
+              <button type="button" class="btn btn-primary" id="checkoutBtn" disabled data-i18n="checkoutBtn">চেকআউট ও পেমেন্ট করুন →</button>
               <button type="button" class="btn btn-ghost" id="clearCartBtn" hidden data-i18n="clearCartBtn">কার্ট খালি করুন</button>
+              <a class="side-cart-saved-link" href="profile.html#saved-jobs" data-i18n="viewSavedInProfile">সেভ করা চাকরি প্রোফাইলে দেখুন →</a>
             </div>
-
-            <div class="cart-payment" id="cartPaymentCard" hidden>
-              <div class="cart-payment-head">
-                <span class="cart-payment-badge" aria-hidden="true">✓</span>
-                <span data-i18n="paymentCardTitle">পেমেন্ট সামারি</span>
-              </div>
-              <div class="cart-summary">
-                <div class="cart-summary-row">
-                  <span data-i18n="subtotalLabel">মোট সার্ভিস ফি</span>
-                  <span id="sideCartSubtotal">৳০</span>
-                </div>
-                <div class="cart-summary-row total">
-                  <span data-i18n="totalPayableLabel">সর্বমোট পরিশোধযোগ্য</span>
-                  <b id="sideCartTotal">৳০</b>
-                </div>
-              </div>
-              <div class="side-cart-actions">
-                <button type="button" class="btn btn-primary" id="checkoutBtn" disabled data-i18n="checkoutBtn">চেকআউট ও পেমেন্ট করুন →</button>
-              </div>
-            </div>
-
-            <a class="side-cart-saved-link" href="profile.html#saved-jobs" data-i18n="viewSavedInProfile">সেভ করা চাকরি প্রোফাইলে দেখুন →</a>
           </aside>
         </div>
       </div>
@@ -528,7 +499,6 @@
   </div>
   <script src="/vendor/supabase.js"></script>
   <script src="/js/shared.js"></script>
-  <script src="/js/showcase.js?v=20261218b"></script>
-  <script src="script.js?v=20261218b"></script>
+  <script src="script.js?v=20261218c"></script>
 </body>
 </html>
