@@ -187,3 +187,17 @@ None of these touch the schema, so the existing database stays exactly as it is.
 **পরীক্ষা:** `tests/publication-parity.test.js` — প্যানেল-ধরনের সারি (true / NULL / absent / false) দিয়ে যাচাই। `npm test` ১৩৩/১৩৩ পাস, eslint ০ সমস্যা।
 
 **সীমা:** যদি প্যানেলের `SUPABASE_URL` সাইটের `swjlannnkyjmvwfzhmpp` ছাড়া অন্য প্রজেক্টে পয়েন্ট করা থাকে, কোনো কোড-পরিবর্তনই সেটা ঠিক করতে পারবে না — সেটা Vercel env-এর ব্যাপার (প্যানেল প্রজেক্ট: `job-shatha-admin` → Settings → Environment Variables)।
+
+---
+
+## 11. সংযোগ যাচাই — সম্পন্ন (2026-12-18)
+
+| যাচাই | ফল |
+| --- | --- |
+| `job-shatha-admin` → `SUPABASE_URL` | `https://swjlannnkyjmvwfzhmpp.supabase.co` |
+| `job-sathi` (সাইট) → `SUPABASE_URL` | `https://swjlannnkyjmvwfzhmpp.supabase.co` |
+| সিদ্ধান্ত | **একই Supabase প্রজেক্ট — একই ডেটাবেস।** প্যানেল ও সাইটের মধ্যে আলাদা কোনো "কানেকশন" বানানোর কিছু নেই; ডেটাবেসটাই যোগসূত্র। |
+
+সাইটের টেবিলে কোনো সারি মুছিনি, সরাইনি — কোনো `DELETE`/`TRUNCATE`/`DROP`, `db push` বা মাইগ্রেশন কখনো চালানো হয়নি। প্যানেলে জমা হওয়া ডেটা `job_circulars` / `service_packages`-এ অক্ষত আছে; সাইট প্রতি রিকোয়েস্টে সেখান থেকেই পড়ে (`Cache-Control: no-store`)।
+
+লাইভ যাচাইয়ের একমাত্র ধাপ (ব্রাউজারে): `https://myapplication.mdomar.com/api/jobs` → `"jobs"` অ্যারে হলে ডেটা আসছে, `null` হলে সাইটের `SUPABASE_SERVICE_ROLE_KEY` সমস্যা।
