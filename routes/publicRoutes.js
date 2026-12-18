@@ -49,30 +49,40 @@ function createPublicRoutes({ client, config, drive, sheets, logger }) {
       sheets: sheets?.isSheetsConfigured?.(config) || false,
       credentialVault: isCredentialCryptoConfigured(config)
     };
-    const degraded = !checks.supabase || !checks.credentialVault;
+    // A live read, so "connected" means the service-role key can actually see
+    // rows (a reachable-but-unauthorised key still answers /auth/v1).
+    let jobRows = null;
+    let databaseError = null;
+    if (client) {
+      const { data, error } = await client.from('job_circulars').select('id').limit(1);
+      if (error) databaseError = error.message;
+      else jobRows = Array.isArray(data) ? data.length : 0;
+    }
+    const degraded = !checks.supabase || !checks.credentialVault || Boolean(databaseError);
     res.status(degraded ? 503 : 200).json({
       status: degraded ? 'degraded' : 'ok',
       uptimeSeconds: Math.round(process.uptime()),
-      checks
+      checks,
+      database: { readable: databaseError ? false : Boolean(client), probe: jobRows, error: databaseError }
     });
   });
 
   router.get('/api/jobs', async (req, res) => {
     res.setHeader('Cache-Control', 'no-store');
-    if (!client) return res.json({ jobs: null });
+    if (!client) return res.json({ jobs: null, reason: 'database_not_configured' });
 
     const { data, error } = await client.from('job_circulars').select('*').order('id', { ascending: true });
 
     if (error) {
       logger.warn?.('[public] jobs query failed', { errorMessage: error.message });
-      return res.json({ jobs: null });
+      return res.json({ jobs: null, reason: 'query_failed', error: error.message });
     }
     return res.json({ jobs: (data || []).filter(isPubliclyVisible).map(mapDbJobToFrontend) });
   });
 
   router.get('/api/services', async (req, res) => {
     res.setHeader('Cache-Control', 'no-store');
-    if (!client) return res.json({ services: null });
+    if (!client) return res.json({ services: null, reason: 'database_not_configured' });
 
     const { data, error } = await client
       .from('service_packages')
@@ -82,7 +92,7 @@ function createPublicRoutes({ client, config, drive, sheets, logger }) {
 
     if (error) {
       logger.warn?.('[public] services query failed', { errorMessage: error.message });
-      return res.json({ services: null });
+      return res.json({ services: null, reason: 'query_failed', error: error.message });
     }
     return res.json({ services: (data || []).filter(isPubliclyVisible).map(mapDbServiceToFrontend) });
   });
