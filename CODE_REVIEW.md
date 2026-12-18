@@ -188,7 +188,7 @@ The AES-256-GCM format (`enc:v1:iv:tag:ciphertext`) with a per-message random IV
 ```js
 const SUPABASE_URL = process.env.SUPABASE_URL || 'https://YOUR-PROJECT.supabase.co';
 const SUPABASE_ANON_KEY = process.env.SUPABASE_ANON_KEY || 'sb_publishable_…';
-const DEFAULT_SHEET_ID = '1pB3idlbA4_SJDcv2JVuCRDdtNLh5pJ4yzr5GvWeUaXA';
+const DEFAULT_SHEET_ID = '1BxiMVs0XRA5nFMdKvBdBZjgmUUqptlbs74OgvE2upms'; // redacted in this copy
 ```
 
 The anon key is public by design, but the Sheet ID is not, and the fallbacks mean a misconfigured deploy (or a fork) silently points at your production data. `ENABLE_GOOGLE_SHEETS` gates all Sheet syncing in code but is **missing from `.env.example`**, so a fresh setup thinks sync is broken.
