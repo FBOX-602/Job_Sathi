@@ -1232,6 +1232,18 @@ function fmtNum(value) {
   return lang === "bn" ? toBnDigits(value) : String(value);
 }
 
+/** Copy with "{placeholder}" interpolation. */
+function trf(key, vars) {
+  let text = tr(key);
+  Object.entries(vars || {}).forEach(([k, v]) => {
+    text = text.split("{" + k + "}").join(String(v));
+  });
+  return text;
+}
+
+/** Showcase rules live in /js/showcase.js so they can be unit tested. */
+const showcase = (typeof window !== "undefined" && window.JobSathiShowcase) || {};
+
 function readList(key) {
   try {
     const arr = JSON.parse(localStorage.getItem(key) || "[]");
@@ -1269,6 +1281,7 @@ function toggleSave(id) {
 }
 
 function toggleCart(id) {
+  cartConfirmed = false;
   const cart = getCartIds();
   const idx = cart.indexOf(id);
   if (idx >= 0) cart.splice(idx, 1);
@@ -1281,6 +1294,7 @@ function toggleCart(id) {
 }
 
 function removeFromCart(id) {
+  cartConfirmed = false;
   const cart = getCartIds().filter(x => x !== id);
   writeList(cartKey, cart);
   renderJobs();
@@ -1289,6 +1303,7 @@ function removeFromCart(id) {
 }
 
 function clearCart() {
+  cartConfirmed = false;
   writeList(cartKey, []);
   renderJobs();
   renderCart();
@@ -1323,9 +1338,50 @@ function ensureCheckoutModal() {
   });
 }
 
-/** Current category filter (the listing page's <select>). */
+/** Category tabs on the homepage win over the listing page's <select>. */
 function activeJobCategory() {
+  const chips = $("#categoryChips");
+  if (chips) return chips.dataset.active || "all";
   return $("#categoryFilter")?.value || "all";
+}
+
+/** Tab labels + counts + the "See more" target for the current view. */
+function renderShowcaseMeta(cat, query, filtered, selection) {
+  const chips = $("#categoryChips");
+  if (chips) {
+    chips.querySelectorAll(".job-chip").forEach(chip => {
+      const key = chip.dataset.cat || "all";
+      const on = key === cat;
+      chip.classList.toggle("is-active", on);
+      chip.setAttribute("aria-selected", String(on));
+      const countEl = chip.querySelector(".job-chip-count");
+      if (countEl) {
+        const n = key === "all" ? jobs.length : jobs.filter(j => (j.category || "admin") === key).length;
+        countEl.textContent = fmtNum(n);
+      }
+    });
+  }
+
+  const note = $("#jobsShownNote");
+  if (note) {
+    if (filtered.length === 0) note.textContent = "";
+    else if (selection.truncated) {
+      note.textContent = trf("showcaseCount", { showing: fmtNum(selection.visible.length), total: fmtNum(selection.total) });
+    } else {
+      note.textContent = trf("showcaseTotal", { total: fmtNum(selection.total) });
+    }
+  }
+
+  const seeMore = $("#jobsSeeMore");
+  if (seeMore) {
+    const status = $("#statusFilter")?.value || "all";
+    seeMore.href = typeof showcase.buildSeeMoreHref === "function"
+      ? showcase.buildSeeMoreHref("jobs.html", { category: cat, query, status })
+      : "jobs.html";
+    const label = seeMore.querySelector("[data-see-more-label]");
+    if (label) label.textContent = cat === "all" ? tr("seeMoreCirculars") : tr("seeMoreCategory");
+    seeMore.hidden = filtered.length === 0;
+  }
 }
 
 function renderJobs() {
@@ -1349,8 +1405,14 @@ function renderJobs() {
       (status === "all" || jStatus === status);
   });
 
-  // Both pages list every matching circular — no showcase cap, no "see more".
-  const visible = filtered;
+  // Homepage = showcase (newest 4–6, or 2–4 per category tab).
+  // jobs.html has no data-limit, so it keeps rendering the full list.
+  const allLimit = Number(grid.dataset.limit || 0) || 0;
+  const categoryLimit = Number(grid.dataset.categoryLimit || 0) || allLimit;
+  const selection = typeof showcase.selectShowcase === "function"
+    ? showcase.selectShowcase(filtered, { category: cat, allLimit, categoryLimit })
+    : { visible: filtered, total: filtered.length, truncated: false, limit: 0 };
+  const visible = selection.visible;
 
   grid.innerHTML = visible.map(j => {
     const inCart = cartIds.includes(j.id);
@@ -1409,6 +1471,7 @@ function renderJobs() {
     $("#jobsTotalBadge").textContent = fmtNum(jobs.length);
   }
 
+  renderShowcaseMeta(cat, q, filtered, selection);
 
   grid.querySelectorAll("[data-view-job]").forEach(btn => {
     btn.addEventListener("click", e => {
@@ -1436,14 +1499,21 @@ function renderJobs() {
   });
 }
 
+/**
+ * The payment card is never visible on first paint. It appears only after the
+ * customer added circulars AND confirmed the selection; any change to the cart
+ * drops the confirmation so the summary can never drift from the selection.
+ */
+let cartConfirmed = false;
 
 function renderCart() {
   const cartJobs = getCartIds().map(id => jobs.find(j => j.id === id)).filter(Boolean);
   const total = cartJobs.reduce((sum, j) => sum + (j.fee || 99), 0);
   const hasItems = cartJobs.length > 0;
-  // Plain cart (the layout before the 2026-12 showcase): the fee summary and the
-  // checkout button are usable as soon as a circular is selected.
-  const ui = { showEmpty: !hasItems, showList: hasItems, checkoutEnabled: hasItems };
+  if (!hasItems) cartConfirmed = false;
+  const ui = typeof showcase.cartUiState === "function"
+    ? showcase.cartUiState({ hasItems, confirmed: cartConfirmed })
+    : { showEmpty: !hasItems, showList: hasItems, showConfirm: hasItems && !cartConfirmed, showPayment: hasItems && cartConfirmed, checkoutEnabled: hasItems && cartConfirmed };
 
   if ($("#navCartCount")) {
     $("#navCartCount").textContent = lang === "bn" ? toBnDigits(cartJobs.length) : String(cartJobs.length);
@@ -1484,7 +1554,16 @@ function renderCart() {
   if ($("#sideCartSubtotal")) $("#sideCartSubtotal").textContent = formatPrice(total);
   if ($("#sideCartTotal")) $("#sideCartTotal").textContent = formatPrice(total);
 
+  // Review step (visible while items are selected but not confirmed).
+  if ($("#cartConfirmBtn")) $("#cartConfirmBtn").hidden = !ui.showConfirm;
   if ($("#clearCartBtn")) $("#clearCartBtn").hidden = !ui.showList;
+  if ($("#cartReviewHint")) {
+    $("#cartReviewHint").textContent = ui.showPayment ? tr("cartConfirmedHint") : tr("cartReviewHint");
+    $("#cartReviewHint").hidden = !ui.showList;
+  }
+
+  // Payment card — hidden until the selection is confirmed.
+  if ($("#cartPaymentCard")) $("#cartPaymentCard").hidden = !ui.showPayment;
   if ($("#checkoutBtn")) $("#checkoutBtn").disabled = !ui.checkoutEnabled;
 }
 
@@ -2340,8 +2419,23 @@ if ($("#langToggle")) {
 if ($("#navCartBtn")) {
   $("#navCartBtn").addEventListener("click", openCheckout);
 }
+if ($("#cartConfirmBtn")) {
+  $("#cartConfirmBtn").addEventListener("click", () => {
+    const cartJobs = getCartIds().map(id => jobs.find(j => j.id === id)).filter(Boolean);
+    if (cartJobs.length === 0) return;
+    cartConfirmed = true;
+    renderCart();
+    // Bring the freshly revealed payment card into view (mobile layout).
+    setTimeout(() => {
+      $("#cartPaymentCard")?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    }, 60);
+  });
+}
 if ($("#checkoutBtn")) {
-  $("#checkoutBtn").addEventListener("click", openCheckout);
+  $("#checkoutBtn").addEventListener("click", () => {
+    if (!cartConfirmed) return;
+    openCheckout();
+  });
 }
 if ($("#clearCartBtn")) {
   $("#clearCartBtn").addEventListener("click", clearCart);
@@ -2351,21 +2445,30 @@ if ($("#searchInput")) $("#searchInput").addEventListener("input", renderJobs);
 if ($("#categoryFilter")) $("#categoryFilter").addEventListener("change", renderJobs);
 if ($("#statusFilter")) $("#statusFilter").addEventListener("change", renderJobs);
 
-const JOB_CATEGORIES = ["admin", "education", "health", "finance"];
+// Homepage category tabs (frontend-only: they filter the already-loaded list).
+if ($("#categoryChips")) {
+  $("#categoryChips").addEventListener("click", e => {
+    const chip = e.target.closest(".job-chip");
+    if (!chip) return;
+    const wrap = $("#categoryChips");
+    if (wrap.dataset.active === chip.dataset.cat) return;
+    wrap.dataset.active = chip.dataset.cat || "all";
+    renderJobs();
+  });
+}
 
 /**
- * jobs.html accepts ?category=/?q=/?status=. Values are whitelisted before they
- * touch the listing controls.
+ * jobs.html receives ?category=/?q=/?status= from the homepage "See more"
+ * link. Values are whitelisted before they touch the listing controls.
  */
 function applyJobQueryParams() {
+  if (typeof showcase.sanitizeFilters !== "function") return;
   if (!window.location.search) return;
-  const params = new URLSearchParams(window.location.search);
-  const category = params.get("category");
-  const status = params.get("status");
-  const query = (params.get("q") || "").trim().slice(0, 80);
-  if ($("#categoryFilter") && JOB_CATEGORIES.includes(category)) $("#categoryFilter").value = category;
-  if ($("#statusFilter") && (status === "open" || status === "soon")) $("#statusFilter").value = status;
-  if ($("#searchInput") && query) $("#searchInput").value = query;
+  const filters = showcase.sanitizeFilters(window.location.search);
+  if ($("#categoryFilter") && filters.category) $("#categoryFilter").value = filters.category;
+  if ($("#categoryChips") && filters.category) $("#categoryChips").dataset.active = filters.category;
+  if ($("#searchInput") && filters.query) $("#searchInput").value = filters.query;
+  if ($("#statusFilter") && filters.status) $("#statusFilter").value = filters.status;
 }
 
 if ($("#modalClose")) $("#modalClose").addEventListener("click", closeModal);
