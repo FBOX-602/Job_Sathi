@@ -29,3 +29,6 @@ yarn-error.log*
 Thumbs.db
 .idea/
 .vscode/
+
+# Local export archives (downloads, not source)
+backups/
