@@ -5,6 +5,23 @@ const { mapDbJobToFrontend, mapDbServiceToFrontend, mapPublicReview } = require(
 const { isCredentialCryptoConfigured } = require('../lib/credentialCrypto');
 
 /**
+ * Publication rule, kept identical to the admin panel.
+ *
+ * The panel (`job-Shatha-admin/lib/…`, `server.js`) treats a row as published
+ * unless `is_active` is explicitly `false` — it displays `isActive !== false`.
+ * lib/pricing.js and lib/orders.js in this app already follow the same rule.
+ *
+ * A strict `.eq('is_active', true)` on the public listings disagreed with both:
+ * rows whose flag was never written (NULL) showed up in the panel but were
+ * invisible on the site — exactly the "admin data does not appear" symptom.
+ * Filtering here (instead of in PostgREST) keeps the two apps in lock-step
+ * without touching the database.
+ */
+function isPubliclyVisible(row) {
+  return Boolean(row) && row.is_active !== false;
+}
+
+/**
  * Unauthenticated routes. Everything here is read-only and rate limited.
  */
 function createPublicRoutes({ client, config, drive, sheets, logger }) {
@@ -44,17 +61,13 @@ function createPublicRoutes({ client, config, drive, sheets, logger }) {
     res.setHeader('Cache-Control', 'no-store');
     if (!client) return res.json({ jobs: null });
 
-    const { data, error } = await client
-      .from('job_circulars')
-      .select('*')
-      .eq('is_active', true)
-      .order('id', { ascending: true });
+    const { data, error } = await client.from('job_circulars').select('*').order('id', { ascending: true });
 
     if (error) {
       logger.warn?.('[public] jobs query failed', { errorMessage: error.message });
       return res.json({ jobs: null });
     }
-    return res.json({ jobs: (data || []).map(mapDbJobToFrontend) });
+    return res.json({ jobs: (data || []).filter(isPubliclyVisible).map(mapDbJobToFrontend) });
   });
 
   router.get('/api/services', async (req, res) => {
@@ -64,7 +77,6 @@ function createPublicRoutes({ client, config, drive, sheets, logger }) {
     const { data, error } = await client
       .from('service_packages')
       .select('*')
-      .eq('is_active', true)
       .order('sort_order', { ascending: true })
       .order('id', { ascending: true });
 
@@ -72,7 +84,7 @@ function createPublicRoutes({ client, config, drive, sheets, logger }) {
       logger.warn?.('[public] services query failed', { errorMessage: error.message });
       return res.json({ services: null });
     }
-    return res.json({ services: (data || []).map(mapDbServiceToFrontend) });
+    return res.json({ services: (data || []).filter(isPubliclyVisible).map(mapDbServiceToFrontend) });
   });
 
   router.get('/api/reviews', async (req, res) => {
