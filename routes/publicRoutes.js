@@ -1,0 +1,96 @@
+'use strict';
+
+const express = require('express');
+const { mapDbJobToFrontend, mapDbServiceToFrontend, mapPublicReview } = require('../lib/catalog');
+const { isCredentialCryptoConfigured } = require('../lib/credentialCrypto');
+
+/**
+ * Unauthenticated routes. Everything here is read-only and rate limited.
+ */
+function createPublicRoutes({ client, config, drive, sheets, logger }) {
+  const router = express.Router();
+
+  router.get('/api/public-config', (req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    res.json({
+      supabaseUrl: config.supabase.url,
+      supabaseAnonKey: config.supabase.anonKey,
+      backendReady: Boolean(client),
+      driveConfigured: drive?.isDriveConfigured?.(config) || false,
+      credentialVaultReady: isCredentialCryptoConfigured(config),
+      requireAuthForOrders: config.orders.requireAuth,
+      sheetsSyncEnabled: sheets?.isSheetsConfigured?.(config) || false,
+      privacyPolicyVersion: config.privacy.policyVersion,
+      maxItemsPerOrder: config.orders.maxItemsPerOrder
+    });
+  });
+
+  router.get('/api/healthz', async (req, res) => {
+    const checks = {
+      supabase: Boolean(client),
+      drive: drive?.isDriveConfigured?.(config) || false,
+      sheets: sheets?.isSheetsConfigured?.(config) || false,
+      credentialVault: isCredentialCryptoConfigured(config)
+    };
+    const degraded = !checks.supabase || !checks.credentialVault;
+    res.status(degraded ? 503 : 200).json({
+      status: degraded ? 'degraded' : 'ok',
+      uptimeSeconds: Math.round(process.uptime()),
+      checks
+    });
+  });
+
+  router.get('/api/jobs', async (req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    if (!client) return res.json({ jobs: null });
+
+    const { data, error } = await client
+      .from('job_circulars')
+      .select('*')
+      .eq('is_active', true)
+      .order('id', { ascending: true });
+
+    if (error) {
+      logger.warn?.('[public] jobs query failed', { errorMessage: error.message });
+      return res.json({ jobs: null });
+    }
+    return res.json({ jobs: (data || []).map(mapDbJobToFrontend) });
+  });
+
+  router.get('/api/services', async (req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    if (!client) return res.json({ services: null });
+
+    const { data, error } = await client
+      .from('service_packages')
+      .select('*')
+      .eq('is_active', true)
+      .order('sort_order', { ascending: true })
+      .order('id', { ascending: true });
+
+    if (error) {
+      logger.warn?.('[public] services query failed', { errorMessage: error.message });
+      return res.json({ services: null });
+    }
+    return res.json({ services: (data || []).map(mapDbServiceToFrontend) });
+  });
+
+  router.get('/api/reviews', async (req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    if (!client) return res.json({ reviews: [] });
+
+    const { data, error } = await client
+      .from('service_reviews')
+      .select('id, order_id, service_id, customer_name, rating, comment, admin_reply, created_at')
+      .eq('is_approved', true)
+      .order('created_at', { ascending: false })
+      .limit(20);
+
+    if (error) return res.json({ reviews: [] });
+    return res.json({ reviews: (data || []).map(mapPublicReview) });
+  });
+
+  return router;
+}
+
+module.exports = { createPublicRoutes };

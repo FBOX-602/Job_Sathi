@@ -4618,3 +4618,212 @@ footer {
     grid-template-columns: 1fr;
   }
 }
+
+/* =========================================================
+   HOMEPAGE SHOWCASE (2026-12)
+   Category tabs + capped grid + confirmation-gated payment UI.
+   Uses the existing palette/typography only.
+   ========================================================= */
+
+.showcase-toolbar {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.showcase-toolbar .search-box {
+  flex: 1 1 auto;
+  height: 48px;
+}
+
+.showcase-toolbar select {
+  width: 184px;
+  border: 1px solid var(--line);
+  background: #fff;
+  border-radius: 10px;
+  padding: 0 12px;
+  color: #5e6c63;
+  font-size: 12px;
+  outline: 0;
+}
+
+.job-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 20px;
+}
+
+.job-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid var(--line);
+  background: #fff;
+  color: #55635a;
+  border-radius: 999px;
+  padding: 9px 15px;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background .18s, border-color .18s, color .18s;
+}
+
+.job-chip:hover {
+  border-color: #b7d3ae;
+  color: var(--green);
+}
+
+.job-chip.is-active {
+  background: var(--green);
+  border-color: var(--green);
+  color: #fff;
+}
+
+.job-chip-count {
+  font: 700 10.5px Manrope, "Hind Siliguri", sans-serif;
+  background: #eef5e9;
+  color: var(--green2);
+  border-radius: 999px;
+  padding: 2px 7px;
+  min-width: 22px;
+  text-align: center;
+}
+
+.job-chip.is-active .job-chip-count {
+  background: #ffffff2e;
+  color: #eaf7e2;
+}
+
+/* Equal-height cards: 1 column on mobile, 2 on desktop. */
+.jobs-showcase-main {
+  min-width: 0;
+}
+
+.jobs-grid--showcase {
+  grid-auto-rows: 1fr;
+  gap: 18px;
+}
+
+.jobs-shop-layout .jobs-grid--showcase {
+  grid-template-columns: repeat(2, 1fr);
+}
+
+.jobs-grid--showcase .job-card {
+  height: 100%;
+  padding: 22px;
+}
+
+.jobs-grid--showcase .job-card h3 {
+  margin: 14px 0 5px;
+  min-height: 2.9em;
+}
+
+.jobs-grid--showcase .job-meta {
+  margin: 14px 0 16px;
+  flex: 1 1 auto;
+  align-content: flex-start;
+}
+
+.jobs-grid--showcase .job-price-row {
+  margin-top: auto;
+}
+
+.jobs-grid--showcase .job-card-actions {
+  margin-top: 12px;
+}
+
+.showcase-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-top: 22px;
+  padding-top: 18px;
+  border-top: 1px dashed var(--line);
+}
+
+.showcase-note {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.showcase-more {
+  padding: 12px 18px;
+  font-size: 13px;
+  gap: 8px;
+}
+
+/* --- Cart: review → confirm → payment summary --- */
+
+.cart-review-hint {
+  font-size: 11.5px;
+  line-height: 1.7;
+  color: #6a7870;
+  background: #f8faf5;
+  border: 1px solid #eaf0e4;
+  border-radius: 10px;
+  padding: 10px 12px;
+  margin: 0 0 12px;
+}
+
+.cart-payment {
+  border-top: 1px dashed var(--line);
+  padding-top: 14px;
+  margin-top: 4px;
+}
+
+.cart-payment-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--green);
+  margin-bottom: 10px;
+}
+
+.cart-payment-badge {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #eaf5e1;
+  color: #3f7a3f;
+  display: grid;
+  place-items: center;
+  font-size: 11px;
+}
+
+@media (max-width: 900px) {
+  .jobs-shop-layout .jobs-grid--showcase {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 620px) {
+  .showcase-toolbar {
+    flex-direction: column;
+  }
+  .showcase-toolbar select {
+    width: 100%;
+    height: 44px;
+  }
+  .job-chips {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding-bottom: 4px;
+    scrollbar-width: none;
+  }
+  .job-chips::-webkit-scrollbar {
+    display: none;
+  }
+  .showcase-footer {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .showcase-more {
+    justify-content: center;
+  }
+}

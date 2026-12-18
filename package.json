@@ -1,18 +1,37 @@
 {
   "name": "job-sathi-portal",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
-  "description": "Job Sathi frontend and secure client portal backend (Supabase Auth + Google Drive storage)",
+  "description": "Job Sathi (আমাদের আবেদন) — client portal with Supabase auth, Google Drive document storage and server-verified orders",
   "main": "server.js",
+  "engines": {
+    "node": ">=20.0.0"
+  },
   "scripts": {
     "start": "node server.js",
-    "drive-auth": "node scripts/authorize-drive.js"
+    "dev": "node --watch server.js",
+    "drive-auth": "node scripts/authorize-drive.js",
+    "test": "node --test \"tests/*.test.js\"",
+    "test:unit": "node --test tests/unit.test.js tests/shared.browser.test.js tests/showcase.test.js",
+    "test:integration": "node --test tests/api.integration.test.js tests/security.regression.test.js",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
+    "format": "prettier --write \"**/*.{js,json,md,css,html}\"",
+    "format:check": "prettier --check \"**/*.{js,json,md}\"",
+    "check": "npm run lint && npm run test",
+    "test:dom": "node --test tests/homepage.dom.test.js"
   },
   "dependencies": {
     "@supabase/supabase-js": "2.120.0",
     "dotenv": "18.0.10",
     "express": "5.3.0",
     "googleapis": "190.0.0",
+    "helmet": "8.1.0",
     "multer": "2.5.0"
+  },
+  "devDependencies": {
+    "eslint": "9.39.5",
+    "jsdom": "^26.1.0",
+    "prettier": "3.10.3"
   }
 }

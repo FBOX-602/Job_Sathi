@@ -554,6 +554,16 @@ const copy = {
     totalPayableLabel: "সর্বমোট পরিশোধযোগ্য",
     checkoutBtn: "চেকআউট ও পেমেন্ট করুন →",
     clearCartBtn: "কার্ট খালি করুন",
+    cartReviewHint: "সার্কুলার যোগ হয়েছে। নির্বাচন দেখে নিশ্চিত করুন — নিশ্চিত করার পরই পেমেন্ট অপশন দেখাবে।",
+    cartConfirmedHint: "নির্বাচন নিশ্চিত হয়েছে। এখন নিরাপদে পেমেন্ট সম্পন্ন করুন।",
+    cartConfirmBtn: "নির্বাচন নিশ্চিত করুন ✓",
+    paymentCardTitle: "পেমেন্ট সামারি",
+    seeMoreCirculars: "আরও বিজ্ঞপ্তি দেখুন",
+    seeMoreCategory: "এই ক্যাটাগরির সব বিজ্ঞপ্তি দেখুন",
+    showcaseCount: "সর্বশেষ {showing}টি বিজ্ঞপ্তি দেখানো হচ্ছে (মোট {total}টি)",
+    showcaseTotal: "মোট {total}টি বিজ্ঞপ্তি",
+    noJobsYet: "এখনো কোনো চাকরির বিজ্ঞপ্তি প্রকাশিত হয়নি। নতুন সার্কুলার যুক্ত হলে এখানেই দেখা যাবে।",
+    jobsAllTab: "সব",
     viewSavedInProfile: "সেভ করা চাকরি প্রোফাইলে দেখুন →",
     savedJobsTitle: "সংরক্ষিত চাকরি (Saved Jobs)",
     savedJobsEmpty: "আপনি এখনো কোনো চাকরি সেভ করেননি। চাকরির বিজ্ঞপ্তি পেজ থেকে পছন্দের সার্কুলার সেভ করুন।",
@@ -995,6 +1005,16 @@ const copy = {
     totalPayableLabel: "Total Payable",
     checkoutBtn: "Checkout & Pay →",
     clearCartBtn: "Clear Cart",
+    cartReviewHint: "Circulars added. Review and confirm your selection — payment options appear only after you confirm.",
+    cartConfirmedHint: "Selection confirmed. You can complete the payment safely now.",
+    cartConfirmBtn: "Confirm selection ✓",
+    paymentCardTitle: "Payment summary",
+    seeMoreCirculars: "See more circulars",
+    seeMoreCategory: "See all circulars in this category",
+    showcaseCount: "Showing the latest {showing} circulars ({total} in total)",
+    showcaseTotal: "{total} circulars in total",
+    noJobsYet: "No job circulars published yet. New circulars will appear here.",
+    jobsAllTab: "All",
     viewSavedInProfile: "View saved jobs in Profile →",
     savedJobsTitle: "Saved Jobs",
     savedJobsEmpty: "You haven't saved any circulars yet. Save jobs you are interested in from the Job Circulars page.",
@@ -1143,19 +1163,53 @@ const contactLinks = {
 };
 
 // Public Google Form endpoint & entry IDs only (never place API keys, OAuth secrets, or Sheet IDs here)
-const GOOGLE_FORM_CONFIG = {
-  formViewUrl: "",
-  formActionUrl: "",
-  entries: {
-    name: "",
-    phone: "",
-    email: "",
-    method: "",
-    trxId: "",
-    amount: "",
-    orderId: ""
+// Shared helpers live in /js/shared.js so server and browser agree on the
+// notification contract and HTML escaping. Loaded before this script.
+const sharedHelpers = (typeof window !== "undefined" && window.JobSathiShared)
+  ? window.JobSathiShared
+  : {
+      normalizeNotification(row = {}) {
+        const title = row.title ?? row.title_bn ?? row.title_en ?? "";
+        const message = row.message ?? row.body_bn ?? row.body_en ?? "";
+        const orderId = row.order_id ?? row.related_order_id ?? "";
+        return { ...row, title: String(title), message: String(message), order_id: String(orderId) };
+      },
+      stripSensitiveProfile(data = {}) {
+        const out = {};
+        ["name", "phone", "email", "district", "education"].forEach(key => {
+          if (data[key] !== undefined && String(data[key] || "").trim() !== "") out[key] = data[key];
+        });
+        return out;
+      }
+    };
+
+/**
+ * Idempotency: one key per checkout attempt. A double click or a retried
+ * request returns the original order instead of creating a second one.
+ */
+const checkoutKeys = new Map();
+function checkoutIdempotencyKey(scope) {
+  if (!checkoutKeys.has(scope)) {
+    const random = (typeof crypto !== "undefined" && crypto.randomUUID)
+      ? crypto.randomUUID()
+      : `${Date.now()}-${Math.random().toString(16).slice(2)}`;
+    checkoutKeys.set(scope, `${scope}-${random}`.slice(0, 120));
   }
-};
+  return checkoutKeys.get(scope);
+}
+function resetCheckoutIdempotencyKey(scope) {
+  checkoutKeys.delete(scope);
+}
+
+/**
+ * PII policy: NID, date of birth, education results and address details are
+ * never written to localStorage. Only a small convenience subset is cached.
+ */
+function saveLocalProfileDraft(data) {
+  try {
+    localStorage.setItem(profileKey, JSON.stringify(sharedHelpers.stripSensitiveProfile(data)));
+  } catch (_) {}
+}
 
 let lang = localStorage.getItem(langKey) === "en" ? "en" : "bn";
 const $ = s => document.querySelector(s);
@@ -1172,6 +1226,23 @@ function toBnDigits(val) {
 function formatPrice(amount) {
   return "৳" + (lang === "bn" ? toBnDigits(amount) : String(amount));
 }
+
+/** Language-aware number for counts and notes. */
+function fmtNum(value) {
+  return lang === "bn" ? toBnDigits(value) : String(value);
+}
+
+/** Copy with "{placeholder}" interpolation. */
+function trf(key, vars) {
+  let text = tr(key);
+  Object.entries(vars || {}).forEach(([k, v]) => {
+    text = text.split("{" + k + "}").join(String(v));
+  });
+  return text;
+}
+
+/** Showcase rules live in /js/showcase.js so they can be unit tested. */
+const showcase = (typeof window !== "undefined" && window.JobSathiShowcase) || {};
 
 function readList(key) {
   try {
@@ -1210,6 +1281,7 @@ function toggleSave(id) {
 }
 
 function toggleCart(id) {
+  cartConfirmed = false;
   const cart = getCartIds();
   const idx = cart.indexOf(id);
   if (idx >= 0) cart.splice(idx, 1);
@@ -1222,6 +1294,7 @@ function toggleCart(id) {
 }
 
 function removeFromCart(id) {
+  cartConfirmed = false;
   const cart = getCartIds().filter(x => x !== id);
   writeList(cartKey, cart);
   renderJobs();
@@ -1230,6 +1303,7 @@ function removeFromCart(id) {
 }
 
 function clearCart() {
+  cartConfirmed = false;
   writeList(cartKey, []);
   renderJobs();
   renderCart();
@@ -1264,12 +1338,58 @@ function ensureCheckoutModal() {
   });
 }
 
+/** Category tabs on the homepage win over the listing page's <select>. */
+function activeJobCategory() {
+  const chips = $("#categoryChips");
+  if (chips) return chips.dataset.active || "all";
+  return $("#categoryFilter")?.value || "all";
+}
+
+/** Tab labels + counts + the "See more" target for the current view. */
+function renderShowcaseMeta(cat, query, filtered, selection) {
+  const chips = $("#categoryChips");
+  if (chips) {
+    chips.querySelectorAll(".job-chip").forEach(chip => {
+      const key = chip.dataset.cat || "all";
+      const on = key === cat;
+      chip.classList.toggle("is-active", on);
+      chip.setAttribute("aria-selected", String(on));
+      const countEl = chip.querySelector(".job-chip-count");
+      if (countEl) {
+        const n = key === "all" ? jobs.length : jobs.filter(j => (j.category || "admin") === key).length;
+        countEl.textContent = fmtNum(n);
+      }
+    });
+  }
+
+  const note = $("#jobsShownNote");
+  if (note) {
+    if (filtered.length === 0) note.textContent = "";
+    else if (selection.truncated) {
+      note.textContent = trf("showcaseCount", { showing: fmtNum(selection.visible.length), total: fmtNum(selection.total) });
+    } else {
+      note.textContent = trf("showcaseTotal", { total: fmtNum(selection.total) });
+    }
+  }
+
+  const seeMore = $("#jobsSeeMore");
+  if (seeMore) {
+    const status = $("#statusFilter")?.value || "all";
+    seeMore.href = typeof showcase.buildSeeMoreHref === "function"
+      ? showcase.buildSeeMoreHref("jobs.html", { category: cat, query, status })
+      : "jobs.html";
+    const label = seeMore.querySelector("[data-see-more-label]");
+    if (label) label.textContent = cat === "all" ? tr("seeMoreCirculars") : tr("seeMoreCategory");
+    seeMore.hidden = filtered.length === 0;
+  }
+}
+
 function renderJobs() {
   const grid = $("#jobsGrid");
   if (!grid) return;
 
   const q = ($("#searchInput")?.value || "").toLowerCase().trim();
-  const cat = $("#categoryFilter")?.value || "all";
+  const cat = activeJobCategory();
   const status = $("#statusFilter")?.value || "all";
   const cartIds = getCartIds();
   const savedIds = getSavedIds();
@@ -1285,7 +1405,16 @@ function renderJobs() {
       (status === "all" || jStatus === status);
   });
 
-  grid.innerHTML = filtered.map(j => {
+  // Homepage = showcase (newest 4–6, or 2–4 per category tab).
+  // jobs.html has no data-limit, so it keeps rendering the full list.
+  const allLimit = Number(grid.dataset.limit || 0) || 0;
+  const categoryLimit = Number(grid.dataset.categoryLimit || 0) || allLimit;
+  const selection = typeof showcase.selectShowcase === "function"
+    ? showcase.selectShowcase(filtered, { category: cat, allLimit, categoryLimit })
+    : { visible: filtered, total: filtered.length, truncated: false, limit: 0 };
+  const visible = selection.visible;
+
+  grid.innerHTML = visible.map(j => {
     const inCart = cartIds.includes(j.id);
     const isSaved = savedIds.includes(j.id);
     const title = (lang === "bn" ? (j.jobDesignation || j.title) : (j.jobDesignationEn || j.titleEn)) || "";
@@ -1330,13 +1459,19 @@ function renderJobs() {
     `;
   }).join("");
 
-  if ($("#emptyState")) $("#emptyState").hidden = filtered.length > 0;
+  if ($("#emptyState")) {
+    const emptyEl = $("#emptyState");
+    emptyEl.hidden = visible.length > 0;
+    emptyEl.textContent = jobs.length === 0 ? tr("noJobsYet") : tr("noJobs");
+  }
   if ($("#jobsCount")) {
-    $("#jobsCount").textContent = lang === "bn" ? toBnDigits(filtered.length) : String(filtered.length);
+    $("#jobsCount").textContent = fmtNum(visible.length);
   }
   if ($("#jobsTotalBadge")) {
-    $("#jobsTotalBadge").textContent = lang === "bn" ? toBnDigits(jobs.length) : String(jobs.length);
+    $("#jobsTotalBadge").textContent = fmtNum(jobs.length);
   }
+
+  renderShowcaseMeta(cat, q, filtered, selection);
 
   grid.querySelectorAll("[data-view-job]").forEach(btn => {
     btn.addEventListener("click", e => {
@@ -1364,9 +1499,21 @@ function renderJobs() {
   });
 }
 
+/**
+ * The payment card is never visible on first paint. It appears only after the
+ * customer added circulars AND confirmed the selection; any change to the cart
+ * drops the confirmation so the summary can never drift from the selection.
+ */
+let cartConfirmed = false;
+
 function renderCart() {
   const cartJobs = getCartIds().map(id => jobs.find(j => j.id === id)).filter(Boolean);
   const total = cartJobs.reduce((sum, j) => sum + (j.fee || 99), 0);
+  const hasItems = cartJobs.length > 0;
+  if (!hasItems) cartConfirmed = false;
+  const ui = typeof showcase.cartUiState === "function"
+    ? showcase.cartUiState({ hasItems, confirmed: cartConfirmed })
+    : { showEmpty: !hasItems, showList: hasItems, showConfirm: hasItems && !cartConfirmed, showPayment: hasItems && cartConfirmed, checkoutEnabled: hasItems && cartConfirmed };
 
   if ($("#navCartCount")) {
     $("#navCartCount").textContent = lang === "bn" ? toBnDigits(cartJobs.length) : String(cartJobs.length);
@@ -1379,7 +1526,7 @@ function renderCart() {
     $("#sideCartCount").textContent = (lang === "bn" ? toBnDigits(cartJobs.length) : String(cartJobs.length)) + tr("selectedCountSuffix");
   }
 
-  if (cartJobs.length === 0) {
+  if (!ui.showList) {
     listEl.innerHTML = "";
     listEl.hidden = true;
     if ($("#sideCartEmpty")) $("#sideCartEmpty").hidden = false;
@@ -1406,8 +1553,18 @@ function renderCart() {
 
   if ($("#sideCartSubtotal")) $("#sideCartSubtotal").textContent = formatPrice(total);
   if ($("#sideCartTotal")) $("#sideCartTotal").textContent = formatPrice(total);
-  if ($("#checkoutBtn")) $("#checkoutBtn").disabled = cartJobs.length === 0;
-  if ($("#clearCartBtn")) $("#clearCartBtn").hidden = cartJobs.length === 0;
+
+  // Review step (visible while items are selected but not confirmed).
+  if ($("#cartConfirmBtn")) $("#cartConfirmBtn").hidden = !ui.showConfirm;
+  if ($("#clearCartBtn")) $("#clearCartBtn").hidden = !ui.showList;
+  if ($("#cartReviewHint")) {
+    $("#cartReviewHint").textContent = ui.showPayment ? tr("cartConfirmedHint") : tr("cartReviewHint");
+    $("#cartReviewHint").hidden = !ui.showList;
+  }
+
+  // Payment card — hidden until the selection is confirmed.
+  if ($("#cartPaymentCard")) $("#cartPaymentCard").hidden = !ui.showPayment;
+  if ($("#checkoutBtn")) $("#checkoutBtn").disabled = !ui.checkoutEnabled;
 }
 
 function statusBadgeInfo(statusVal, kind) {
@@ -1776,7 +1933,6 @@ function attachPromoCodeWidget({ formEl, baseAmount, orderType, serviceId, items
   const state = { code: "", discountAmount: 0, finalAmount: baseAmount };
 
   const syncUi = () => {
-    const bn = lang === "bn";
     if (totalDisplayEl) {
       totalDisplayEl.innerHTML = state.discountAmount > 0
         ? `<small style="text-decoration:line-through;color:var(--muted);margin-right:6px;">${formatPrice(baseAmount)}</small><span>${formatPrice(state.finalAmount)}</span>`
@@ -1868,13 +2024,33 @@ function openCheckout() {
     return;
   }
 
+  if (publicConfig?.backendReady && publicConfig?.requireAuthForOrders && !authSession) {
+    $("#checkoutContent").innerHTML = `
+      <h2 class="modal-title" id="checkoutTitle">${tr("checkoutTitle")}</h2>
+      <p class="modal-description">${lang === "bn"
+        ? "নিরাপত্তার জন্য অর্ডার জমা দিতে অনুগ্রহ করে Google দিয়ে সাইন ইন করুন। আপনার অর্ডার ও ডকুমেন্ট আপনার ড্যাশবোর্ডে সংরক্ষিত থাকবে।"
+        : "Please sign in with Google to submit an order. Your orders and documents will stay linked to your dashboard."}</p>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-primary" id="checkoutSignInBtn">${lang === "bn" ? "Google দিয়ে সাইন ইন করুন" : "Sign in with Google"}</button>
+        <button type="button" class="btn btn-ghost" id="checkoutGateCloseBtn">${lang === "bn" ? "বন্ধ করুন" : "Close"}</button>
+      </div>
+    `;
+    $("#checkoutModal").hidden = false;
+    document.body.style.overflow = "hidden";
+    $("#checkoutSignInBtn")?.addEventListener("click", () => handleGoogleSignIn());
+    $("#checkoutGateCloseBtn")?.addEventListener("click", closeCheckout);
+    return;
+  }
+
   let profile = {};
   try {
     profile = JSON.parse(localStorage.getItem(profileKey) || "{}");
   } catch (e) {}
 
   const total = cartJobs.reduce((sum, j) => sum + (j.fee || 99), 0);
-  const orderId = "JS-" + new Date().getFullYear() + "-" + Math.floor(1000 + Math.random() * 9000);
+  // The real order id is issued by the server after submission. Never invent
+  // one in the browser — this input is a read-only placeholder.
+  const orderId = publicConfig?.backendReady ? "AUTO" : "JS-" + new Date().getFullYear() + "-" + Math.floor(1000 + Math.random() * 9000);
   const amountText = "BDT " + total;
 
   $("#checkoutContent").innerHTML = `
@@ -2013,42 +2189,12 @@ function openCheckout() {
     const email = String(fd.get("email") || "").trim();
     const method = String(fd.get("gateway") || "bKash");
     const trxId = String(fd.get("trxId") || "").trim();
-    const submittedOrderId = String(fd.get("orderId") || orderId).trim();
+    let submittedOrderId = String(fd.get("orderId") || orderId).trim();
     const submittedAmount = String(fd.get("amount") || amountText).trim();
     const dateStr = new Date().toLocaleDateString(lang === "bn" ? "bn-BD" : "en-GB");
 
-    const isFormConfigured = Boolean(
-      GOOGLE_FORM_CONFIG.formActionUrl &&
-      GOOGLE_FORM_CONFIG.entries &&
-      GOOGLE_FORM_CONFIG.entries.orderId
-    );
-
-    let prefilledFormUrl = "";
-    if (isFormConfigured) {
-      const params = new URLSearchParams();
-      const map = GOOGLE_FORM_CONFIG.entries;
-      if (map.name) params.append(map.name, name);
-      if (map.phone) params.append(map.phone, phone);
-      if (map.email) params.append(map.email, email);
-      if (map.method) params.append(map.method, method);
-      if (map.trxId) params.append(map.trxId, trxId);
-      if (map.amount) params.append(map.amount, submittedAmount);
-      if (map.orderId) params.append(map.orderId, submittedOrderId);
-
-      if (GOOGLE_FORM_CONFIG.formViewUrl) {
-        const sep = GOOGLE_FORM_CONFIG.formViewUrl.includes("?") ? "&" : "?";
-        prefilledFormUrl = `${GOOGLE_FORM_CONFIG.formViewUrl}${sep}usp=pp_url&${params.toString()}`;
-      }
-
-      try {
-        await fetch(GOOGLE_FORM_CONFIG.formActionUrl, {
-          method: "POST",
-          mode: "no-cors",
-          headers: { "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8" },
-          body: params.toString()
-        });
-      } catch (err) {}
-    }
+    // The legacy Google Forms mirror was removed: orders are created through
+    // /api/orders only, so customer PII is never posted to a third party.
 
     const itemsPayload = cartJobs.map(j => ({
       id: j.id,
@@ -2059,17 +2205,20 @@ function openCheckout() {
       fee: j.fee || 99
     }));
 
-    const finalPayable = promoState.finalAmount ?? total;
+    let finalPayable = promoState.finalAmount ?? total;
 
     let savedInDb = false;
     let syncedToSheet = false;
     let syncErrorMsg = "";
+    const serverPricing = {};
     try {
       const apiRes = await apiFetch("/api/orders", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          "Idempotency-Key": checkoutIdempotencyKey("job_bundle")
+        },
         body: JSON.stringify({
-          orderId: submittedOrderId,
           orderType: "job_bundle",
           promoCode: promoState.code || "",
           name,
@@ -2083,11 +2232,16 @@ function openCheckout() {
       });
       savedInDb = Boolean(apiRes.savedInDb);
       syncedToSheet = Boolean(apiRes.syncedToSheet);
-      if (apiRes.dbError) {
-        syncErrorMsg = apiRes.dbError;
-      } else if (!syncedToSheet && apiRes.sheetError) {
-        syncErrorMsg = apiRes.sheetError;
+      if (apiRes?.order?.order_id) submittedOrderId = apiRes.order.order_id;
+      // The server is the pricing authority; use its numbers if they differ.
+      if (apiRes?.order && Number.isFinite(Number(apiRes.order.amount))) {
+        serverPricing.total = Number(apiRes.order.amount);
+        if (Number.isFinite(Number(apiRes.order.original_amount))) serverPricing.original = Number(apiRes.order.original_amount);
+        if (Number.isFinite(Number(apiRes.order.discount_amount))) serverPricing.discount = Number(apiRes.order.discount_amount);
+        finalPayable = serverPricing.total;
       }
+      // The order exists now: the next checkout needs a fresh key.
+      resetCheckoutIdempotencyKey("job_bundle");
     } catch (err) {
       if (submitBtn) {
         submitBtn.disabled = false;
@@ -2113,18 +2267,20 @@ function openCheckout() {
       method,
       trxId,
       promoCode: promoState.code || "",
-      originalAmount: total,
-      discountAmount: promoState.discountAmount || 0,
-      total: finalPayable,
+      originalAmount: serverPricing.original ?? total,
+      discountAmount: serverPricing.discount ?? (promoState.discountAmount || 0),
+      total: serverPricing.total ?? finalPayable,
       paymentStatus: "Pending",
       workStatus: "Pending",
       adminNotes: "",
       items: itemsPayload
     };
 
-    const orders = getOrders();
-    orders.push(order);
-    writeList(ordersKey, orders);
+    if (!authSession) {
+      const orders = getOrders();
+      orders.push(order);
+      writeList(ordersKey, orders);
+    }
     clearCart();
     if (authSession) {
       await loadCloudOrders().catch(() => {});
@@ -2140,7 +2296,7 @@ function openCheckout() {
         <div class="success-badge">⏳</div>
         <h2 class="modal-title" id="checkoutTitle">${tr("paymentSuccessTitle")}</h2>
         <p class="modal-description">${tr("paymentSuccessText")}</p>
-        ${syncErrorMsg ? `<p class="modal-disclaimer" style="color:#a33333;">${syncErrorMsg}</p>` : (!savedInDb && !syncedToSheet && !isFormConfigured ? `<p class="modal-disclaimer">${tr("paymentPendingSetupNote")}</p>` : "")}
+        ${syncErrorMsg ? `<p class="modal-disclaimer" style="color:#a33333;">${syncErrorMsg}</p>` : (!savedInDb && !syncedToSheet ? `<p class="modal-disclaimer">${tr("paymentPendingSetupNote")}</p>` : "")}
         <div class="detail-grid" style="text-align:left;">
           <div class="detail-item"><small>${tr("orderIdLabel")}</small><b>${submittedOrderId}</b></div>
           <div class="detail-item"><small>${tr("paymentMethodLabel")}</small><b>${method} • ${formatPrice(finalPayable)}${promoState.code ? ` (${escText(promoState.code)})` : ""}</b></div>
@@ -2149,7 +2305,6 @@ function openCheckout() {
         </div>
         <div class="modal-actions" style="justify-content:center;">
           <button type="button" class="btn btn-lime" id="successInvoiceBtn">${escText(tr("invoiceDownloadBtn"))}</button>
-          ${prefilledFormUrl ? `<a class="btn btn-ghost" href="${prefilledFormUrl}" target="_blank" rel="noopener">${tr("openPrefilledFormBtn")}</a>` : ""}
           <a class="btn btn-primary" href="${contactLinks.whatsapp}${encodeURIComponent(waText)}" target="_blank" rel="noopener">${tr("sendOrderWaBtn")}</a>
           <a class="btn btn-outline" href="profile.html#saved-jobs">${tr("goToProfileOrdersBtn")}</a>
         </div>
@@ -2264,8 +2419,23 @@ if ($("#langToggle")) {
 if ($("#navCartBtn")) {
   $("#navCartBtn").addEventListener("click", openCheckout);
 }
+if ($("#cartConfirmBtn")) {
+  $("#cartConfirmBtn").addEventListener("click", () => {
+    const cartJobs = getCartIds().map(id => jobs.find(j => j.id === id)).filter(Boolean);
+    if (cartJobs.length === 0) return;
+    cartConfirmed = true;
+    renderCart();
+    // Bring the freshly revealed payment card into view (mobile layout).
+    setTimeout(() => {
+      $("#cartPaymentCard")?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    }, 60);
+  });
+}
 if ($("#checkoutBtn")) {
-  $("#checkoutBtn").addEventListener("click", openCheckout);
+  $("#checkoutBtn").addEventListener("click", () => {
+    if (!cartConfirmed) return;
+    openCheckout();
+  });
 }
 if ($("#clearCartBtn")) {
   $("#clearCartBtn").addEventListener("click", clearCart);
@@ -2274,6 +2444,32 @@ if ($("#clearCartBtn")) {
 if ($("#searchInput")) $("#searchInput").addEventListener("input", renderJobs);
 if ($("#categoryFilter")) $("#categoryFilter").addEventListener("change", renderJobs);
 if ($("#statusFilter")) $("#statusFilter").addEventListener("change", renderJobs);
+
+// Homepage category tabs (frontend-only: they filter the already-loaded list).
+if ($("#categoryChips")) {
+  $("#categoryChips").addEventListener("click", e => {
+    const chip = e.target.closest(".job-chip");
+    if (!chip) return;
+    const wrap = $("#categoryChips");
+    if (wrap.dataset.active === chip.dataset.cat) return;
+    wrap.dataset.active = chip.dataset.cat || "all";
+    renderJobs();
+  });
+}
+
+/**
+ * jobs.html receives ?category=/?q=/?status= from the homepage "See more"
+ * link. Values are whitelisted before they touch the listing controls.
+ */
+function applyJobQueryParams() {
+  if (typeof showcase.sanitizeFilters !== "function") return;
+  if (!window.location.search) return;
+  const filters = showcase.sanitizeFilters(window.location.search);
+  if ($("#categoryFilter") && filters.category) $("#categoryFilter").value = filters.category;
+  if ($("#categoryChips") && filters.category) $("#categoryChips").dataset.active = filters.category;
+  if ($("#searchInput") && filters.query) $("#searchInput").value = filters.query;
+  if ($("#statusFilter") && filters.status) $("#statusFilter").value = filters.status;
+}
 
 if ($("#modalClose")) $("#modalClose").addEventListener("click", closeModal);
 if ($("#jobModal")) {
@@ -2285,6 +2481,26 @@ document.addEventListener("keydown", e => {
   if (e.key === "Escape") {
     closeModal();
     closeCheckout();
+  }
+});
+
+// Keyboard accessibility: keep Tab focus inside the open modal.
+document.addEventListener("keydown", e => {
+  if (e.key !== "Tab") return;
+  const modal = Array.from(document.querySelectorAll(".modal-backdrop")).find(el => !el.hidden);
+  if (!modal) return;
+  const focusables = Array.from(
+    modal.querySelectorAll('a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])')
+  ).filter(el => el.offsetWidth > 0 || el.offsetHeight > 0);
+  if (focusables.length === 0) return;
+  const first = focusables[0];
+  const last = focusables[focusables.length - 1];
+  if (e.shiftKey && document.activeElement === first) {
+    e.preventDefault();
+    last.focus();
+  } else if (!e.shiftKey && document.activeElement === last) {
+    e.preventDefault();
+    first.focus();
   }
 });
 
@@ -2370,6 +2586,16 @@ if ($("#profileForm")) {
   $("#profileForm").addEventListener("submit", async e => {
     e.preventDefault();
     const data = buildProfilePayloadFromForm(e.target);
+    const consentBox = e.target.elements.consent;
+    if (consentBox && !consentBox.checked) {
+      if ($("#saveStatus")) {
+        $("#saveStatus").textContent = lang === "bn"
+          ? "সংরক্ষণ করতে অনুগ্রহ করে গোপনীয়তা নীতিতে সম্মতি দিন।"
+          : "Please accept the privacy policy before saving.";
+      }
+      consentBox.focus?.();
+      return;
+    }
 
     if (authSession && supabaseClient) {
       const saveBtn = $("#saveProfileBtn");
@@ -2395,7 +2621,9 @@ if ($("#profileForm")) {
           hsc_result_board: hscSummary,
           graduation_details: gradSummary,
           full_address: addrSummary,
-          application_data: data
+          application_data: data,
+          consent: Boolean(e.target.elements.consent?.checked),
+          consent_policy_version: window.PRIVACY_POLICY_VERSION || "2026-12-18"
         };
         if (publicConfig?.backendReady) {
           const res = await apiFetch("/api/profile", {
@@ -2414,7 +2642,7 @@ if ($("#profileForm")) {
           if (updErr) throw new Error(updErr.message);
           currentProfile = updated;
         }
-        localStorage.setItem(profileKey, JSON.stringify(data));
+        saveLocalProfileDraft(data);
         updateProfileCompletion(data);
         if ($("#profileDisplayName") && currentProfile.full_name) {
           $("#profileDisplayName").textContent = currentProfile.full_name;
@@ -2431,7 +2659,7 @@ if ($("#profileForm")) {
       return;
     }
 
-    localStorage.setItem(profileKey, JSON.stringify(data));
+    saveLocalProfileDraft(data);
     updateProfileCompletion(data);
     if ($("#saveStatus")) $("#saveStatus").textContent = tr("saved");
   });
@@ -2456,6 +2684,41 @@ if ($("#clearProfile") && $("#profileForm")) {
       $("#profileForm").reset();
       updateProfileCompletion({});
       if ($("#saveStatus")) $("#saveStatus").textContent = tr("cleared");
+    }
+  });
+}
+
+if ($("#deleteAccountBtn")) {
+  $("#deleteAccountBtn").addEventListener("click", async () => {
+    if (!authSession) return;
+    const typed = prompt(
+      lang === "bn"
+        ? "আপনার প্রোফাইল, ডকুমেন্ট ও অ্যাকাউন্ট স্থায়ীভাবে মুছে যাবে। নিশ্চিত করতে DELETE লিখুন।"
+        : "Your profile, documents and account will be permanently deleted. Type DELETE to confirm."
+    );
+    if (typed !== "DELETE") return;
+
+    const btn = $("#deleteAccountBtn");
+    const statusEl = $("#deleteAccountStatus");
+    if (btn) btn.disabled = true;
+    try {
+      await apiFetch("/api/account", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ confirmation: "DELETE" })
+      });
+      if (statusEl) statusEl.textContent = lang === "bn" ? "অ্যাকাউন্ট মুছে ফেলা হয়েছে।" : "Account deleted.";
+      try {
+        localStorage.removeItem(profileKey);
+        localStorage.removeItem(ordersKey);
+        localStorage.removeItem(cartKey);
+        localStorage.removeItem(savedKey);
+      } catch (_) {}
+      if (supabaseClient) await supabaseClient.auth.signOut();
+      window.location.href = "index.html";
+    } catch (err) {
+      if (statusEl) statusEl.textContent = err?.message || (lang === "bn" ? "মুছতে ব্যর্থ হয়েছে।" : "Deletion failed.");
+      if (btn) btn.disabled = false;
     }
   });
 }
@@ -2615,8 +2878,11 @@ function populateProfileFormFromCloud(profile) {
     else el.value = v ?? "";
   });
 
+  const consentBox = form.elements.consent;
+  if (consentBox) consentBox.checked = Boolean(profile.consent_at);
+
   syncProfileConditionalPanels();
-  localStorage.setItem(profileKey, JSON.stringify(mapped));
+  saveLocalProfileDraft(mapped);
   updateProfileCompletion(mapped);
 
   if ($("#clientCodeBadge")) $("#clientCodeBadge").textContent = profile.client_code || "CLIENT";
@@ -2667,7 +2933,7 @@ function renderDocuments() {
     return `
       <div class="doc-row">
         <div class="doc-row-info">
-          <b><span class="doc-type-badge">${getDocTypeLabel(doc.doc_type)}</span>${doc.file_name}</b>
+          <b><span class="doc-type-badge">${escText(getDocTypeLabel(doc.doc_type))}</span>${escText(doc.file_name)}</b>
           <small>${formatBytes(doc.file_size)}${dt ? ` • ${dt}` : ""}</small>
         </div>
         <div class="doc-row-actions">
@@ -2829,6 +3095,7 @@ async function loadCloudDashboard() {
   if ($("#refreshOrdersBtn")) $("#refreshOrdersBtn").hidden = false;
   if ($("#customerDashNavWrap")) $("#customerDashNavWrap").hidden = false;
   if ($("#dashPanelsWrap")) $("#dashPanelsWrap").hidden = false;
+  if ($("#accountDangerZone")) $("#accountDangerZone").hidden = false;
 
   populateProfileFormFromCloud(currentProfile);
   renderDocumentSlots();
@@ -3175,12 +3442,30 @@ function openServiceRequestModal(serviceId) {
   const reqFields = Array.isArray(srv.requiredFields) ? srv.requiredFields : [];
   const reqDocs = Array.isArray(srv.requiredDocs) ? srv.requiredDocs : [];
 
+  if (publicConfig?.backendReady && publicConfig?.requireAuthForOrders && !authSession) {
+    $("#serviceReqContent").innerHTML = `
+      <h2 class="modal-title" id="serviceReqModalTitle">${escText(title)}</h2>
+      <p class="modal-description">${bn
+        ? "সার্ভিস রিকোয়েস্ট জমা দিতে অনুগ্রহ করে Google দিয়ে সাইন ইন করুন।"
+        : "Please sign in with Google to submit this service request."}</p>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-primary" id="serviceReqSignInBtn">${bn ? "Google দিয়ে সাইন ইন করুন" : "Sign in with Google"}</button>
+        <button type="button" class="btn btn-ghost" id="serviceReqGateCloseBtn">${bn ? "বন্ধ করুন" : "Close"}</button>
+      </div>
+    `;
+    $("#serviceRequestModal").hidden = false;
+    document.body.style.overflow = "hidden";
+    $("#serviceReqSignInBtn")?.addEventListener("click", () => handleGoogleSignIn());
+    $("#serviceReqGateCloseBtn")?.addEventListener("click", () => closeServiceRequestModal());
+    return;
+  }
+
   let localProfile = {};
   try { localProfile = JSON.parse(localStorage.getItem(profileKey) || "{}"); } catch (_) {}
   const activeProfile = currentProfile || localProfile || {};
   const priceNum = Number(srv.price || 99);
   const amountText = "BDT " + priceNum;
-  const orderId = "JS-" + new Date().getFullYear() + "-" + Math.floor(1000 + Math.random() * 9000);
+  const orderId = publicConfig?.backendReady ? "AUTO" : "JS-" + new Date().getFullYear() + "-" + Math.floor(1000 + Math.random() * 9000);
 
   const reqFieldInputs = reqFields.length > 0
     ? reqFields.map((rf, idx) => {
@@ -3338,8 +3623,9 @@ function openServiceRequestModal(serviceId) {
     const email = String(fd.get("email") || "").trim();
     const method = String(fd.get("gateway") || "bKash");
     const trxId = String(fd.get("trxId") || "").trim();
-    const submittedOrderId = String(fd.get("orderId") || orderId).trim();
-    const finalPayable = promoState.finalAmount ?? priceNum;
+    let submittedOrderId = String(fd.get("orderId") || orderId).trim();
+    let finalPayable = promoState.finalAmount ?? priceNum;
+    const serverPricing = {};
 
     const serviceRequestData = {};
     $("#serviceRequestForm").querySelectorAll("[name^='req_']").forEach(el => {
@@ -3351,9 +3637,11 @@ function openServiceRequestModal(serviceId) {
     try {
       const apiRes = await apiFetch("/api/orders", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          "Idempotency-Key": checkoutIdempotencyKey("digital_service")
+        },
         body: JSON.stringify({
-          orderId: submittedOrderId,
           orderType: "digital_service",
           serviceId: srv.id,
           serviceRequestData,
@@ -3368,20 +3656,32 @@ function openServiceRequestModal(serviceId) {
         })
       });
 
-      const orders = getOrders();
-      orders.push({
-        id: submittedOrderId,
-        date: new Date().toLocaleDateString(bn ? "bn-BD" : "en-GB"),
-        name, phone, email, method, trxId,
-        promoCode: promoState.code || "",
-        originalAmount: priceNum,
-        discountAmount: promoState.discountAmount || 0,
-        total: finalPayable,
-        paymentStatus: "Pending",
-        workStatus: "Pending",
-        items: [{ id: srv.id, title: srv.title, titleEn: srv.titleEn || srv.title, fee: priceNum }]
-      });
-      writeList(ordersKey, orders);
+      if (apiRes?.order?.order_id) submittedOrderId = apiRes.order.order_id;
+      if (apiRes?.order && Number.isFinite(Number(apiRes.order.amount))) {
+        serverPricing.total = Number(apiRes.order.amount);
+        if (Number.isFinite(Number(apiRes.order.original_amount))) serverPricing.original = Number(apiRes.order.original_amount);
+        if (Number.isFinite(Number(apiRes.order.discount_amount))) serverPricing.discount = Number(apiRes.order.discount_amount);
+        finalPayable = serverPricing.total;
+      }
+      // The order exists now: the next checkout needs a fresh key.
+      resetCheckoutIdempotencyKey("digital_service");
+
+      if (!authSession) {
+        const orders = getOrders();
+        orders.push({
+          id: submittedOrderId,
+          date: new Date().toLocaleDateString(bn ? "bn-BD" : "en-GB"),
+          name, phone, email, method, trxId,
+          promoCode: promoState.code || "",
+          originalAmount: serverPricing.original ?? priceNum,
+          discountAmount: serverPricing.discount ?? (promoState.discountAmount || 0),
+          total: serverPricing.total ?? finalPayable,
+          paymentStatus: "Pending",
+          workStatus: "Pending",
+          items: [{ id: srv.id, title: srv.title, titleEn: srv.titleEn || srv.title, fee: priceNum }]
+        });
+        writeList(ordersKey, orders);
+      }
 
       if (authSession) {
         await Promise.all([loadCloudOrders(), loadDashboardSummary()]).catch(() => {});
@@ -3420,9 +3720,9 @@ function openServiceRequestModal(serviceId) {
           method,
           trxId,
           promoCode: promoState.code || "",
-          originalAmount: priceNum,
-          discountAmount: promoState.discountAmount || 0,
-          total: finalPayable,
+          originalAmount: serverPricing.original ?? priceNum,
+          discountAmount: serverPricing.discount ?? (promoState.discountAmount || 0),
+          total: serverPricing.total ?? finalPayable,
           paymentStatus: "Pending",
           workStatus: "Pending",
           orderType: "digital_service",
@@ -3451,7 +3751,15 @@ async function toggleCredentialsReveal(appId, btn) {
   if (!authSession || !appId) return;
   if (btn) btn.disabled = true;
   try {
-    const creds = await apiFetch(`/api/applications/${encodeURIComponent(appId)}/credentials`);
+    // Two-step reveal: an authenticated call issues a short-lived single-use
+    // token that the credential request must present. Tokens are never stored,
+    // so a leaked session cannot silently re-read a PIN later.
+    const issued = await apiFetch(`/api/applications/${encodeURIComponent(appId)}/credentials/reveal-token`, {
+      method: "POST"
+    });
+    const creds = await apiFetch(
+      `/api/applications/${encodeURIComponent(appId)}/credentials?token=${encodeURIComponent(issued?.token || "")}`
+    );
     revealedCredentialsMap.set(appId, creds);
     renderSavedAndOrders();
   } catch (err) {
@@ -3621,8 +3929,9 @@ function renderNotifListInto(container, items, compact) {
     return;
   }
   container.innerHTML = items.map(n => {
-    const title = bn ? (n.title_bn || n.title_en) : (n.title_en || n.title_bn);
-    const body = bn ? (n.body_bn || n.body_en) : (n.body_en || n.body_bn);
+    const normalized = sharedHelpers.normalizeNotification(n);
+    const title = normalized.title;
+    const body = normalized.message;
     const dt = n.created_at ? new Date(n.created_at).toLocaleString(bn ? "bn-BD" : "en-GB", { dateStyle: "medium", timeStyle: "short" }) : "";
     return `
       <div class="notif-row ${n.is_read ? "" : "unread"}">
@@ -3633,7 +3942,7 @@ function renderNotifListInto(container, items, compact) {
         </div>
         <div class="notif-actions">
           ${!compact && !n.is_read ? `<button type="button" class="btn btn-ghost" style="padding:4px 10px;font-size:11px;" data-read-notif="${escText(n.id)}">${bn ? "পঠিত" : "Mark read"}</button>` : ""}
-          ${n.related_order_id ? `<button type="button" class="btn btn-outline" style="padding:4px 10px;font-size:11px;" data-open-notif-order="${escText(n.related_order_id)}">${bn ? "অর্ডার দেখুন" : "View Order"}</button>` : ""}
+          ${normalized.order_id ? `<button type="button" class="btn btn-outline" style="padding:4px 10px;font-size:11px;" data-open-notif-order="${escText(normalized.order_id)}">${bn ? "অর্ডার দেখুন" : "View Order"}</button>` : ""}
         </div>
       </div>
     `;
@@ -4123,6 +4432,7 @@ function findOrderById(orderId) {
 initPageLoader();
 highlightActiveNav();
 loadProfile();
+applyJobQueryParams();
 applyLang();
 loadLiveJobs();
 loadLiveServices();
