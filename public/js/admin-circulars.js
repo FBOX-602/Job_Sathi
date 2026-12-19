@@ -48,6 +48,11 @@
     storageNote: $('#admStorageNote'),
     refresh: $('#admRefresh'),
     toast: $('#admToast'),
+    detail: $('#admDetail'),
+    detailBody: $('#admDetailBody'),
+    detailTitle: $('#admDetailTitle'),
+    detailSub: $('#admDetailSub'),
+    detailClose: $('#admDetailClose'),
     cards: document.querySelectorAll('.adm-card'),
     counts: { active: $('#cActive'), expiring_soon: $('#cSoon'), expired: $('#cExpired'), upcoming: $('#cUpcoming') }
   };
@@ -197,13 +202,16 @@
   function actionButtons(item) {
     const id = item.id;
     if (item.status === 'archived') {
-      return `<button class="adm-btn" data-action="restore" data-id="${id}">ফেরত আনুন</button>`;
+      return `<button class="adm-btn" data-action="detail" data-id="${id}">বিস্তারিত</button>
+              <button class="adm-btn" data-action="restore" data-id="${id}">ফেরত আনুন</button>`;
     }
     if (item.status === 'closed') {
-      return `<button class="adm-btn" data-action="reopen" data-id="${id}">আবার চালু</button>
+      return `<button class="adm-btn" data-action="detail" data-id="${id}">বিস্তারিত</button>
+              <button class="adm-btn" data-action="reopen" data-id="${id}">আবার চালু</button>
               <button class="adm-btn" data-variant="danger" data-action="archive" data-id="${id}">আর্কাইভ</button>`;
     }
-    return `<button class="adm-btn" data-variant="primary" data-action="extend" data-id="${id}">মেয়াদ বাড়ান</button>
+    return `<button class="adm-btn" data-action="detail" data-id="${id}">বিস্তারিত</button>
+            <button class="adm-btn" data-variant="primary" data-action="extend" data-id="${id}">মেয়াদ বাড়ান</button>
             <button class="adm-btn" data-action="edit" data-id="${id}">এডিট</button>
             <button class="adm-btn" data-action="close" data-id="${id}">ক্লোজ</button>
             <button class="adm-btn" data-variant="danger" data-action="archive" data-id="${id}">ডিলিট (আর্কাইভ)</button>`;
@@ -219,9 +227,9 @@
         const org = item.orgEn || item.org || '';
         const note = daysLabel(item);
         return `<tr>
-          <td>${item.id}</td>
+          <td>${item.jobCode ? escapeHtml(item.jobCode) : item.id}</td>
           <td>
-            <div class="adm-row-main">${escapeHtml(item.title || title)}</div>
+            <div class="adm-row-main" data-detail="${item.id}" title="বিস্তারিত দেখুন">${escapeHtml(item.title || title)}</div>
             <div class="adm-row-sub">${escapeHtml(org)}${item.endDateParsed ? '' : ' · ⚠️ শেষ তারিখ পড়া যায়নি'}</div>
           </td>
           <td>${escapeHtml(item.startDateText || '—')}</td>
@@ -291,12 +299,73 @@
     return String(value ?? '').replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]);
   }
 
+  // ---------------------------------------------------------------- detail
+  function show(value, suffix = '') {
+    const text = String(value ?? '').trim();
+    return text ? `${escapeHtml(text)}${suffix}` : '<span class="adm-muted">—</span>';
+  }
+
+  function renderDetail(item) {
+    const rows = [
+      ['Job ID', item.jobCode || `#${item.id}`],
+      ['স্ট্যাটাস', STATUS_LABEL[item.status] || item.status],
+      ['প্রতিষ্ঠান (বাংলা)', item.org],
+      ['প্রতিষ্ঠান (English)', item.orgEn],
+      ['মন্ত্রণালয় (বাংলা)', item.ministry],
+      ['মন্ত্রণালয় (English)', item.ministryEn],
+      ['পদ (বাংলা)', item.title],
+      ['পদ (English)', item.titleEn],
+      ['আবেদন শুরু', item.startDateText],
+      ['আবেদন শেষ', item.endDateText],
+      ['শেষ তারিখ (হিসাব)', item.endYmd || ''],
+      ['পদ সংখ্যা', item.vacancies || item.vacanciesEn],
+      ['গ্রেড', item.grade || item.gradeEn],
+      ['বেতন', item.salary || item.salaryEn],
+      ['সার্ভিস ফি', item.fee === null ? '' : `৳${item.fee}`],
+      ['শিক্ষাগত যোগ্যতা', item.qualification || item.qualificationEn],
+      ['অভিজ্ঞতা', item.experience || item.experienceEn],
+      ['ক্যাটাগরি', item.category],
+      ['তৈরি হয়েছে', item.createdAt ? new Date(item.createdAt).toLocaleString('bn-BD', { timeZone: 'Asia/Dhaka' }) : ''],
+      ['সর্বশেষ আপডেট', item.updatedAt ? new Date(item.updatedAt).toLocaleString('bn-BD', { timeZone: 'Asia/Dhaka' }) : '']
+    ];
+
+    const links = [];
+    if (item.officialUrl) links.push(`<a class="adm-btn" href="${escapeHtml(item.officialUrl)}" target="_blank" rel="noopener">আবেদন লিংক ↗</a>`);
+    if (item.pdfUrl) links.push(`<a class="adm-btn" href="${escapeHtml(item.pdfUrl)}" target="_blank" rel="noopener">মূল বিজ্ঞপ্তি (PDF) ↗</a>`);
+
+    el.detailTitle.textContent = item.title || item.titleEn || `সার্কুলার #${item.id}`;
+    el.detailSub.textContent = [item.jobCode || `#${item.id}`, item.org || item.orgEn, STATUS_LABEL[item.status]]
+      .filter(Boolean)
+      .join(' · ');
+
+    el.detailBody.innerHTML = `
+      <dl class="adm-kv">${rows.map(([label, value]) => `<div><dt>${escapeHtml(label)}</dt><dd>${show(value)}</dd></div>`).join('')}</dl>
+      ${item.description || item.descriptionEn ? `<p class="adm-section-title">অন্যান্য তথ্য</p><p style="margin:0;font-size:.88rem">${escapeHtml(item.description || item.descriptionEn)}</p>` : ''}
+      ${item.requirements.length ? `<p class="adm-section-title">শর্তাবলি</p><ul style="margin:0;padding-left:20px;font-size:.88rem">${item.requirements.map((req) => `<li>${escapeHtml(req)}</li>`).join('')}</ul>` : ''}
+      <div class="adm-modal-actions">${links.join(' ')}</div>
+    `;
+    el.detail.hidden = false;
+  }
+
+  function openDetail(id) {
+    const item = state.items.find((entry) => String(entry.id) === String(id));
+    if (item) renderDetail(item);
+  }
+
+  function closeDetail() {
+    el.detail.hidden = true;
+  }
+
   // --------------------------------------------------------------- actions
   async function runAction(action, id) {
     const item = state.items.find((entry) => String(entry.id) === String(id));
     if (!item) return;
 
     try {
+      if (action === 'detail') {
+        openDetail(id);
+        return;
+      }
       if (action === 'close') {
         if (!window.confirm(`"${item.title}" বন্ধ করবেন? সাইটে আর দেখাবে না, ডেটা থাকবে।`)) return;
         await api(`/api/admin/circulars/${id}/close`, { method: 'POST' });
@@ -354,6 +423,15 @@
 
   // ----------------------------------------------------------------- events
   document.addEventListener('click', (event) => {
+    const detailTarget = event.target.closest('[data-detail]');
+    if (detailTarget) {
+      openDetail(detailTarget.dataset.detail);
+      return;
+    }
+    if (event.target === el.detail) {
+      closeDetail();
+      return;
+    }
     const button = event.target.closest('[data-action]');
     if (button) {
       runAction(button.dataset.action, button.dataset.id);
@@ -382,6 +460,10 @@
     el.alertPanel.hidden = !el.alertPanel.hidden;
   });
   el.seenAll?.addEventListener('click', markAllSeen);
+  el.detailClose?.addEventListener('click', closeDetail);
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && el.detail && !el.detail.hidden) closeDetail();
+  });
   el.refresh?.addEventListener('click', () => load());
   $('#admSignIn')?.addEventListener('click', signIn);
   el.search?.addEventListener('input', () => {
