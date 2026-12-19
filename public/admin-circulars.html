@@ -68,6 +68,20 @@
     .adm-muted { color: var(--muted); font-size: .85rem; }
     .adm-row-main { font-weight: 600; color: var(--ink); }
     .adm-row-sub { color: var(--muted); font-size: .78rem; }
+    .adm-row-main { cursor: pointer; }
+    .adm-row-main:hover { text-decoration: underline; }
+    .adm-modal { position: fixed; inset: 0; background: rgba(11, 59, 46, .45); display: grid; place-items: center; padding: 18px; z-index: 120; }
+    .adm-modal[hidden] { display: none; }
+    .adm-modal-card { background: var(--white); border-radius: 16px; width: min(760px, 100%); max-height: 88vh; overflow: auto; box-shadow: 0 24px 60px rgba(11, 59, 46, .3); }
+    .adm-modal-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 16px 18px; border-bottom: 1px solid var(--line); position: sticky; top: 0; background: var(--white); }
+    .adm-modal-head h2 { font-family: Manrope, sans-serif; font-size: 1.05rem; margin: 0 0 3px; color: var(--green); }
+    .adm-modal-body { padding: 16px 18px 22px; display: grid; gap: 14px; }
+    .adm-kv { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px 18px; }
+    .adm-kv div { border-bottom: 1px dashed var(--line); padding-bottom: 7px; }
+    .adm-kv dt { color: var(--muted); font-size: .76rem; margin: 0 0 2px; }
+    .adm-kv dd { margin: 0; font-size: .88rem; word-break: break-word; }
+    .adm-section-title { font-family: Manrope, sans-serif; font-size: .84rem; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; margin: 4px 0 0; }
+    .adm-modal-actions { display: flex; gap: 8px; flex-wrap: wrap; padding-top: 4px; }
     @media (max-width: 640px) { .adm-alert-panel { width: min(92vw, 340px); right: -8px; } }
   </style>
 </head>
@@ -152,6 +166,19 @@
         <div class="adm-empty" id="admEmpty" hidden>কোনো সার্কুলার পাওয়া যায়নি।</div>
       </div>
       <p class="adm-muted" id="admStamp" style="margin-top:12px"></p>
+    </div>
+  </div>
+
+  <div class="adm-modal" id="admDetail" hidden>
+    <div class="adm-modal-card" role="dialog" aria-modal="true" aria-labelledby="admDetailTitle">
+      <div class="adm-modal-head">
+        <div>
+          <h2 id="admDetailTitle">সার্কুলারের বিস্তারিত</h2>
+          <p class="adm-muted" id="admDetailSub" style="margin:0"></p>
+        </div>
+        <button class="adm-btn" id="admDetailClose" type="button">✕ বন্ধ</button>
+      </div>
+      <div class="adm-modal-body" id="admDetailBody"></div>
     </div>
   </div>
 
