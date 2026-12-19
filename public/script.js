@@ -1874,6 +1874,37 @@ function openJob(id) {
   const inCart = getCartIds().includes(j.id);
   const isSaved = getSavedIds().includes(j.id);
   const detail = (label, value) => `<div class="detail-item"><small>${label}</small><b>${escText(value)}</b></div>`;
+  const pick = (bnValue, enValue) => (bn ? bnValue || enValue : enValue || bnValue) || "";
+  const has = (value) => String(value || "").trim().length > 0;
+
+  // Extra fields appear only when the circular actually carries them, so old
+  // posts keep exactly the dialog they had before.
+  const extras = [
+    [bn ? "মন্ত্রণালয় / প্রতিষ্ঠান" : "Ministry / Company", pick(j.ministryCompanyName, j.ministryCompanyNameEn)],
+    [bn ? "পদ সংখ্যা" : "Vacancies", pick(j.vacancies, j.vacanciesEn)],
+    [bn ? "গ্রেড" : "Grade", pick(j.grade, j.gradeEn)],
+    [bn ? "বেতন" : "Salary", pick(j.salary, j.salaryEn)],
+    [bn ? "শিক্ষাগত যোগ্যতা" : "Qualification", pick(j.qualification, j.qualificationEn)],
+    [bn ? "অভিজ্ঞতা" : "Experience", pick(j.experience, j.experienceEn)]
+  ].filter(([, value]) => has(value));
+
+  const requirementList = (bn ? j.requirements : j.requirementsEn) || j.requirements || [];
+  const blocks = [];
+  const description = pick(j.description, j.descriptionEn);
+  const duties = pick(j.duties, j.dutiesEn);
+  if (has(description)) {
+    blocks.push(`<div class="modal-block"><h4>${bn ? "বিজ্ঞপ্তির বিবরণ" : "Description"}</h4><p>${escText(description)}</p></div>`);
+  }
+  if (Array.isArray(requirementList) && requirementList.length) {
+    blocks.push(
+      `<div class="modal-block"><h4>${bn ? "শর্তাবলি" : "Requirements"}</h4><ul>${requirementList
+        .map((req) => `<li>${escText(req)}</li>`)
+        .join("")}</ul></div>`
+    );
+  }
+  if (has(duties)) {
+    blocks.push(`<div class="modal-block"><h4>${bn ? "করণীয়" : "Duties"}</h4><p>${escText(duties)}</p></div>`);
+  }
 
   $("#modalContent").innerHTML = `
     <div class="modal-org">${escText(org)}</div>
@@ -1883,7 +1914,9 @@ function openJob(id) {
       ${detail(tr("start"), startDt)}
       ${detail(tr("end"), endDt)}
       ${detail(tr("serviceChargeLabel"), formatPrice(j.fee || 99))}
+      ${extras.map(([label, value]) => detail(label, value)).join("")}
     </div>
+    ${blocks.join("")}
     <div class="modal-actions">
       <button type="button" class="btn ${inCart ? "btn-cart-added" : "btn-primary"}" id="modalCartBtn">
         ${tr(inCart ? "addedToCart" : "addToCart")}
