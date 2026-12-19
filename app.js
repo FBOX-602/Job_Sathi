@@ -14,6 +14,7 @@ const { createRateLimiter, clientIp } = require('./lib/rateLimit');
 const { RevealTokenStore } = require('./lib/revealTokens');
 const driveModule = require('./lib/driveStorage');
 const sheetsModule = require('./lib/sheetsStorage');
+const { createDegradedApp } = require('./lib/degradedApp');
 const { createPublicRoutes } = require('./routes/publicRoutes');
 const { createAccountRoutes } = require('./routes/accountRoutes');
 const { createOrderRoutes } = require('./routes/orderRoutes');
@@ -178,4 +179,37 @@ function createApp(options = {}) {
   return app;
 }
 
-module.exports = { createApp, PUBLIC_FILES, isAllowedPublicPath, buildContentSecurityPolicy };
+// ---------------------------------------------------------------------------
+// Vercel / Express launcher compatibility
+// ---------------------------------------------------------------------------
+// Depending on the builder version, Vercel's Express launcher loads *this* file
+// and requires the module itself to be a request handler. With a plain
+// `{ createApp }` export the whole deployment dies before Express runs:
+//
+//   Invalid export found in module "/var/task/app.js".
+//   The default export must be a function or server.
+//   Node.js process exited with exit status: 1   →   500 FUNCTION_INVOCATION_FAILED
+//
+// So the module is now callable: it builds the application once, lazily, and
+// forwards every request to it. `createApp` and the helpers stay available as
+// properties, which keeps `server.js` and the tests unchanged.
+let lazyApp = null;
+
+function appHandler(req, res, next) {
+  if (!lazyApp) {
+    try {
+      lazyApp = createApp();
+    } catch (err) {
+      lazyApp = createDegradedApp({ error: err });
+    }
+  }
+  return lazyApp(req, res, next);
+}
+
+appHandler.createApp = createApp;
+appHandler.PUBLIC_FILES = PUBLIC_FILES;
+appHandler.isAllowedPublicPath = isAllowedPublicPath;
+appHandler.buildContentSecurityPolicy = buildContentSecurityPolicy;
+appHandler.default = appHandler;
+
+module.exports = appHandler;
