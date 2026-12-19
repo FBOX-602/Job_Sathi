@@ -78,8 +78,10 @@ function createApp(options = {}) {
   assertConfig(config, { strict: options.strictConfig ?? config.isProduction, logger });
 
   const client = options.client !== undefined ? options.client : createAdminClient(config);
-  const anonClient =
-    options.anonClient !== undefined ? options.anonClient : options.client !== undefined ? client : createPublicClient(config);
+  // Public listings may fall back to the publishable key. The client is created
+  // lazily by the route (never during boot) so a credential problem cannot take
+  // the whole server down.
+  const anonClient = options.anonClient !== undefined ? options.anonClient : options.client !== undefined ? client : undefined;
   const auth = createAuth({ client, config, logger });
   const revealTokens = options.revealTokens || new RevealTokenStore({ ttlSeconds: config.crypto.revealTokenTtlSeconds });
 
@@ -142,7 +144,7 @@ function createApp(options = {}) {
 
   const drive = options.drive || driveModule;
   const sheets = options.sheets || sheetsModule;
-  const deps = { client, anonClient, config, logger, auth, drive, sheets, revealTokens };
+  const deps = { client, anonClient, createAnonClient: createPublicClient, config, logger, auth, drive, sheets, revealTokens };
   app.use(createPublicRoutes(deps));
   app.use(createAccountRoutes(deps));
   app.use(createOrderRoutes(deps));
