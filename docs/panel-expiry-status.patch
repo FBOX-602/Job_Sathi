@@ -1,0 +1,240 @@
+From 89dd428d79725f884a28f26638599b1a1975e374 Mon Sep 17 00:00:00 2001
+From: Arena Agent <arena@example.com>
+Date: Sat, 19 Dec 2026 15:41:04 +0000
+Subject: [PATCH] feat(admin): show circular expiry status badge (Asia/Dhaka)
+
+---
+ lib/circularStatus.js | 140 ++++++++++++++++++++++++++++++++++++++++++
+ public/app.js         |   5 ++
+ public/style.css      |  10 +++
+ server.js             |  10 ++-
+ 4 files changed, 164 insertions(+), 1 deletion(-)
+ create mode 100644 lib/circularStatus.js
+
+diff --git a/lib/circularStatus.js b/lib/circularStatus.js
+new file mode 100644
+index 0000000..70e8023
+--- /dev/null
++++ b/lib/circularStatus.js
+@@ -0,0 +1,140 @@
++'use strict';
++
++/**
++ * Circular expiry status for the admin desk.
++ *
++ * `job_circulars.start_date` / `end_date` are free text written by this panel
++ * (`২০ ডিসেম্বর ২০২৬`, `20 Dec 2026`) or typed by the administrator, so the
++ * parser below is deliberately tolerant. Everything is judged in Asia/Dhaka
++ * (UTC+6) and the deadline day stays valid until 23:59:59 Dhaka.
++ *
++ * Read-only: this module never touches the database and never throws.
++ */
++
++const HOUR_MS = 60 * 60 * 1000;
++const DAY_MS = 24 * HOUR_MS;
++const DHAKA_OFFSET_MS = 6 * HOUR_MS;
++
++const BN_DIGITS = { '০': '0', '১': '1', '২': '2', '৩': '3', '৪': '4', '৫': '5', '৬': '6', '৭': '7', '৮': '8', '৯': '9' };
++const BN_MONTHS = ['জানুয়ারি', 'ফেব্রুয়ারি', 'মার্চ', 'এপ্রিল', 'মে', 'জুন', 'জুলাই', 'আগস্ট', 'সেপ্টেম্বর', 'অক্টোবর', 'নভেম্বর', 'ডিসেম্বর'];
++const EN_MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
++
++const LABELS = {
++  active: { label: 'চলমান (Active)', badge: 'active' },
++  expiring_soon: { label: 'শেষ হচ্ছে (২৪ ঘণ্টা)', badge: 'soon' },
++  expired: { label: 'মেয়াদ শেষ (Expired)', badge: 'expired' },
++  upcoming: { label: 'আসছে (Upcoming)', badge: 'upcoming' },
++  unscheduled: { label: 'তারিখ নেই', badge: 'draft' },
++  closed: { label: 'বন্ধ (Closed)', badge: 'draft' },
++  archived: { label: 'আর্কাইভ', badge: 'draft' }
++};
++
++function normalizeBn(value) {
++  return String(value || '').normalize('NFC').replace(/\u09DF/g, '\u09AF').replace(/\u09BC/g, '');
++}
++
++function monthFromName(name) {
++  const raw = String(name || '').trim();
++  if (!raw) return null;
++  const bn = normalizeBn(raw);
++  for (let i = 0; i < BN_MONTHS.length; i += 1) if (normalizeBn(BN_MONTHS[i]) === bn) return i + 1;
++  const en = raw.toLowerCase().replace(/[.,]/g, '').trim();
++  const exact = EN_MONTHS.indexOf(en);
++  if (exact >= 0) return exact + 1;
++  const prefix = EN_MONTHS.findIndex((m) => en.length >= 3 && (m.startsWith(en) || en.startsWith(m)));
++  return prefix >= 0 ? prefix + 1 : null;
++}
++
++function buildDate(y, m, d) {
++  const year = Number(y);
++  const month = Number(m);
++  const day = Number(d);
++  if (!Number.isInteger(year) || !Number.isInteger(month) || !Number.isInteger(day)) return null;
++  if (year < 1900 || year > 2200 || month < 1 || month > 12 || day < 1 || day > 31) return null;
++  const probe = new Date(Date.UTC(year, month - 1, day));
++  if (probe.getUTCFullYear() !== year || probe.getUTCMonth() !== month - 1 || probe.getUTCDate() !== day) return null;
++  return { y: year, m: month, d: day, ymd: `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}` };
++}
++
++function parseDate(value) {
++  if (!value) return null;
++  const text = String(value).replace(/[০-৯]/g, (d) => BN_DIGITS[d] || d).replace(/\s+/g, ' ').trim();
++  if (!text) return null;
++
++  let match = text.match(/\b(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})\b/);
++  if (match) {
++    const iso = buildDate(match[1], match[2], match[3]);
++    if (iso) return iso;
++  }
++
++  match = text.match(/\b(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})\b/);
++  if (match) {
++    const dmy = buildDate(match[3], match[2], match[1]);
++    if (dmy) return dmy;
++    const mdy = buildDate(match[3], match[1], match[2]);
++    if (mdy) return mdy;
++  }
++
++  match = text.match(/\b(\d{1,2})\s+([^\s,]+)\s*,?\s*(\d{4})\b/);
++  if (match) {
++    const month = monthFromName(match[2]);
++    if (month) {
++      const date = buildDate(match[3], month, match[1]);
++      if (date) return date;
++    }
++  }
++
++  match = text.match(/\b([^\s,]+)\s+(\d{1,2})\s*,?\s*(\d{4})\b/);
++  if (match) {
++    const month = monthFromName(match[1]);
++    if (month) {
++      const date = buildDate(match[3], month, match[2]);
++      if (date) return date;
++    }
++  }
++
++  return null;
++}
++
++function dayEndUtc(date) {
++  return Date.UTC(date.y, date.m - 1, date.d) - DHAKA_OFFSET_MS + DAY_MS - 1;
++}
++
++function dayStartUtc(date) {
++  return Date.UTC(date.y, date.m - 1, date.d) - DHAKA_OFFSET_MS;
++}
++
++function circularStatus(row, nowMs = Date.now()) {
++  const record = row || {};
++  try {
++    const end = parseDate(record.end_date) || parseDate(record.end_en) || parseDate(record.deadline) || parseDate(record.deadline_en);
++    const start = parseDate(record.start_date) || parseDate(record.start_en);
++    const endAt = end ? dayEndUtc(end) : null;
++    const startAt = start ? dayStartUtc(start) : null;
++    const hoursLeft = endAt === null ? null : (endAt - nowMs) / HOUR_MS;
++
++    let status;
++    if (record.archived_at) status = 'archived';
++    else if (record.closed_at || record.is_active === false) status = 'closed';
++    else if (endAt === null) status = 'unscheduled';
++    else if (nowMs > endAt) status = 'expired';
++    else if (startAt !== null && nowMs < startAt) status = 'upcoming';
++    else if (hoursLeft <= 24) status = 'expiring_soon';
++    else status = 'active';
++
++    const meta = LABELS[status] || LABELS.unscheduled;
++    return {
++      status,
++      label: meta.label,
++      badge: meta.badge,
++      endYmd: end ? end.ymd : null,
++      startYmd: start ? start.ymd : null,
++      hoursLeft: hoursLeft === null ? null : Math.round(hoursLeft * 10) / 10,
++      daysLeft: hoursLeft === null ? null : Math.floor(hoursLeft / 24)
++    };
++  } catch {
++    return { status: 'unscheduled', label: LABELS.unscheduled.label, badge: 'draft', endYmd: null, startYmd: null, hoursLeft: null, daysLeft: null };
++  }
++}
++
++module.exports = { circularStatus, parseDate };
+diff --git a/public/app.js b/public/app.js
+index 230bcb4..bfebbcb 100644
+--- a/public/app.js
++++ b/public/app.js
+@@ -203,6 +203,10 @@ function renderJobsList() {
+         job.isActive === false
+           ? `<span class="badge-draft">লুকানো (Hidden)</span>`
+           : `<span class="badge-active">প্রকাশিত (Active)</span>`;
++      // মেয়াদ স্ট্যাটাস (সার্ভার থেকে হিসাব করা, Asia/Dhaka)
++      const lifecycleBadge = job.lifecycleLabel
++        ? `<span class="badge badge-${job.lifecycleBadge || 'draft'}">${esc(job.lifecycleLabel)}</span>`
++        : '';
+ 
+       return `
+         <article class="job-item ${isEditing ? 'is-editing' : ''}">
+@@ -213,6 +217,7 @@ function renderJobsList() {
+             </div>
+             <div class="job-badges">
+               ${activeBadge}
++              ${lifecycleBadge}
+             </div>
+           </div>
+ 
+diff --git a/public/style.css b/public/style.css
+index fa5ff6c..0948a5b 100644
+--- a/public/style.css
++++ b/public/style.css
+@@ -712,6 +712,16 @@ body {
+   color: #636b66;
+ }
+ 
++.badge-expired {
++  background: #fde8e6;
++  color: #ad2018;
++}
++
++.badge-upcoming {
++  background: #e8eef7;
++  color: #33506f;
++}
++
+ .job-meta {
+   display: flex;
+   gap: 12px;
+diff --git a/server.js b/server.js
+index 4092e98..b8d2f06 100644
+--- a/server.js
++++ b/server.js
+@@ -1,5 +1,6 @@
+ require('dotenv').config();
+ const path = require('path');
++const { circularStatus } = require('./lib/circularStatus');
+ const fs = require('fs');
+ const crypto = require('crypto');
+ const express = require('express');
+@@ -186,6 +187,8 @@ function requireAdmin(req, res, next) {
+ }
+ 
+ function mapDbJobToFrontend(row) {
++  // Read-only expiry status (Asia/Dhaka) — shown as a badge on the admin desk.
++  const lifecycle = circularStatus(row);
+   return {
+     id: Number(row.id),
+     // Public fields (shown on Job Card)
+@@ -202,7 +205,12 @@ function mapDbJobToFrontend(row) {
+     // Admin-only field (sent ONLY to Admin Desk, never to public frontend)
+     ministryApplicationLink: row.official_url && row.official_url !== '#' ? row.official_url : '',
+     status: row.status || 'open',
+-    isActive: row.is_active !== false
++    isActive: row.is_active !== false,
++    lifecycleStatus: lifecycle.status,
++    lifecycleLabel: lifecycle.label,
++    lifecycleBadge: lifecycle.badge,
++    lifecycleEndYmd: lifecycle.endYmd,
++    lifecycleHoursLeft: lifecycle.hoursLeft
+   };
+ }
+ 
+-- 
+2.39.5
+
