@@ -19,6 +19,7 @@ const { createPublicRoutes } = require('./routes/publicRoutes');
 const { createAccountRoutes } = require('./routes/accountRoutes');
 const { createOrderRoutes } = require('./routes/orderRoutes');
 const { createAdminRoutes } = require('./routes/adminRoutes');
+const { createAdminCircularRoutes, createCircularCronRoutes } = require('./routes/adminCircularRoutes');
 
 const PUBLIC_FILES = new Set([
   '/',
@@ -27,6 +28,7 @@ const PUBLIC_FILES = new Set([
   '/how-it-works.html',
   '/services.html',
   '/profile.html',
+  '/admin-circulars.html',
   '/faq.html',
   '/privacy.html',
   '/terms.html',
@@ -150,6 +152,8 @@ function createApp(options = {}) {
   app.use(createAccountRoutes(deps));
   app.use(createOrderRoutes(deps));
   app.use(createAdminRoutes(deps));
+  app.use(createAdminCircularRoutes(deps));
+  app.use(createCircularCronRoutes(deps));
 
   // Unknown API routes always answer with JSON (registered before static GETs).
   app.use((req, res, next) => {

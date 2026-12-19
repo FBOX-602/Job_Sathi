@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0b3b2e">
+  <meta name="robots" content="noindex,nofollow">
+  <title>আমাদের আবেদন — সার্কুলার মনিটরিং (অ্যাডমিন)</title>
+  <link rel="icon" type="image/svg+xml" href="/logo.svg?v=20261203b">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css?v=20261218b">
+  <style>
+    /* Page-scoped styles only — the shared theme in style.css is untouched. */
+    .adm-shell { max-width: 1180px; margin: 0 auto; padding: 22px 18px 64px; }
+    .adm-top { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; margin-bottom: 18px; }
+    .adm-title { font-family: Manrope, sans-serif; font-size: 1.35rem; font-weight: 800; color: var(--green); margin: 0; }
+    .adm-sub { color: var(--muted); font-size: .86rem; margin: 4px 0 0; }
+    .adm-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 18px; }
+    .adm-card { background: var(--white); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; text-align: left; cursor: pointer; transition: transform .12s ease, box-shadow .12s ease, border-color .12s ease; font-family: inherit; }
+    .adm-card:hover { transform: translateY(-1px); box-shadow: 0 8px 20px rgba(11, 59, 46, .08); }
+    .adm-card.is-active { border-color: var(--green2); box-shadow: 0 0 0 2px rgba(20, 91, 67, .15); }
+    .adm-card b { display: block; font-family: Manrope, sans-serif; font-size: 1.7rem; line-height: 1.1; color: var(--ink); }
+    .adm-card span { font-size: .82rem; color: var(--muted); }
+    .adm-card[data-tone="active"] b { color: #0f7a4f; }
+    .adm-card[data-tone="soon"] b { color: #b07d00; }
+    .adm-card[data-tone="expired"] b { color: #b3261e; }
+    .adm-card[data-tone="upcoming"] b { color: #38506d; }
+    .adm-toolbar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+    .adm-tabs { display: flex; gap: 8px; flex-wrap: wrap; flex: 1; }
+    .adm-tab { border: 1px solid var(--line); background: var(--white); color: var(--ink); border-radius: 999px; padding: 7px 13px; font-size: .82rem; cursor: pointer; font-family: inherit; }
+    .adm-tab.is-active { background: var(--green); border-color: var(--green); color: #fff; }
+    .adm-search { border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; min-width: 200px; font-family: inherit; }
+    .adm-table-wrap { background: var(--white); border: 1px solid var(--line); border-radius: 14px; overflow: auto; }
+    table.adm-table { width: 100%; border-collapse: collapse; font-size: .86rem; min-width: 900px; }
+    .adm-table th, .adm-table td { padding: 11px 12px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+    .adm-table th { background: #f2f5ef; font-weight: 600; color: var(--muted); font-size: .78rem; text-transform: uppercase; letter-spacing: .03em; }
+    .adm-table tr:last-child td { border-bottom: none; }
+    .adm-badge { display: inline-flex; align-items: center; gap: 5px; border-radius: 999px; padding: 3px 10px; font-size: .76rem; font-weight: 600; white-space: nowrap; }
+    .adm-badge[data-status="active"] { background: #e5f6ec; color: #0f7a4f; }
+    .adm-badge[data-status="expiring_soon"] { background: #fdf3d7; color: #8a6100; }
+    .adm-badge[data-status="expired"] { background: #fde7e5; color: #b3261e; }
+    .adm-badge[data-status="upcoming"] { background: #e9eef6; color: #38506d; }
+    .adm-badge[data-status="unscheduled"] { background: #eef0ec; color: #5d6b62; }
+    .adm-badge[data-status="closed"] { background: #e8edf2; color: #45596d; }
+    .adm-badge[data-status="archived"] { background: #ececec; color: #6b6b6b; }
+    .adm-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+    .adm-btn { border: 1px solid var(--line); background: var(--white); border-radius: 8px; padding: 5px 9px; font-size: .78rem; cursor: pointer; font-family: inherit; }
+    .adm-btn:hover { border-color: var(--green2); }
+    .adm-btn[data-variant="danger"] { border-color: #f3c9c5; color: #b3261e; }
+    .adm-btn[data-variant="primary"] { background: var(--green); border-color: var(--green); color: #fff; }
+    .adm-bell { position: relative; border: 1px solid var(--line); background: var(--white); border-radius: 999px; width: 44px; height: 44px; font-size: 1.15rem; cursor: pointer; display: grid; place-items: center; }
+    .adm-bell[data-unread="true"] { border-color: #f0b8b3; box-shadow: 0 0 0 3px rgba(179, 38, 30, .08); }
+    .adm-bell-count { position: absolute; top: -5px; right: -5px; min-width: 20px; height: 20px; border-radius: 999px; background: #b3261e; color: #fff; font-size: .7rem; display: grid; place-items: center; padding: 0 5px; font-family: Manrope, sans-serif; }
+    .adm-alert-panel { position: absolute; right: 0; top: 54px; width: 340px; max-height: 420px; overflow: auto; background: var(--white); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 18px 40px rgba(11, 59, 46, .16); z-index: 40; }
+    .adm-alert-panel[hidden] { display: none; }
+    .adm-alert-head { display: flex; justify-content: space-between; align-items: center; padding: 11px 13px; border-bottom: 1px solid var(--line); font-size: .82rem; }
+    .adm-alert-item { padding: 10px 13px; border-bottom: 1px solid var(--line); font-size: .82rem; display: grid; gap: 3px; }
+    .adm-alert-item:last-child { border-bottom: none; }
+    .adm-alert-item[data-kind="expired"] { background: #fdf3f2; }
+    .adm-alert-item small { color: var(--muted); }
+    .adm-empty { padding: 26px; text-align: center; color: var(--muted); font-size: .88rem; }
+    .adm-toast { position: fixed; left: 50%; bottom: 26px; transform: translateX(-50%); background: var(--green); color: #fff; padding: 11px 18px; border-radius: 10px; font-size: .86rem; box-shadow: 0 12px 30px rgba(11, 59, 46, .25); opacity: 0; pointer-events: none; transition: opacity .2s ease; z-index: 90; }
+    .adm-toast.is-visible { opacity: 1; }
+    .adm-note { background: #fff8e6; border: 1px solid #f0dfae; color: #7a5c00; border-radius: 12px; padding: 11px 14px; font-size: .82rem; margin-bottom: 14px; }
+    .adm-gate { background: var(--white); border: 1px solid var(--line); border-radius: 16px; padding: 34px 22px; text-align: center; max-width: 460px; margin: 40px auto; }
+    .adm-muted { color: var(--muted); font-size: .85rem; }
+    .adm-row-main { font-weight: 600; color: var(--ink); }
+    .adm-row-sub { color: var(--muted); font-size: .78rem; }
+    @media (max-width: 640px) { .adm-alert-panel { width: min(92vw, 340px); right: -8px; } }
+  </style>
+</head>
+<body>
+  <div class="topline">
+    <div class="container topline-inner">
+      <span>সার্কুলার মেয়াদ মনিটরিং — অ্যাডমিন</span>
+      <span class="top-contact">🕒 সব সময় Asia/Dhaka (UTC+6)</span>
+    </div>
+  </div>
+
+  <div class="adm-shell">
+    <div class="adm-top">
+      <div>
+        <a class="brand" href="index.html" style="display:inline-flex;align-items:center;gap:10px;margin-bottom:8px">
+          <span class="brand-mark brand-mark--logo"><img src="logo.svg?v=20261202g" alt="My Application"></span>
+          <span class="brand-copy"><b>আমাদের আবেদন</b><small>MY APPLICATION</small></span>
+        </a>
+        <h1 class="adm-title">চাকরির সার্কুলার — মেয়াদ ও অ্যালার্ট</h1>
+        <p class="adm-sub">শেষ তারিখ পার হলে অটোমেটিক <strong>Expired</strong>, ২৪ ঘণ্টার মধ্যে হলে <strong>Expiring Soon</strong> হিসেবে দেখাবে।</p>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px">
+        <button class="adm-btn" id="admRefresh" type="button">↻ এখনই চেক করুন</button>
+        <div style="position:relative">
+          <button class="adm-bell" id="admBell" type="button" aria-label="নোটিফিকেশন" data-unread="false">🔔<span class="adm-bell-count" id="admBellCount" hidden>0</span></button>
+          <div class="adm-alert-panel" id="admAlertPanel" hidden>
+            <div class="adm-alert-head">
+              <strong>সতর্কতা</strong>
+              <button class="adm-btn" id="admSeenAll" type="button">সব পড়া হয়েছে</button>
+            </div>
+            <div id="admAlertList"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Login gate -->
+    <div class="adm-gate" id="admGate" hidden>
+      <h2 class="adm-title" style="font-size:1.1rem">অ্যাডমিন সাইন-ইন দরকার</h2>
+      <p class="adm-muted">এই পেজটি শুধু ADMIN_EMAILS-এ থাকা অ্যাকাউন্টের জন্য। গুগল দিয়ে সাইন-ইন করুন।</p>
+      <button class="btn btn-dark" id="admSignIn" type="button">গুগল দিয়ে সাইন-ইন ↗</button>
+    </div>
+
+    <div id="admBody" hidden>
+      <div class="adm-note" id="admStorageNote" hidden></div>
+
+      <div class="adm-cards">
+        <button class="adm-card" data-tone="active" data-filter="active" type="button"><b id="cActive">—</b><span>🟢 সক্রিয় (Active)</span></button>
+        <button class="adm-card" data-tone="soon" data-filter="expiring_soon" type="button"><b id="cSoon">—</b><span>🟡 মেয়াদ শেষ হচ্ছে (২৪ ঘণ্টা)</span></button>
+        <button class="adm-card" data-tone="expired" data-filter="expired" type="button"><b id="cExpired">—</b><span>🔴 মেয়াদ শেষ (Expired)</span></button>
+        <button class="adm-card" data-tone="upcoming" data-filter="upcoming" type="button"><b id="cUpcoming">—</b><span>⚪ আসছে (Upcoming)</span></button>
+      </div>
+
+      <div class="adm-toolbar">
+        <div class="adm-tabs" id="admTabs">
+          <button class="adm-tab is-active" data-filter="all" type="button">সব</button>
+          <button class="adm-tab" data-filter="expiring_soon" type="button">🟡 Expiring Soon</button>
+          <button class="adm-tab" data-filter="expired" type="button">🔴 Expired</button>
+          <button class="adm-tab" data-filter="upcoming" type="button">⚪ Upcoming</button>
+          <button class="adm-tab" data-filter="active" type="button">🟢 Active</button>
+          <button class="adm-tab" data-filter="unscheduled" type="button">⚫ তারিখ নেই</button>
+          <button class="adm-tab" data-filter="closed" type="button">🔵 বন্ধ</button>
+          <button class="adm-tab" data-filter="archived" type="button">আর্কাইভ</button>
+        </div>
+        <input class="adm-search" id="admSearch" type="search" placeholder="শিরোনাম / প্রতিষ্ঠান খুঁজুন…">
+      </div>
+
+      <div class="adm-table-wrap">
+        <table class="adm-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>সার্কুলার</th>
+              <th>শুরু</th>
+              <th>শেষ</th>
+              <th>স্ট্যাটাস</th>
+              <th>অ্যাকশন</th>
+            </tr>
+          </thead>
+          <tbody id="admRows"></tbody>
+        </table>
+        <div class="adm-empty" id="admEmpty" hidden>কোনো সার্কুলার পাওয়া যায়নি।</div>
+      </div>
+      <p class="adm-muted" id="admStamp" style="margin-top:12px"></p>
+    </div>
+  </div>
+
+  <div class="adm-toast" id="admToast" role="status" aria-live="polite"></div>
+
+  <script src="/vendor/supabase.js"></script>
+  <script src="/js/admin-circulars.js"></script>
+</body>
+</html>

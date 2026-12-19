@@ -4,5 +4,11 @@
     "server.js": {
       "includeFiles": "{public/**,node_modules/@supabase/supabase-js/dist/umd/**}"
     }
-  }
+  },
+  "crons": [
+    {
+      "path": "/api/cron/circular-lifecycle",
+      "schedule": "15 1 * * *"
+    }
+  ]
 }
