@@ -1906,6 +1906,16 @@ function openJob(id) {
     blocks.push(`<div class="modal-block"><h4>${bn ? "করণীয়" : "Duties"}</h4><p>${escText(duties)}</p></div>`);
   }
 
+  const escAttr = (value) => String(value || "").replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
+  const officialLink = /^https?:\/\//i.test(String(j.officialUrl || "")) ? j.officialUrl : "";
+  const pdfLink = /^https?:\/\//i.test(String(j.pdfUrl || "")) ? j.pdfUrl : "";
+  const officialBtn = officialLink
+    ? `<a class="btn btn-outline" href="${escAttr(officialLink)}" target="_blank" rel="noopener noreferrer">${bn ? "আবেদন লিংক" : "Application Link"} ↗</a>`
+    : "";
+  const pdfBtn = pdfLink
+    ? `<a class="btn btn-outline" href="${escAttr(pdfLink)}" target="_blank" rel="noopener noreferrer">${bn ? "মূল বিজ্ঞপ্তি (PDF)" : "Original circular (PDF)"} ↗</a>`
+    : "";
+
   $("#modalContent").innerHTML = `
     <div class="modal-org">${escText(org)}</div>
     <h2 class="modal-title" id="modalTitle">${escText(title)}</h2>
@@ -1924,6 +1934,8 @@ function openJob(id) {
       <button type="button" class="btn btn-outline" id="modalSaveBtn">
         ${isSaved ? "♥" : "♡"} ${tr(isSaved ? "savedJob" : "saveJob")}
       </button>
+      ${officialBtn}
+      ${pdfBtn}
       <a class="btn btn-ghost" href="${contactLinks.whatsapp}${encodeURIComponent((bn ? "আসসালামু আলাইকুম, আমি Job ID: " + jobIdVal + " (" + title + ") এর জন্য আবেদন করতে চাই" : "Hello, I need support applying for Job ID: " + jobIdVal + " (" + title + ")"))}" target="_blank" rel="noopener">${tr("apply")} ↗</a>
     </div>
     <p class="modal-disclaimer">${tr("disclaimer")}</p>
