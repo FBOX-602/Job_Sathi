@@ -14,7 +14,9 @@ const { createDegradedApp, safeIssues } = require('../lib/degradedApp');
 
 function get(app, path) {
   return new Promise((resolve, reject) => {
-    const server = app.listen(0, '127.0.0.1', () => {
+    // `app` is either an Express application (has .listen) or a bare Node
+    // request handler — exactly what Vercel's launcher may load.
+    const server = (app.listen ? app : http.createServer(app)).listen(0, '127.0.0.1', () => {
       const { port } = server.address();
       const req = http.get({ host: '127.0.0.1', port, path }, (res) => {
         let body = '';
@@ -71,4 +73,22 @@ test('degraded api routes answer json with a reason instead of throwing', async 
 test('safeIssues falls back to the error message when no issue list exists', () => {
   assert.deepEqual(safeIssues(new Error('boom')), ['boom']);
   assert.deepEqual(safeIssues(null), ['Unknown configuration error.']);
+});
+
+test('app.js itself is callable — Vercel requires a function default export', async () => {
+  const appModule = require('../app');
+  assert.equal(typeof appModule, 'function', 'module export must be a request handler');
+  assert.equal(typeof appModule.default, 'function');
+  assert.equal(typeof appModule.createApp, 'function', 'createApp must stay available');
+
+  const res = await get(appModule, '/');
+  assert.equal(res.status, 200);
+  assert.match(res.body, /<html/i);
+});
+
+test('the lazy handler still answers api routes as JSON', async () => {
+  const appModule = require('../app');
+  const res = await get(appModule, '/api/healthz');
+  assert.ok([200, 503].includes(res.status));
+  assert.doesNotThrow(() => JSON.parse(res.body));
 });
