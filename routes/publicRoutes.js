@@ -24,7 +24,7 @@ function isPubliclyVisible(row) {
 /**
  * Unauthenticated routes. Everything here is read-only and rate limited.
  */
-function createPublicRoutes({ client, anonClient, config, drive, sheets, logger }) {
+function createPublicRoutes({ client, anonClient, createAnonClient, config, drive, sheets, logger }) {
   const router = express.Router();
 
   /**
@@ -33,17 +33,37 @@ function createPublicRoutes({ client, anonClient, config, drive, sheets, logger 
    * belong to the same project, so the fallback changes nothing but the
    * credential — the admin panel writes through the service role regardless.
    */
+  let lazyAnonClient;
+  function anonDatabase() {
+    if (anonClient !== undefined) return anonClient;
+    if (lazyAnonClient === undefined) {
+      try {
+        lazyAnonClient = typeof createAnonClient === 'function' ? createAnonClient(config) : null;
+      } catch (err) {
+        logger.warn?.('[public] publishable-key client could not be created', { errorMessage: err.message });
+        lazyAnonClient = null;
+      }
+    }
+    return lazyAnonClient;
+  }
+
   async function readListing(table, build) {
+    const fallback = anonDatabase();
     const attempts = [];
     if (client) attempts.push(['service-role', client]);
-    if (anonClient && anonClient !== client) attempts.push(['publishable', anonClient]);
+    if (fallback && fallback !== client) attempts.push(['publishable', fallback]);
 
     let failure = null;
     for (const [label, db] of attempts) {
-      const { data, error } = await build(db);
-      if (!error) return { rows: data || [], failure: null, via: label };
-      failure = { via: label, message: error.message };
-      logger.warn?.(`[public] ${table} query rejected (${label} key)`, { errorMessage: error.message });
+      try {
+        const { data, error } = await build(db);
+        if (!error) return { rows: data || [], failure: null, via: label };
+        failure = { via: label, message: error.message };
+        logger.warn?.(`[public] ${table} query rejected (${label} key)`, { errorMessage: error.message });
+      } catch (err) {
+        failure = { via: label, message: err.message };
+        logger.warn?.(`[public] ${table} query threw (${label} key)`, { errorMessage: err.message });
+      }
     }
     return { rows: null, failure: failure || { via: 'none', message: 'no database client configured' }, via: null };
   }
@@ -86,7 +106,7 @@ function createPublicRoutes({ client, anonClient, config, drive, sheets, logger 
 
   router.get('/api/jobs', async (req, res) => {
     res.setHeader('Cache-Control', 'no-store');
-    if (!client && !anonClient) return res.json({ jobs: null, reason: 'database_not_configured' });
+    if (!client && !anonDatabase()) return res.json({ jobs: null, reason: 'database_not_configured' });
 
     const { rows, failure } = await readListing('job_circulars', (db) =>
       db.from('job_circulars').select('*').order('id', { ascending: true })
@@ -98,7 +118,7 @@ function createPublicRoutes({ client, anonClient, config, drive, sheets, logger 
 
   router.get('/api/services', async (req, res) => {
     res.setHeader('Cache-Control', 'no-store');
-    if (!client && !anonClient) return res.json({ services: null, reason: 'database_not_configured' });
+    if (!client && !anonDatabase()) return res.json({ services: null, reason: 'database_not_configured' });
 
     const { rows, failure } = await readListing('service_packages', (db) =>
       db.from('service_packages').select('*').order('sort_order', { ascending: true }).order('id', { ascending: true })
