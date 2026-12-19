@@ -2,10 +2,10 @@
   "name": "job-sathi-portal",
   "version": "1.1.0",
   "private": true,
-  "description": "Job Sathi (আমাদের আবেদন) — client portal with Supabase auth, Google Drive document storage and server-verified orders",
+  "description": "Job Sathi (\u0986\u09ae\u09be\u09a6\u09c7\u09b0 \u0986\u09ac\u09c7\u09a6\u09a8) \u2014 client portal with Supabase auth, Google Drive document storage and server-verified orders",
   "main": "server.js",
   "engines": {
-    "node": ">=20.0.0"
+    "node": "22.x"
   },
   "scripts": {
     "start": "node server.js",
