@@ -35,11 +35,22 @@ test('legacy circulars keep the old identifier and empty extra fields', () => {
   assert.deepEqual(job.requirements, []);
 });
 
-test('the apply link is never exposed by the public projection', () => {
+test('the official application link is exposed so visitors can verify it themselves', () => {
   const job = mapDbJobToFrontend(LEGACY_ROW);
-  assert.equal(job.officialUrl, undefined);
-  assert.equal(job.pdfUrl, undefined);
-  assert.ok(!JSON.stringify(job).includes('example.gov.bd'));
+  assert.equal(job.officialUrl, 'https://example.gov.bd/apply');
+  assert.equal(job.pdfUrl, '');
+});
+
+test('only http(s) links reach the browser — no javascript:/data: payloads', () => {
+  const hostile = ['javascript:alert(1)', 'data:text/html,<script>alert(1)</script>', 'JaVaScRiPt:alert(1)', '#', '', 'not a url'];
+  for (const value of hostile) {
+    const job = mapDbJobToFrontend({ ...LEGACY_ROW, official_url: value, pdf_url: value });
+    assert.equal(job.officialUrl, '', `blocked: ${value}`);
+    assert.equal(job.pdfUrl, '', `blocked: ${value}`);
+  }
+
+  const ok = mapDbJobToFrontend({ ...LEGACY_ROW, pdf_url: 'https://example.gov.bd/circular.pdf' });
+  assert.equal(ok.pdfUrl, 'https://example.gov.bd/circular.pdf');
 });
 
 test('positions filled in the new bulk form are projected for the dialog', () => {
