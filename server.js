@@ -13,6 +13,7 @@ require('dotenv').config();
 const { createApp } = require('./app');
 const { loadConfig } = require('./lib/config');
 const { createLogger } = require('./lib/logger');
+const { createDegradedApp } = require('./lib/degradedApp');
 
 const config = loadConfig();
 const logger = createLogger({ level: config.logLevel });
@@ -21,11 +22,14 @@ let app;
 try {
   app = createApp({ config, logger });
 } catch (err) {
-  logger.error('Server configuration is invalid — refusing to start.', {
+  // Never exit: on Vercel that turns every route (including the static pages)
+  // into FUNCTION_INVOCATION_FAILED with no clue about the cause. Serve a
+  // degraded site that keeps the pages up and names the offending variables.
+  logger.error('Server configuration is invalid — serving a degraded site instead of exiting.', {
     errorMessage: err.message,
     issues: err.issues || []
   });
-  process.exit(1);
+  app = createDegradedApp({ error: err, logger });
 }
 
 if (require.main === module && !process.env.VERCEL) {
