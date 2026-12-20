@@ -1,4 +1,4 @@
-From 00f241c7a6655bbee94198ac7ed0e05138706b1f Mon Sep 17 00:00:00 2001
+From 03732052007571eac1c69d9b51f5b1c0e4f4c37b Mon Sep 17 00:00:00 2001
 From: Arena Agent <arena@example.com>
 Date: Sun, 20 Dec 2026 17:25:02 +0000
 Subject: [PATCH] feat(admin): Grade & Qualification dropdowns in Add/Edit and
@@ -12,14 +12,15 @@ Content-Transfer-Encoding: 8bit
 - setSelectValue() keeps legacy free-text values (e.g. ১১-১৬) as an extra
   option so existing job data never disappears.
 - buildDbJobPayload() now persists grade/grade_en, and sends
-  qualification/qualification_en only when the client provides them so
-  pre-migration databases keep working.
+  qualification/qualification_en only when the client provides them.
+- Single POST/PUT retry once without migration-only columns when those
+  columns are absent, so saving keeps working before the SQL is applied.
 - Bulk entry cards use the same dropdowns.
 ---
  public/app.js     | 68 ++++++++++++++++++++++++++++++++++++++++++++---
  public/index.html | 56 ++++++++++++++++++++++++++++++++++++++
- server.js         | 12 +++++++--
- 3 files changed, 131 insertions(+), 5 deletions(-)
+ server.js         | 35 +++++++++++++++++++++---
+ 3 files changed, 152 insertions(+), 7 deletions(-)
 
 diff --git a/public/app.js b/public/app.js
 index cf24cc3..031beda 100644
@@ -202,7 +203,7 @@ index 6d9a2e1..db9255b 100644
                    <div class="form-grid">
                      <div class="field">
 diff --git a/server.js b/server.js
-index 85302a5..5809ebb 100644
+index 85302a5..d78dc7e 100644
 --- a/server.js
 +++ b/server.js
 @@ -314,8 +314,8 @@ function buildDbJobPayload(b) {
@@ -231,6 +232,54 @@ index 85302a5..5809ebb 100644
      description: '',
      description_en: '',
      requirements: [],
+@@ -622,12 +630,22 @@ app.get('/api/admin/overview', requireAdmin, async (req, res) => {
+ app.post('/api/admin/jobs', requireAdmin, async (req, res) => {
+   try {
+     const payload = buildDbJobPayload(req.body || {});
+-    const { data, error } = await supabaseAdmin
++    let { data, error } = await supabaseAdmin
+       .from('job_circulars')
+       .insert(payload)
+       .select('*')
+       .single();
+ 
++    // Qualification/PDF columns ship with the additive migration. If they are
++    // not there yet, retry once with the legacy columns so saving never breaks.
++    if (error && isMissingBulkColumnError(error)) {
++      ({ data, error } = await supabaseAdmin
++        .from('job_circulars')
++        .insert(withoutBulkOnlyColumns(payload))
++        .select('*')
++        .single());
++    }
++
+     if (error) throw new Error(error.message);
+     res.status(201).json({ job: mapDbJobToFrontend(data) });
+   } catch (err) {
+@@ -746,13 +764,22 @@ app.put('/api/admin/jobs/:id', requireAdmin, async (req, res) => {
+       return res.status(400).json({ error: 'Invalid circular ID.' });
+     }
+     const payload = buildDbJobPayload(req.body || {});
+-    const { data, error } = await supabaseAdmin
++    let { data, error } = await supabaseAdmin
+       .from('job_circulars')
+       .update(payload)
+       .eq('id', jobId)
+       .select('*')
+       .single();
+ 
++    if (error && isMissingBulkColumnError(error)) {
++      ({ data, error } = await supabaseAdmin
++        .from('job_circulars')
++        .update(withoutBulkOnlyColumns(payload))
++        .eq('id', jobId)
++        .select('*')
++        .single());
++    }
++
+     if (error) throw new Error(error.message);
+     res.json({ job: mapDbJobToFrontend(data) });
+   } catch (err) {
 -- 
 2.39.5
 
