@@ -1,14 +1,25 @@
-From 5484e954f9d17d8f6fe373bd0c432d18699ce06e Mon Sep 17 00:00:00 2001
+From 00f241c7a6655bbee94198ac7ed0e05138706b1f Mon Sep 17 00:00:00 2001
 From: Arena Agent <arena@example.com>
-Date: Sun, 20 Dec 2026 17:18:02 +0000
+Date: Sun, 20 Dec 2026 17:25:02 +0000
 Subject: [PATCH] feat(admin): Grade & Qualification dropdowns in Add/Edit and
- Bulk Entry forms
+ Bulk Entry
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
 
+- Add/Edit form: new 'গ্রেড ও শিক্ষাগত যোগ্যতা' section with Grade 1-20,
+  Bengali qualification list and English qualification list dropdowns.
+- setSelectValue() keeps legacy free-text values (e.g. ১১-১৬) as an extra
+  option so existing job data never disappears.
+- buildDbJobPayload() now persists grade/grade_en, and sends
+  qualification/qualification_en only when the client provides them so
+  pre-migration databases keep working.
+- Bulk entry cards use the same dropdowns.
 ---
  public/app.js     | 68 ++++++++++++++++++++++++++++++++++++++++++++---
  public/index.html | 56 ++++++++++++++++++++++++++++++++++++++
- server.js         |  6 +++--
- 3 files changed, 125 insertions(+), 5 deletions(-)
+ server.js         | 12 +++++++--
+ 3 files changed, 131 insertions(+), 5 deletions(-)
 
 diff --git a/public/app.js b/public/app.js
 index cf24cc3..031beda 100644
@@ -191,7 +202,7 @@ index 6d9a2e1..db9255b 100644
                    <div class="form-grid">
                      <div class="field">
 diff --git a/server.js b/server.js
-index 85302a5..47ec967 100644
+index 85302a5..5809ebb 100644
 --- a/server.js
 +++ b/server.js
 @@ -314,8 +314,8 @@ function buildDbJobPayload(b) {
@@ -205,12 +216,18 @@ index 85302a5..47ec967 100644
      salary: '',
      salary_en: '',
      start_date: startDate,
-@@ -326,6 +326,8 @@ function buildDbJobPayload(b) {
+@@ -326,6 +326,14 @@ function buildDbJobPayload(b) {
      deadline_en: endEn,
      status: 'open',
      fee: Math.max(0, Math.round(Number(b.fee || 0))),
-+    qualification: String(b.qualification || '').trim(),
-+    qualification_en: String(b.qualificationEn || b.qualification || '').trim(),
++    // qualification columns ship with the additive migration, so only send them
++    // when the client actually provides them (older panel builds / pre-migration DBs).
++    ...(Object.hasOwn(b, 'qualification') || Object.hasOwn(b, 'qualificationEn')
++      ? {
++          qualification: String(b.qualification || '').trim(),
++          qualification_en: String(b.qualificationEn || b.qualification || '').trim()
++        }
++      : {}),
      description: '',
      description_en: '',
      requirements: [],
