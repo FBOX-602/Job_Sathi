@@ -1,0 +1,219 @@
+From 5484e954f9d17d8f6fe373bd0c432d18699ce06e Mon Sep 17 00:00:00 2001
+From: Arena Agent <arena@example.com>
+Date: Sun, 20 Dec 2026 17:18:02 +0000
+Subject: [PATCH] feat(admin): Grade & Qualification dropdowns in Add/Edit and
+ Bulk Entry forms
+
+---
+ public/app.js     | 68 ++++++++++++++++++++++++++++++++++++++++++++---
+ public/index.html | 56 ++++++++++++++++++++++++++++++++++++++
+ server.js         |  6 +++--
+ 3 files changed, 125 insertions(+), 5 deletions(-)
+
+diff --git a/public/app.js b/public/app.js
+index cf24cc3..031beda 100644
+--- a/public/app.js
++++ b/public/app.js
+@@ -272,6 +272,9 @@ function populateJobForm(job) {
+     $('#fApplyEndDate').value = job.applyEndDate || job.end || job.deadline || '';
+     $('#fApplyEndDateEn').value = job.applyEndDateEn || job.endEn || job.deadlineEn || '';
+     $('#fMinistryApplicationLink').value = job.ministryApplicationLink || job.official || '';
++    setSelectValue($('#fGrade'), job.grade || job.gradeEn || '');
++    setSelectValue($('#fQualification'), job.qualification || '');
++    setSelectValue($('#fQualificationEn'), job.qualificationEn || job.qualification || '');
+     $('#fIsActive').checked = job.isActive !== false;
+   } else {
+     $('#fJobDesignation').value = '';
+@@ -285,6 +288,9 @@ function populateJobForm(job) {
+     $('#fApplyEndDate').value = '';
+     $('#fApplyEndDateEn').value = '';
+     $('#fMinistryApplicationLink').value = '';
++    setSelectValue($('#fGrade'), '');
++    setSelectValue($('#fQualification'), '');
++    setSelectValue($('#fQualificationEn'), '');
+     $('#fIsActive').checked = true;
+   }
+ 
+@@ -304,10 +310,49 @@ function collectJobFormPayload() {
+     applyEndDate: $('#fApplyEndDate').value.trim(),
+     applyEndDateEn: $('#fApplyEndDateEn').value.trim(),
+     ministryApplicationLink: $('#fMinistryApplicationLink').value.trim(),
++    grade: $('#fGrade') ? $('#fGrade').value.trim() : '',
++    gradeEn: $('#fGrade') ? $('#fGrade').value.trim() : '',
++    qualification: $('#fQualification') ? $('#fQualification').value.trim() : '',
++    qualificationEn: $('#fQualificationEn') ? $('#fQualificationEn').value.trim() : '',
+     isActive: $('#fIsActive').checked
+   };
+ }
+ 
++// Dropdown options shared by the single Add/Edit form and the Bulk Entry form.
++const JOB_GRADE_OPTIONS = Array.from({ length: 20 }, (_, i) => `Grade ${i + 1}`);
++const QUALIFICATION_OPTIONS = [
++  { value: 'এসএসসি পাশ', label: 'এসএসসি পাশ' },
++  { value: 'এইচএসসি পাশ', label: 'এইচএসসি পাশ' },
++  { value: 'ডিপ্লোমা', label: 'ডিপ্লোমা' },
++  { value: 'অনার্স / স্নাতক ডিগ্রি', label: 'অনার্স / স্নাতক ডিগ্রি' },
++  { value: 'মাস্টার্স ডিগ্রি', label: 'মাস্টার্স ডিগ্রি' },
++  { value: 'পিএইচডি', label: 'পিএইচডি' },
++  { value: 'অন্যান্য', label: 'অন্যান্য' }
++];
++const QUALIFICATION_OPTIONS_EN = [
++  { value: 'SSC Pass', label: 'SSC Pass' },
++  { value: 'HSC Pass', label: 'HSC Pass' },
++  { value: 'Diploma', label: 'Diploma' },
++  { value: "Honours / Bachelor's Degree", label: "Honours / Bachelor's Degree" },
++  { value: "Master's Degree", label: "Master's Degree" },
++  { value: 'PhD', label: 'PhD' },
++  { value: 'Other', label: 'Other' }
++];
++
++/**
++ * Put a stored value into a <select> without ever losing legacy free text:
++ * if the database holds something outside the option list (e.g. the old
++ * "১১-১৬" grade text), it is added as an extra option and stays selected.
++ */
++function setSelectValue(select, value) {
++  if (!select) return;
++  const text = String(value ?? '').trim();
++  if (text && !Array.from(select.options).some((option) => option.value === text)) {
++    select.appendChild(new Option(text, text));
++  }
++  select.value = text;
++}
++
+ const BULK_POSITION_FIELDS = [
+   'jobDesignation',
+   'jobDesignationEn',
+@@ -369,6 +414,23 @@ function bulkPositionCard(position, index) {
+         />
+       </div>`;
+   };
++  const selectField = (name, label, choices, options = {}) => {
++    const id = `bulk-${position.uid}-${name}`;
++    const current = String(position[name] ?? '');
++    const known = choices.some((choice) => choice.value === current);
++    const legacy = current && !known ? `<option value="${esc(current)}" selected>${esc(current)}</option>` : '';
++    return `
++      <div class="field${options.full ? ' full' : ''}">
++        <label for="${id}">${label}</label>
++        <select id="${id}" data-bulk-field="${name}">
++          <option value="">${esc(options.placeholder || '— নির্বাচন করুন —')}</option>
++          ${choices
++            .map((choice) => `<option value="${esc(choice.value)}"${choice.value === current ? ' selected' : ''}>${esc(choice.label)}</option>`)
++            .join('')}
++          ${legacy}
++        </select>
++      </div>`;
++  };
+   const textareaField = (name, label, options = {}) => {
+     const id = `bulk-${position.uid}-${name}`;
+     return `
+@@ -397,11 +459,11 @@ function bulkPositionCard(position, index) {
+           ${inputField('jobDesignation', 'Job Designation (বাংলা)', { required: true, placeholder: 'যেমন: অফিস সহকারী' })}
+           ${inputField('jobDesignationEn', 'Job Designation (English)', { placeholder: 'e.g. Office Assistant' })}
+           ${inputField('vacancies', 'Vacancies / শূন্য পদ', { placeholder: 'যেমন: 10' })}
+-          ${inputField('grade', 'Grade / গ্রেড', { placeholder: 'যেমন: ১১-১৬' })}
++          ${selectField('grade', 'Job Grade / চাকরির গ্রেড', JOB_GRADE_OPTIONS.map((g) => ({ value: g, label: g })))}
+           ${inputField('salary', 'Salary / বেতন (বাংলা)', { placeholder: 'যেমন: ৯,০০০–২০,০০০ টাকা' })}
+           ${inputField('salaryEn', 'Salary (English)', { placeholder: 'e.g. BDT 9,000–20,000' })}
+-          ${inputField('qualification', 'শিক্ষাগত যোগ্যতা', { placeholder: 'যেমন: এইচএসসি পাশ' })}
+-          ${inputField('qualificationEn', 'Qualification (English)', { placeholder: 'e.g. HSC passed' })}
++          ${selectField('qualification', 'শিক্ষাগত যোগ্যতা', QUALIFICATION_OPTIONS)}
++          ${selectField('qualificationEn', 'Qualification (English)', QUALIFICATION_OPTIONS_EN, { placeholder: '— Select —' })}
+           ${inputField('experience', 'অভিজ্ঞতা', { placeholder: 'যেমন: ২ বছরের অভিজ্ঞতা' })}
+           ${inputField('experienceEn', 'Experience (English)', { placeholder: 'e.g. 2 years experience' })}
+           ${inputField('fee', 'সার্ভিস ফি (টাকা)', { type: 'number', required: true, min: 1, step: 1 })}
+diff --git a/public/index.html b/public/index.html
+index 6d9a2e1..db9255b 100644
+--- a/public/index.html
++++ b/public/index.html
+@@ -280,6 +280,62 @@
+                     </div>
+                   </div>
+ 
++                  <div class="form-section-title">গ্রেড ও শিক্ষাগত যোগ্যতা (Grade &amp; Qualification)</div>
++                  <div class="form-grid">
++                    <div class="field">
++                      <label for="fGrade">Job Grade / চাকরির গ্রেড</label>
++                      <select id="fGrade">
++                        <option value="">— নির্বাচন করুন —</option>
++                          <option value="Grade 1">Grade 1</option>
++                          <option value="Grade 2">Grade 2</option>
++                          <option value="Grade 3">Grade 3</option>
++                          <option value="Grade 4">Grade 4</option>
++                          <option value="Grade 5">Grade 5</option>
++                          <option value="Grade 6">Grade 6</option>
++                          <option value="Grade 7">Grade 7</option>
++                          <option value="Grade 8">Grade 8</option>
++                          <option value="Grade 9">Grade 9</option>
++                          <option value="Grade 10">Grade 10</option>
++                          <option value="Grade 11">Grade 11</option>
++                          <option value="Grade 12">Grade 12</option>
++                          <option value="Grade 13">Grade 13</option>
++                          <option value="Grade 14">Grade 14</option>
++                          <option value="Grade 15">Grade 15</option>
++                          <option value="Grade 16">Grade 16</option>
++                          <option value="Grade 17">Grade 17</option>
++                          <option value="Grade 18">Grade 18</option>
++                          <option value="Grade 19">Grade 19</option>
++                          <option value="Grade 20">Grade 20</option>
++                      </select>
++                    </div>
++                    <div class="field">
++                      <label for="fQualification">শিক্ষাগত যোগ্যতা</label>
++                      <select id="fQualification">
++                        <option value="">— নির্বাচন করুন —</option>
++                          <option value="এসএসসি পাশ">এসএসসি পাশ</option>
++                          <option value="এইচএসসি পাশ">এইচএসসি পাশ</option>
++                          <option value="ডিপ্লোমা">ডিপ্লোমা</option>
++                          <option value="অনার্স / স্নাতক ডিগ্রি">অনার্স / স্নাতক ডিগ্রি</option>
++                          <option value="মাস্টার্স ডিগ্রি">মাস্টার্স ডিগ্রি</option>
++                          <option value="পিএইচডি">পিএইচডি</option>
++                          <option value="অন্যান্য">অন্যান্য</option>
++                      </select>
++                    </div>
++                    <div class="field">
++                      <label for="fQualificationEn">Qualification (English)</label>
++                      <select id="fQualificationEn">
++                        <option value="">— Select —</option>
++                          <option value="SSC Pass">SSC Pass</option>
++                          <option value="HSC Pass">HSC Pass</option>
++                          <option value="Diploma">Diploma</option>
++                          <option value="Honours / Bachelor's Degree">Honours / Bachelor's Degree</option>
++                          <option value="Master's Degree">Master's Degree</option>
++                          <option value="PhD">PhD</option>
++                          <option value="Other">Other</option>
++                      </select>
++                    </div>
++                  </div>
++
+                   <div class="form-section-title">২. Job ID, সার্ভিস ফি, আবেদনের তারিখ ও অ্যাডমিন লিংক</div>
+                   <div class="form-grid">
+                     <div class="field">
+diff --git a/server.js b/server.js
+index 85302a5..47ec967 100644
+--- a/server.js
++++ b/server.js
+@@ -314,8 +314,8 @@ function buildDbJobPayload(b) {
+     category: 'admin',
+     vacancies: '',
+     vacancies_en: '',
+-    grade: '',
+-    grade_en: '',
++    grade: String(b.grade || b.gradeEn || '').trim(),
++    grade_en: String(b.gradeEn || b.grade || '').trim(),
+     salary: '',
+     salary_en: '',
+     start_date: startDate,
+@@ -326,6 +326,8 @@ function buildDbJobPayload(b) {
+     deadline_en: endEn,
+     status: 'open',
+     fee: Math.max(0, Math.round(Number(b.fee || 0))),
++    qualification: String(b.qualification || '').trim(),
++    qualification_en: String(b.qualificationEn || b.qualification || '').trim(),
+     description: '',
+     description_en: '',
+     requirements: [],
+-- 
+2.39.5
+
