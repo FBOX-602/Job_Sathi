@@ -7,7 +7,7 @@
 --   * nothing is dropped, renamed or truncated
 --   * no existing table/column/row is touched (job_circulars is untouched)
 --   * `if not exists` everywhere → running it twice is harmless
---   * both tables are server-only (RLS on, anon/authenticated revoked)
+--   * all tables are server-only (RLS on, anon/authenticated revoked)
 -- =====================================================================
 
 begin;
