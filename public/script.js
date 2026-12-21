@@ -250,6 +250,7 @@ let jobs = [
 const copy = {
   bn: {
     topline: "ঘরে বসেই সরকারি-বেসরকারি চাকরি, ভর্তি, সিভি ও অনলাইন ডিজিটাল সেবা",
+    supportHours: "সহায়তা: সকাল ০৮:০০ – রাত ১১:৩০",
     navHome: "হোম",
     navJobs: "চাকরির বিজ্ঞপ্তি",
     navHow: "যেভাবে কাজ করে",
@@ -701,6 +702,7 @@ const copy = {
   },
   en: {
     topline: "Complete Online Digital Service Center — Job Applications, Admissions, CV & Document Prep",
+    supportHours: "Support: 08:00 – 23:30",
     navHome: "Home",
     navJobs: "Job Circulars",
     navHow: "How It Works",
