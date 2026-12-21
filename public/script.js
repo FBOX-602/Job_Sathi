@@ -4311,7 +4311,7 @@ function buildInvoiceHtml(order, opts = {}) {
     <article class="invoice-sheet" id="invoiceSheet">
       <header class="invoice-head">
         <div class="invoice-brand">
-          <img src="/logo.svg" alt="My Application">
+          <img src="/assets/brand/icon-128.png?v=20261218a" alt="eApplyBD">
           <div>
             <b>${bn ? "আমাদের আবেদন" : "My Application"}</b>
             <small>${bn ? "আবেদন সহায়তা সার্ভিস" : "Application Support Service"}</small>

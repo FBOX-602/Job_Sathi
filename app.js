@@ -40,11 +40,20 @@ const PUBLIC_FILES = new Set([
 
 const PUBLIC_JS_PREFIX = '/js/';
 
+// Brand artwork (logo, favicons, preloader icon). Flat folder, image files only.
+const PUBLIC_ASSET_PREFIX = '/assets/brand/';
+const PUBLIC_ASSET_EXTENSIONS = /\.(png|ico|svg|webp)$/i;
+
 function isAllowedPublicPath(requestPath) {
   if (PUBLIC_FILES.has(requestPath)) return true;
   if (requestPath.startsWith(PUBLIC_JS_PREFIX) && requestPath.endsWith('.js')) {
     // Block traversal and nested directories beyond one level.
     return !requestPath.includes('..') && requestPath.split('/').length <= 4;
+  }
+  if (requestPath.startsWith(PUBLIC_ASSET_PREFIX) && PUBLIC_ASSET_EXTENSIONS.test(requestPath)) {
+    // Single flat folder: no traversal, no nested directories.
+    const rest = requestPath.slice(PUBLIC_ASSET_PREFIX.length);
+    return rest.length > 0 && !rest.includes('..') && !rest.includes('/');
   }
   return false;
 }
@@ -169,12 +178,11 @@ function createApp(options = {}) {
     const requestPath = req.path === '/' ? '/index.html' : req.path;
     if (!isAllowedPublicPath(requestPath)) return res.status(404).send('Not found');
 
-    const relative = requestPath === '/favicon.ico' ? 'logo.svg' : requestPath.slice(1);
+    const relative = requestPath.slice(1);
     const candidates = [path.join(__dirname, 'public', relative), path.join(process.cwd(), 'public', relative)];
     const found = candidates.find((candidate) => fs.existsSync(candidate));
     if (!found) return res.status(404).send('Static asset not found');
 
-    if (requestPath === '/favicon.ico') res.type('image/svg+xml');
     return res.sendFile(found);
   });
 
