@@ -54,6 +54,7 @@
     heartbeat: $('#ttHeartbeat'),
     importPreview: $('#ttImportPreview'),
     importRun: $('#ttImportRun'),
+    importSql: $('#ttImportSql'),
     importMsg: $('#ttImportMsg'),
     importStatus: $('#ttImportStatus'),
     discover: $('#ttDiscover'),
@@ -105,7 +106,7 @@
 
   function setBusy(busy, label = '') {
     state.loading = busy;
-    [el.check, el.dryRun, el.seed, el.refresh, el.discover, el.save, el.importPreview, el.importRun].forEach((button) => {
+    [el.check, el.dryRun, el.seed, el.refresh, el.discover, el.save, el.importPreview, el.importRun, el.importSql].forEach((button) => {
       if (button) button.disabled = busy;
     });
     if (el.status) el.status.textContent = label;
@@ -235,6 +236,46 @@
     el.importMsg.hidden = false;
     el.importMsg.dataset.tone = tone;
     el.importMsg.innerHTML = text;
+  }
+
+  async function downloadImportSql() {
+    if (state.loading) return;
+    importMessage('');
+    setBusy(true, 'SQL তৈরি হচ্ছে…');
+    try {
+      // Same-origin fetch keeps the admin bearer token; the response is the file.
+      const headers = {};
+      if (state.session?.access_token) headers.Authorization = `Bearer ${state.session.access_token}`;
+      const response = await fetch('/api/admin/teletalk/import/sql', { headers, credentials: 'same-origin' });
+      if (!response.ok) {
+        const text = await response.text();
+        let message = `HTTP ${response.status}`;
+        try {
+          const data = JSON.parse(text);
+          message = (typeof data?.error === 'string' ? data.error : data?.error?.message) || message;
+        } catch {
+          /* the body was not JSON — keep the status text */
+        }
+        throw new Error(message);
+      }
+      const blob = await response.blob();
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `teletalk-import-${new Date().toISOString().slice(0, 10)}.sql`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 4000);
+      importMessage(
+        '✅ SQL ফাইল নামানো হয়েছে। Supabase → SQL Editor → পুরোটা পেস্ট → Run। শেষে এই পেজে “রিফ্রেশ” চাপলে “সাইটে কার্ড” গণনায় সংখ্যা দেখাবে।',
+        'ok'
+      );
+    } catch (error) {
+      importMessage(`❌ SQL তৈরি করা যায়নি: ${esc(error.message)}`, 'bad');
+    } finally {
+      setBusy(false, '');
+    }
   }
 
   async function runImport({ dryRun }) {
@@ -497,6 +538,7 @@
   function bind() {
     el.refresh?.addEventListener('click', () => load());
     el.importPreview?.addEventListener('click', () => runImport({ dryRun: true }));
+    el.importSql?.addEventListener('click', () => downloadImportSql());
     el.importRun?.addEventListener('click', () => {
       const ok = window.confirm(
         'সব সরকারি পদ আলাদা কার্ড হিসেবে আপনার সাইটে যোগ হবে (দাম ৳৯৯ ধরা হবে, মেয়াদোত্তীর্ণগুলোও থাকবে “মেয়াদ শেষ” ট্যাগ নিয়ে)।\n\nদুইবার চাপলেও ডুপ্লিকেট হবে না, আর আপনার নিজের বানানো কার্ড বদলাবে না। চালিয়ে যাবেন?'
