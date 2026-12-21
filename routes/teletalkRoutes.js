@@ -8,6 +8,8 @@
  *   POST /api/admin/teletalk/settings          (admin) save Telegram token + chat id
  *   POST /api/admin/teletalk/telegram/discover (admin) verify token, list chats that messaged the bot
  *   POST /api/admin/teletalk/telegram/test     (admin) send one test message
+ *   GET  /api/admin/teletalk/import/sql        (admin) same rows as a .sql file,
+ *                                              for pasting into Supabase by hand
  *   POST /api/admin/teletalk/import            (admin) copy every Teletalk post
  *                                              into job_circulars (the only
  *                                              write path, always manual)
@@ -33,6 +35,9 @@ const {
 const { runTeletalkWatch, describeRun } = require('../lib/teletalkWatchRunner');
 const store = require('../lib/teletalkStore');
 const { importTeletalkJobs, countPublicCards } = require('../lib/teletalkImportRunner');
+const { buildImportSqlFromJobs } = require('../lib/teletalkSqlExport');
+const { extractJobs } = require('../lib/teletalkWatch');
+const { fetchListingWithRetry } = require('../lib/teletalkWatchRunner');
 const { DEFAULT_LIST_URL, SOURCE_LABEL, dhakaDayKey } = require('../lib/teletalkWatch');
 
 function resolveListUrl() {
@@ -215,6 +220,35 @@ function createTeletalkRoutes({ client, auth, logger, fetchImpl }) {
     }
 
     res.json({ ok: summary.ok, summary });
+  });
+
+  // --- Fallback: the same rows as a ready-to-run SQL file ---------------------
+  // Used when the server cannot write to job_circulars (no service role, schema
+  // not migrated yet, or the admin simply prefers the Supabase SQL editor).
+  router.get('/api/admin/teletalk/import/sql', async (req, res) => {
+    const fee = Number.isFinite(Number(req.query.fee)) ? Math.max(0, Math.trunc(Number(req.query.fee))) : undefined;
+
+    let payload;
+    try {
+      payload = await fetchListingWithRetry({ fetchImpl, listUrl: resolveListUrl(), logger });
+    } catch (error) {
+      throw unavailable(
+        `Teletalk তালিকা আনা যায়নি: ${error.message}`,
+        'teletalk_fetch_failed'
+      );
+    }
+
+    const jobs = extractJobs(payload);
+    if (!jobs.length) throw unavailable('Teletalk তালিকা খালি এসেছে — কিছুক্ষণ পরে আবার চেষ্টা করুন।', 'teletalk_empty');
+
+    const { sql, rows } = buildImportSqlFromJobs(jobs, { fee, batchLabel: `${jobs.length} posts` });
+    const stamp = new Date().toISOString().slice(0, 10);
+
+    res.setHeader('Cache-Control', 'private, no-store');
+    res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+    res.setHeader('Content-Disposition', `attachment; filename="teletalk-import-${stamp}.sql"`);
+    res.send(`-- ${rows} cards
+${sql}`);
   });
 
   // --- Public import: the admin's explicit one-click copy of every post -------

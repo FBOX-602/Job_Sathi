@@ -5,6 +5,7 @@ const assert = require('node:assert/strict');
 
 const { mapTeletalkJobToCircular, formatBnDate, formatEnDate } = require('../lib/teletalkImport');
 const { importTeletalkJobs, countPublicCards } = require('../lib/teletalkImportRunner');
+const { buildImportSqlFromJobs } = require('../lib/teletalkSqlExport');
 const { normaliseJob } = require('../lib/teletalkWatch');
 const { mapDbJobToFrontend } = require('../lib/catalog');
 
@@ -83,7 +84,7 @@ function createImportClient({ existing = [], missingColumns = false, failInsert 
           range() { return builder; },
           upsert(rows, options) {
             ctx.op = 'upsert';
-            state.upserts.push(...rows);
+            state.upserts.push(...(Array.isArray(rows) ? rows : [rows]));
             state.options = options;
             return Promise.resolve(
               failInsert
@@ -240,4 +241,29 @@ test('a broken count query degrades instead of breaking the dashboard', async ()
   const counts = await countPublicCards(client);
   assert.equal(counts.available, false);
   assert.equal(counts.imported, 0);
+});
+
+test('the downloadable SQL has the same rows, is idempotent, and escapes quotes', () => {
+  const jobs = [
+    {
+      ...payload.govtJobs[0],
+      job_title: "Officer's Assistant"
+    }
+  ];
+  const { sql, rows } = buildImportSqlFromJobs(jobs.map(normaliseJob).filter(Boolean));
+
+  assert.equal(rows, 1);
+  assert.match(sql, /insert into public\.job_circulars/);
+  assert.match(sql, /on conflict do nothing;/);
+  assert.match(sql, /'teletalk'/);
+  assert.match(sql, /, 99, /);
+  assert.match(sql, /Officer''s Assistant/, 'a single quote must be doubled, not dropped');
+  assert.match(sql, /'GJOB15864'/);
+});
+
+test('an empty listing produces a harmless comment instead of broken SQL', () => {
+  const { sql, rows } = buildImportSqlFromJobs([]);
+  assert.equal(rows, 0);
+  assert.match(sql, /কিছুই নেই/);
+  assert.ok(!sql.includes('insert into'));
 });
