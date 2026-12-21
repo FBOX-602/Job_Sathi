@@ -29,7 +29,7 @@ const {
 } = require('../lib/telegram');
 const { runTeletalkWatch, describeRun } = require('../lib/teletalkWatchRunner');
 const store = require('../lib/teletalkStore');
-const { DEFAULT_LIST_URL, SOURCE_LABEL } = require('../lib/teletalkWatch');
+const { DEFAULT_LIST_URL, SOURCE_LABEL, dhakaDayKey } = require('../lib/teletalkWatch');
 
 function resolveListUrl() {
   return String(process.env.TELETALK_LIST_URL || DEFAULT_LIST_URL).trim() || DEFAULT_LIST_URL;
@@ -67,6 +67,8 @@ async function resolveTelegramConfig(client, logger) {
       chatId: savedChat,
       source: 'dashboard',
       storage: stored.storage,
+      dailyHeartbeat: stored.settings?.dailyHeartbeat !== false,
+      lastHeartbeatAt: stored.settings?.lastHeartbeatAt || null,
       updatedAt: stored.settings?.updatedAt || null,
       updatedBy: stored.settings?.updatedBy || ''
     };
@@ -78,6 +80,8 @@ async function resolveTelegramConfig(client, logger) {
     chatId: useEnv ? envChat : savedChat || envChat,
     source: useEnv ? 'env' : savedToken || savedChat ? 'partial' : 'none',
     storage: stored.storage,
+    dailyHeartbeat: stored.settings?.dailyHeartbeat !== false,
+    lastHeartbeatAt: stored.settings?.lastHeartbeatAt || null,
     updatedAt: stored.settings?.updatedAt || null,
     updatedBy: stored.settings?.updatedBy || ''
   };
@@ -90,6 +94,23 @@ function buildNotifier(logger, config) {
     logger,
     source: config?.source || 'env'
   });
+}
+
+function buildHeartbeat(config) {
+  return {
+    enabled: config?.dailyHeartbeat !== false,
+    lastDate: config?.lastHeartbeatAt ? dhakaDayKey(config.lastHeartbeatAt) : null
+  };
+}
+
+/** One short ping per Dhaka day at most, so quiet days still prove liveness. */
+async function rememberHeartbeat(client, summary, logger) {
+  if (!summary?.heartbeatSent || !client) return;
+  try {
+    await store.touchHeartbeat(client, new Date().toISOString());
+  } catch (error) {
+    logger?.warn?.('[teletalk] heartbeat marker failed', { reason: error?.message });
+  }
 }
 
 function createTeletalkRoutes({ client, auth, logger, fetchImpl }) {
@@ -119,7 +140,9 @@ function createTeletalkRoutes({ client, auth, logger, fetchImpl }) {
         updatedAt: config.updatedAt,
         updatedBy: config.updatedBy,
         hasToken: Boolean(config.botToken),
-        hasChat: Boolean(config.chatId)
+        hasChat: Boolean(config.chatId),
+        dailyHeartbeat: config.dailyHeartbeat !== false,
+        lastHeartbeatAt: config.lastHeartbeatAt
       },
       recent: recent.rows.map((row) => ({
         id: Number(row.external_id),
@@ -160,8 +183,11 @@ function createTeletalkRoutes({ client, auth, logger, fetchImpl }) {
       notifier: buildNotifier(logger, config),
       seed,
       dryRun,
+      heartbeat: buildHeartbeat(config),
       fetchImpl
     });
+
+    await rememberHeartbeat(client, summary, logger);
 
     logger?.info?.(describeRun(summary), { actor: req.user?.email || 'admin' });
 
@@ -201,9 +227,12 @@ function createTeletalkRoutes({ client, auth, logger, fetchImpl }) {
       throw badRequest('টোকেন আর চ্যাট আইডি দুটোই দরকার।', 'telegram_incomplete');
     }
 
+    const dailyHeartbeat = typeof body.dailyHeartbeat === 'boolean' ? body.dailyHeartbeat : undefined;
+
     const saved = await store.saveSettings(client, {
       botToken: token.token,
       chatId: chat.chatId,
+      dailyHeartbeat,
       updatedBy: req.user?.email || 'admin'
     });
 
@@ -223,14 +252,20 @@ function createTeletalkRoutes({ client, auth, logger, fetchImpl }) {
         action: 'teletalk_watch_settings',
         entityType: 'teletalk_watch',
         entityId: 'telegram',
-        details: { chatId: maskChatId(chat.chatId), token: maskToken(token.token) }
+        details: { chatId: maskChatId(chat.chatId), token: maskToken(token.token), dailyHeartbeat }
       },
       logger
     );
 
     res.json({
       ok: true,
-      telegram: { enabled: true, source: 'dashboard', chatId: maskChatId(chat.chatId), token: maskToken(token.token) }
+      telegram: {
+        enabled: true,
+        source: 'dashboard',
+        chatId: maskChatId(chat.chatId),
+        token: maskToken(token.token),
+        dailyHeartbeat: dailyHeartbeat === undefined ? true : dailyHeartbeat
+      }
     });
   });
 
@@ -292,7 +327,13 @@ function createTeletalkCronRoutes({ client, logger, auth }) {
   const handler = async (req, res) => {
     if (!client) throw unavailable('Backend is not configured.', 'backend_unavailable');
     const config = await resolveTelegramConfig(client, logger);
-    const summary = await runTeletalkWatch({ client, logger, notifier: buildNotifier(logger, config) });
+    const summary = await runTeletalkWatch({
+      client,
+      logger,
+      notifier: buildNotifier(logger, config),
+      heartbeat: buildHeartbeat(config)
+    });
+    await rememberHeartbeat(client, summary, logger);
     logger?.info?.(describeRun(summary));
     res.status(summary.status === 'fetch_failed' ? 502 : 200).json(summary);
   };
