@@ -124,7 +124,7 @@ textarea {
 
 /* eApplyBD lockup (header + footer) */
 .brand-logo {
-  height: 40px;
+  height: 46px;
   width: auto;
   display: block;
 }
@@ -291,6 +291,9 @@ textarea {
   position: relative;
   overflow: hidden;
   padding: 75px 0 0;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
 }
 
 .hero:before {
@@ -418,6 +421,26 @@ textarea {
   justify-content: center;
 }
 
+/* Soft radial depth behind the floating profile card (no layout impact) */
+.hero-visual:before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 560px;
+  height: 560px;
+  border-radius: 50%;
+  pointer-events: none;
+  background: radial-gradient(
+    circle at 50% 50%,
+    rgba(201, 239, 131, 0.17) 0%,
+    rgba(32, 150, 105, 0.24) 30%,
+    rgba(11, 59, 46, 0) 70%
+  );
+  filter: blur(4px);
+}
+
 .visual-orbit {
   position: absolute;
   border: 1px solid #ffffff16;
@@ -442,7 +465,14 @@ textarea {
   width: min(350px, 90%);
   padding: 23px;
   z-index: 2;
-  transform: rotate(-2deg);
+  transform: none;
+  box-shadow:
+    0 30px 70px rgba(0, 22, 14, 0.42),
+    0 10px 24px rgba(0, 22, 14, 0.20),
+    0 0 0 1px rgba(11, 59, 46, 0.06);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
 }
 
 .visual-top {
@@ -450,7 +480,8 @@ textarea {
   align-items: center;
   gap: 9px;
   font-size: 11px;
-  color: #738078;
+  font-weight: 600;
+  color: #56655c;
 }
 
 .mini-icon {
@@ -465,11 +496,12 @@ textarea {
 
 .status-pill {
   margin-left: auto;
-  background: #eff8e8;
-  color: #407d47;
-  padding: 5px 8px;
+  background: #e9f6df;
+  color: #2f6b3c;
+  padding: 5px 9px;
   border-radius: 20px;
-  font-size: 9px;
+  font-size: 10px;
+  font-weight: 700;
 }
 
 .profile-preview {
@@ -502,7 +534,7 @@ textarea {
 
 .profile-preview small {
   font-size: 10px;
-  color: #829087;
+  color: #63736a;
   margin-top: 3px;
 }
 
@@ -510,7 +542,8 @@ textarea {
   display: flex;
   justify-content: space-between;
   font-size: 11px;
-  color: #758078;
+  font-weight: 600;
+  color: #5b6b61;
 }
 
 .progress-label b {
@@ -538,12 +571,13 @@ textarea {
   display: flex;
   justify-content: space-between;
   gap: 5px;
-  font-size: 9px;
-  color: #4f8258;
+  font-size: 10px;
+  font-weight: 600;
+  color: #356b45;
 }
 
 .visual-checks .pending {
-  color: #9ca69f;
+  color: #76837b;
 }
 
 .float-card {
@@ -551,7 +585,7 @@ textarea {
   background: #fff;
   color: var(--ink);
   z-index: 3;
-  box-shadow: 0 12px 35px #001b1233;
+  box-shadow: 0 16px 38px rgba(0, 22, 14, 0.30);
   border-radius: 12px;
   padding: 12px 15px;
   display: flex;
@@ -560,13 +594,13 @@ textarea {
 }
 
 .float-top {
-  top: 34px;
-  right: -4px;
+  top: -12px;
+  right: -12px;
 }
 
 .float-bottom {
-  bottom: 25px;
-  left: -7px;
+  bottom: -12px;
+  left: 4px;
 }
 
 .float-icon {
@@ -3186,6 +3220,9 @@ footer {
   .hero-grid {
     gap: 20px;
   }
+  .brand-logo {
+    height: 38px;
+  }
   .jobs-grid,
   .pricing-grid {
     grid-template-columns: repeat(2, 1fr);
@@ -3245,7 +3282,7 @@ footer {
     height: 36px;
   }
   .brand-logo {
-    height: 32px;
+    height: 35px;
   }
   .footer-brand .footer-logo {
     height: 20px;
@@ -3313,12 +3350,16 @@ footer {
     width: 310px;
   }
   .float-top {
-    right: 0;
-    top: 12px;
+    right: -2px;
+    top: -10px;
   }
   .float-bottom {
-    left: 0;
-    bottom: 9px;
+    left: -2px;
+    bottom: -10px;
+  }
+  .hero-visual:before {
+    width: 380px;
+    height: 380px;
   }
   .hero-stats {
     overflow: auto;
