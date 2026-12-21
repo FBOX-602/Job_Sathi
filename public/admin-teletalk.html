@@ -59,6 +59,7 @@
     .tt-field { display: flex; flex-direction: column; gap: 5px; font-size: .78rem; color: var(--muted); }
     .tt-field input { border: 1px solid var(--line); border-radius: 9px; padding: 9px 11px; font: inherit; font-size: .84rem; color: var(--ink); background: #fdfefc; }
     .tt-field input:focus { outline: 2px solid var(--green2); outline-offset: 1px; }
+    .tt-import-facts { margin: 6px 0 12px; padding-inline-start: 20px; font-size: .82rem; color: #3f4f45; line-height: 1.8; }
     .tt-check { display: flex; align-items: flex-start; gap: 8px; font-size: .82rem; color: #3f4f45; margin: 2px 0 10px; cursor: pointer; }
     .tt-check input { margin-top: 3px; accent-color: var(--green); }
     .tt-chats { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0 10px; }
@@ -118,6 +119,22 @@
           <b>—</b><span>শেষ চেক</span><small id="ttLastSub">—</small>
         </div>
       </div>
+
+      <section class="tt-setup" id="ttImport">
+        <h2>আপনার সাইটে যোগ করুন (প্রতিটি পদ আলাদা কার্ড)</h2>
+        <p class="tt-muted">AllJobs-এ যতগুলো সরকারি পদ আছে, প্রতিটা আলাদা কার্ড হয়ে সাইটের “Job Circulars” পেজে বসবে — সংক্ষিপ্ত নয়, প্রতিটা আলাদা। আপনার হাতে থাকা কার্ড বা দাম বদলাবে না, আর দুইবার চাপলেও ডুপ্লিকেট হবে না।</p>
+        <ul class="tt-import-facts">
+          <li>যা যাবে: প্রতিষ্ঠান (বাংলা/ইংরেজি), পদ, শূন্যপদ, প্রকাশ ও শেষ তারিখ, আবেদনের অফিসিয়াল লিংক, Teletalk জব আইডি।</li>
+          <li>যা যাবে না: বেতন/গ্রেড, বয়স, অভিজ্ঞতা — ওগুলো শুধু মূল বিজ্ঞপ্তিতে থাকে, তাই ফাঁকা রাখা হয় (বানানো তথ্য বসানো হয় না)।</li>
+          <li>দাম: সবগুলোতে <b>৳৯৯</b> ধরা হবে — প্যানেল থেকে পরে যেটা চান বদলাবেন।</li>
+        </ul>
+        <div class="tt-toolbar" style="margin:0">
+          <button class="tt-btn" id="ttImportPreview" type="button">প্রিভিউ (কিছু সেভ হবে না)</button>
+          <button class="tt-btn" data-variant="primary" id="ttImportRun" type="button">সাইটে যোগ করুন</button>
+          <span class="tt-muted" id="ttImportStatus"></span>
+        </div>
+        <div class="tt-setup-msg" id="ttImportMsg" hidden></div>
+      </section>
 
       <div class="tt-toolbar">
         <button class="tt-btn" data-variant="primary" id="ttCheck" type="button">এখনই চেক করুন</button>

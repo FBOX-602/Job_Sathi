@@ -8,6 +8,9 @@
  *   POST /api/admin/teletalk/settings          (admin) save Telegram token + chat id
  *   POST /api/admin/teletalk/telegram/discover (admin) verify token, list chats that messaged the bot
  *   POST /api/admin/teletalk/telegram/test     (admin) send one test message
+ *   POST /api/admin/teletalk/import            (admin) copy every Teletalk post
+ *                                              into job_circulars (the only
+ *                                              write path, always manual)
  *   GET  /api/cron/teletalk-watch              (cron)  scheduled run, CRON_SECRET guarded
  *
  * Nothing here touches `job_circulars`, the public site, or any existing
@@ -29,6 +32,7 @@ const {
 } = require('../lib/telegram');
 const { runTeletalkWatch, describeRun } = require('../lib/teletalkWatchRunner');
 const store = require('../lib/teletalkStore');
+const { importTeletalkJobs } = require('../lib/teletalkImportRunner');
 const { DEFAULT_LIST_URL, SOURCE_LABEL, dhakaDayKey } = require('../lib/teletalkWatch');
 
 function resolveListUrl() {
@@ -206,6 +210,33 @@ function createTeletalkRoutes({ client, auth, logger, fetchImpl }) {
     }
 
     res.json({ ok: summary.ok, summary });
+  });
+
+  // --- Public import: the admin's explicit one-click copy of every post -------
+  router.post('/api/admin/teletalk/import', async (req, res) => {
+    if (!client) throw unavailable('Backend is not configured.', 'backend_unavailable');
+    const body = req.body && typeof req.body === 'object' ? req.body : {};
+    const dryRun = booleanFlag(body.dryRun, false);
+    const fee = Number.isFinite(Number(body.fee)) ? Math.max(0, Math.trunc(Number(body.fee))) : undefined;
+
+    const summary = await importTeletalkJobs({ client, logger, dryRun, fetchImpl, fee });
+
+    if (!dryRun && summary.inserted) {
+      await logAdminActivity(
+        client,
+        {
+          adminUser: req.user,
+          action: 'teletalk_public_import',
+          entityType: 'job_circulars',
+          entityId: String(summary.inserted),
+          details: { total: summary.total, inserted: summary.inserted, existing: summary.existing, fee: summary.fee }
+        },
+        logger
+      );
+    }
+
+    const statusCode = summary.ok ? 200 : summary.status === 'migration_pending' ? 400 : 502;
+    res.status(statusCode).json({ ok: summary.ok, summary });
   });
 
   // --- Telegram setup written from the dashboard (no Vercel env / redeploy) --
