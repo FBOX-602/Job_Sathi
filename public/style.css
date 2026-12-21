@@ -122,6 +122,23 @@ textarea {
   display: block;
 }
 
+/* eApplyBD lockup (header + footer) */
+.brand-logo {
+  height: 40px;
+  width: auto;
+  display: block;
+}
+
+.footer-brand .footer-logo {
+  height: 24px;
+  width: auto;
+  display: block;
+  background: #ffffff;
+  padding: 9px 13px;
+  border-radius: 13px;
+  box-sizing: content-box;
+}
+
 .brand-mark span {
   color: var(--lime);
 }
@@ -3227,6 +3244,13 @@ footer {
     width: 36px;
     height: 36px;
   }
+  .brand-logo {
+    height: 32px;
+  }
+  .footer-brand .footer-logo {
+    height: 20px;
+    padding: 7px 10px;
+  }
   .brand-copy b {
     font-size: 16px;
   }
@@ -3461,7 +3485,7 @@ footer {
   background: rgba(247, 248, 243, 0.94);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
-  transition: opacity 0.35s ease, visibility 0.35s ease;
+  transition: opacity 0.45s ease, visibility 0.45s ease;
 }
 
 .page-loader.is-hidden {
@@ -3485,7 +3509,7 @@ footer {
   display: block;
   width: 42%;
   height: 100%;
-  background: linear-gradient(90deg, #0b3b2e, #1a9e52, #c9ef83, #1a9e52);
+  background: linear-gradient(90deg, #16224a, #12b981, #22b8e6, #12b981);
   border-radius: 999px;
   animation: loaderShimmer 1.15s ease-in-out infinite;
 }
@@ -3511,31 +3535,60 @@ footer {
   place-items: center;
 }
 
+.loader-emblem-wrap {
+  width: 84px;
+  height: 84px;
+}
+
+/* Smooth conic ring sweeping through the brand palette: navy -> green -> cyan */
 .loader-orbit {
   position: absolute;
   inset: 0;
   border-radius: 50%;
-  border: 3px solid rgba(26, 158, 82, 0.14);
-  border-top-color: #1a9e52;
-  border-right-color: #0b3b2e;
-  animation: loaderSpin 0.9s cubic-bezier(0.55, 0.15, 0.45, 0.85) infinite;
+  background: conic-gradient(
+    from 0deg,
+    rgba(22, 34, 74, 0) 0deg,
+    #16224a 70deg,
+    #12b981 190deg,
+    #22b8e6 290deg,
+    rgba(34, 184, 230, 0) 360deg
+  );
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 4px), #000 calc(100% - 3px));
+  mask: radial-gradient(farthest-side, transparent calc(100% - 4px), #000 calc(100% - 3px));
+  animation: loaderSpin 1.5s linear infinite;
 }
 
 .loader-orbit-inner {
   position: absolute;
-  inset: 7px;
+  inset: 11px;
   border-radius: 50%;
   border: 2px solid transparent;
-  border-bottom-color: #c9ef83;
-  border-left-color: rgba(26, 158, 82, 0.45);
-  animation: loaderSpinReverse 1.35s linear infinite;
+  border-top-color: #22b8e6;
+  border-left-color: rgba(18, 185, 129, 0.55);
+  animation: loaderSpinReverse 3.6s linear infinite;
+}
+
+/* Soft brand glow breathing behind the emblem */
+.loader-glow {
+  position: absolute;
+  inset: 5px;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at 50% 50%,
+    rgba(18, 185, 129, 0.24),
+    rgba(34, 184, 230, 0.16) 55%,
+    rgba(22, 34, 74, 0) 74%
+  );
+  animation: loaderGlowPulse 1.9s ease-in-out infinite;
 }
 
 .loader-logo {
-  width: 40px;
-  height: 40px;
+  position: relative;
+  z-index: 1;
+  width: 44px;
+  height: 44px;
   object-fit: contain;
-  animation: loaderPulse 1.6s ease-in-out infinite;
+  animation: loaderPulse 2.2s ease-in-out infinite;
 }
 
 .loader-text-wrap {
@@ -3595,6 +3648,17 @@ footer {
   }
 }
 
+@keyframes loaderGlowPulse {
+  0%, 100% {
+    opacity: 0.5;
+    transform: scale(0.9);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.08);
+  }
+}
+
 @keyframes loaderPulse {
   0%, 100% {
     transform: scale(0.95);
@@ -3638,6 +3702,7 @@ footer {
 @media (prefers-reduced-motion: reduce) {
   .loader-orbit,
   .loader-orbit-inner,
+  .loader-glow,
   .loader-logo,
   .page-loader-bar::after,
   .loader-dots i {
