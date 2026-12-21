@@ -9,6 +9,10 @@
     {
       "path": "/api/cron/circular-lifecycle",
       "schedule": "15 1 * * *"
+    },
+    {
+      "path": "/api/cron/teletalk-watch",
+      "schedule": "20 4 * * *"
     }
   ]
 }

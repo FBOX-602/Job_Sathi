@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0b3b2e">
+  <link rel="icon" type="image/png" sizes="32x32" href="/assets/brand/favicon-32.png?v=20261218a">
+  <link rel="icon" type="image/png" sizes="16x16" href="/assets/brand/favicon-16.png?v=20261218a">
+  <link rel="shortcut icon" href="/favicon.ico?v=20261218a">
+  <link rel="apple-touch-icon" sizes="180x180" href="/assets/brand/apple-touch-icon.png?v=20261218a">
+  <meta name="robots" content="noindex,nofollow">
+  <title>Teletalk নজরদারি (অ্যাডমিন) — eApplyBD</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css?v=20261221a">
+  <style>
+    /* Page-scoped styles only — the shared theme in style.css is untouched. */
+    .tt-shell { max-width: 1120px; margin: 0 auto; padding: 22px 18px 64px; }
+    .tt-top { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; margin-bottom: 16px; }
+    .tt-title { font-family: Manrope, sans-serif; font-size: 1.4rem; font-weight: 800; color: var(--green); margin: 0; }
+    .tt-sub { color: var(--muted); font-size: .86rem; margin: 4px 0 0; }
+    .tt-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin-bottom: 16px; }
+    .tt-card { background: var(--white); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; }
+    .tt-card b { display: block; font-family: Manrope, sans-serif; font-size: 1.45rem; line-height: 1.15; color: var(--ink); }
+    .tt-card span { font-size: .8rem; color: var(--muted); }
+    .tt-card small { display: block; margin-top: 6px; font-size: .76rem; color: var(--muted); }
+    .tt-tone-ok b { color: #0f7a4f; }
+    .tt-tone-warn b { color: #b07d00; }
+    .tt-tone-off b { color: #b3261e; }
+    .tt-toolbar { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 12px; }
+    .tt-btn { border: 1px solid var(--line); background: var(--white); color: var(--ink); border-radius: 10px; padding: 9px 14px; font-size: .84rem; font-family: inherit; cursor: pointer; }
+    .tt-btn:hover { border-color: var(--green2); }
+    .tt-btn[data-variant="primary"] { background: var(--green); border-color: var(--green); color: #fff; }
+    .tt-btn:disabled { opacity: .6; cursor: not-allowed; }
+    .tt-note { background: #f2f5ef; border: 1px solid var(--line); border-radius: 12px; padding: 11px 14px; font-size: .82rem; color: #3f4f45; margin-bottom: 14px; line-height: 1.6; }
+    .tt-note[hidden] { display: none; }
+    .tt-panel { background: var(--white); border: 1px solid var(--line); border-radius: 14px; overflow: auto; margin-bottom: 18px; }
+    table.tt-table { width: 100%; border-collapse: collapse; font-size: .84rem; min-width: 820px; }
+    .tt-table th, .tt-table td { padding: 10px 12px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+    .tt-table th { background: #f2f5ef; font-size: .76rem; text-transform: uppercase; letter-spacing: .03em; color: var(--muted); font-weight: 600; }
+    .tt-table tr:last-child td { border-bottom: none; }
+    .tt-empty { padding: 22px 16px; text-align: center; color: var(--muted); font-size: .86rem; }
+    .tt-pill { display: inline-flex; align-items: center; gap: 5px; border-radius: 999px; padding: 3px 9px; font-size: .74rem; font-weight: 600; white-space: nowrap; background: #eef0ec; color: #4d5a52; }
+    .tt-pill[data-tone="new"] { background: #e5f6ec; color: #0f7a4f; }
+    .tt-pill[data-tone="sent"] { background: #e9eef6; color: #38506d; }
+    .tt-link { color: var(--green2); text-decoration: underline; word-break: break-all; }
+    .tt-gate { background: var(--white); border: 1px solid var(--line); border-radius: 16px; padding: 26px; text-align: center; }
+    .tt-gate h2 { margin: 0 0 8px; font-size: 1.1rem; color: var(--green); }
+    .tt-gate p { color: var(--muted); font-size: .86rem; margin: 0 0 14px; }
+    .tt-toast { position: fixed; left: 50%; bottom: 22px; transform: translate(-50%, 12px); background: var(--green); color: #fff; padding: 10px 18px; border-radius: 999px; font-size: .84rem; opacity: 0; pointer-events: none; transition: opacity .18s ease, transform .18s ease; z-index: 60; }
+    .tt-toast.is-visible { opacity: 1; transform: translate(-50%, 0); }
+    .tt-muted { color: var(--muted); font-size: .8rem; }
+  </style>
+</head>
+<body>
+  <header class="header">
+    <div class="container nav-wrap">
+      <a class="brand" href="index.html" aria-label="eApplyBD হোম">
+        <img class="brand-logo" src="assets/brand/logo-lockup.png?v=20261218a" alt="eApplyBD — Digital Application Portal">
+      </a>
+      <nav>
+        <a href="admin-circulars.html">সার্কুলার মনিটরিং</a>
+        <a href="admin-teletalk.html" class="active">Teletalk নজরদারি</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="tt-shell">
+    <div class="tt-gate" id="ttGate" hidden>
+      <h2>অ্যাডমিন লগইন দরকার</h2>
+      <p>এই পেজটি শুধু অ্যাডমিনের জন্য। সাইটে আপনার অ্যাডমিন অ্যাকাউন্ট দিয়ে সাইন ইন করুন, তারপর আবার আসুন।</p>
+      <a class="tt-btn" data-variant="primary" href="profile.html">সাইন ইন করুন ↗</a>
+    </div>
+
+    <div id="ttBody" hidden>
+      <div class="tt-top">
+        <div>
+          <h1 class="tt-title">Teletalk সার্কুলার নজরদারি</h1>
+          <p class="tt-sub">AllJobs (alljobs.teletalk.com.bd) থেকে নতুন সরকারি সার্কুলার খুঁজে আপনাকে জানানো হয় — এখানে কিছুই স্বয়ংক্রিয়ভাবে পাবলিশ হয় না।</p>
+        </div>
+        <button class="tt-btn" id="ttRefresh" type="button">↻ রিফ্রেশ</button>
+      </div>
+
+      <div class="tt-note" id="ttNote" hidden></div>
+
+      <div class="tt-cards">
+        <div class="tt-card" id="ttCardNew">
+          <b>—</b><span>নতুন শনাক্ত</span><small id="ttNewSub">শেষ চেকে</small>
+        </div>
+        <div class="tt-card" id="ttCardTelegram">
+          <b>—</b><span>Telegram অ্যালার্ট</span><small id="ttTelegramSub">—</small>
+        </div>
+        <div class="tt-card" id="ttCardStorage">
+          <b>—</b><span>ডেটাবেস</span><small id="ttStorageSub">—</small>
+        </div>
+        <div class="tt-card" id="ttCardLast">
+          <b>—</b><span>শেষ চেক</span><small id="ttLastSub">—</small>
+        </div>
+      </div>
+
+      <div class="tt-toolbar">
+        <button class="tt-btn" data-variant="primary" id="ttCheck" type="button">এখনই চেক করুন</button>
+        <button class="tt-btn" id="ttDryRun" type="button">শুধু পরীক্ষা (কিছু পাঠাবে না)</button>
+        <button class="tt-btn" id="ttSeed" type="button">Baseline রিসেট (পুরোনো সার্কুলার বাদ)</button>
+        <span class="tt-muted" id="ttStatus"></span>
+      </div>
+
+      <div class="tt-panel">
+        <table class="tt-table">
+          <thead>
+            <tr>
+              <th>প্রতিষ্ঠান</th>
+              <th>পদ</th>
+              <th>শেষ তারিখ</th>
+              <th>শনাক্ত</th>
+              <th>নোটিফিকেশন</th>
+              <th>লিংক</th>
+            </tr>
+          </thead>
+          <tbody id="ttRows"></tbody>
+        </table>
+        <div class="tt-empty" id="ttEmpty">এখনো কোনো সার্কুলার শনাক্ত হয়নি।</div>
+      </div>
+
+      <h2 class="tt-title" style="font-size:1.05rem;margin:6px 0 8px">শেষ কয়েকটি চেক</h2>
+      <div class="tt-panel">
+        <table class="tt-table" style="min-width:600px">
+          <thead>
+            <tr><th>সময়</th><th>অবস্থা</th><th>পাওয়া</th><th>নতুন</th><th>নোটিফাই</th><th>নোট</th></tr>
+          </thead>
+          <tbody id="ttRunRows"></tbody>
+        </table>
+        <div class="tt-empty" id="ttRunsEmpty">এখনো কোনো চেক চলে না।</div>
+      </div>
+    </div>
+  </main>
+
+  <div class="tt-toast" id="ttToast" role="status" aria-live="polite"></div>
+
+  <script src="/vendor/supabase.js"></script>
+  <script src="/js/admin-teletalk.js"></script>
+</body>
+</html>
