@@ -50,6 +50,24 @@
     .tt-gate p { color: var(--muted); font-size: .86rem; margin: 0 0 14px; }
     .tt-toast { position: fixed; left: 50%; bottom: 22px; transform: translate(-50%, 12px); background: var(--green); color: #fff; padding: 10px 18px; border-radius: 999px; font-size: .84rem; opacity: 0; pointer-events: none; transition: opacity .18s ease, transform .18s ease; z-index: 60; }
     .tt-toast.is-visible { opacity: 1; transform: translate(-50%, 0); }
+    .tt-setup { background: var(--white); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; margin-bottom: 16px; }
+    .tt-setup[hidden] { display: none; }
+    .tt-setup h2 { margin: 0 0 4px; font-family: Manrope, sans-serif; font-size: 1rem; color: var(--green); }
+    .tt-setup ol { margin: 8px 0 12px; padding-inline-start: 20px; font-size: .82rem; color: #3f4f45; line-height: 1.8; }
+    .tt-setup code { background: #eef0ec; border-radius: 5px; padding: 1px 5px; font-size: .78rem; }
+    .tt-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; margin-bottom: 10px; }
+    .tt-field { display: flex; flex-direction: column; gap: 5px; font-size: .78rem; color: var(--muted); }
+    .tt-field input { border: 1px solid var(--line); border-radius: 9px; padding: 9px 11px; font: inherit; font-size: .84rem; color: var(--ink); background: #fdfefc; }
+    .tt-field input:focus { outline: 2px solid var(--green2); outline-offset: 1px; }
+    .tt-chats { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0 10px; }
+    .tt-chat { border: 1px solid var(--line); background: #f7f9f5; border-radius: 999px; padding: 6px 12px; font: inherit; font-size: .78rem; cursor: pointer; }
+    .tt-chat:hover { border-color: var(--green2); background: #eef5ec; }
+    .tt-setup-msg { font-size: .82rem; border-radius: 10px; padding: 9px 12px; margin: 4px 0 8px; line-height: 1.6; }
+    .tt-setup-msg[data-tone="ok"] { background: #e5f6ec; color: #0f7a4f; }
+    .tt-setup-msg[data-tone="warn"] { background: #fdf6e3; color: #8a6400; }
+    .tt-setup-msg[data-tone="bad"] { background: #fdecea; color: #a5261d; }
+    .tt-setup-msg[hidden] { display: none; }
+    .tt-conn { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: .84rem; color: #3f4f45; }
     .tt-muted { color: var(--muted); font-size: .8rem; }
   </style>
 </head>
@@ -105,6 +123,39 @@
         <button class="tt-btn" id="ttSeed" type="button">Baseline রিসেট (পুরোনো সার্কুলার বাদ)</button>
         <span class="tt-muted" id="ttStatus"></span>
       </div>
+
+      <section class="tt-setup" id="ttSetup" hidden>
+        <h2>Telegram অ্যালার্ট সেটআপ</h2>
+        <p class="tt-muted" id="ttSetupIntro">নতুন সার্কুলার এলে এই Telegram-এ মেসেজ যাবে। একবার সেট করলেই হবে — Vercel-এ কিছু বদলাতে হবে না।</p>
+        <ol id="ttSetupSteps">
+          <li>Telegram-এ <b>@BotFather</b> → <code>/newbot</code> → নাম ও ইউজারনেম দিলে একটা <b>টোকেন</b> পাবেন।</li>
+          <li>টোকেনটা নিচে পেস্ট করে <b>চ্যাট খুঁজুন</b> চাপুন — বট যে চ্যাটগুলোয় মেসেজ পেয়েছে সেগুলো দেখাবে।</li>
+          <li>নিজের চ্যাটে ক্লিক করে <b>সেভ ও টেস্ট মেসেজ</b> চাপুন। টেস্ট মেসেজ এলে কাজ শেষ।</li>
+        </ol>
+        <div class="tt-fields">
+          <label class="tt-field">Bot টোকেন (BotFather থেকে)
+            <input id="ttToken" type="password" autocomplete="off" spellcheck="false" placeholder="123456789:AAH...">
+          </label>
+          <label class="tt-field">চ্যাট আইডি
+            <input id="ttChat" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" placeholder="123456789">
+          </label>
+        </div>
+        <div class="tt-chats" id="ttChats"></div>
+        <div class="tt-setup-msg" id="ttSetupMsg" hidden></div>
+        <div class="tt-toolbar" style="margin:0">
+          <button class="tt-btn" id="ttDiscover" type="button">চ্যাট খুঁজুন</button>
+          <button class="tt-btn" data-variant="primary" id="ttSave" type="button">সেভ ও টেস্ট মেসেজ</button>
+          <span class="tt-muted" id="ttSetupStatus"></span>
+        </div>
+      </section>
+
+      <section class="tt-setup" id="ttConnected" hidden>
+        <div class="tt-conn">
+          <span class="tt-pill" data-tone="sent">সংযুক্ত</span>
+          <span id="ttConnText">—</span>
+          <button class="tt-btn" id="ttChange" type="button" style="margin-inline-start:auto">টোকেন/চ্যাট বদলান</button>
+        </div>
+      </section>
 
       <div class="tt-panel">
         <table class="tt-table">

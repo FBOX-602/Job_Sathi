@@ -9,7 +9,11 @@
   const state = {
     session: null,
     supabase: null,
-    loading: false
+    loading: false,
+    fetching: false,
+    loadingSetup: false,
+    showSetupForm: false,
+    lastData: null
   };
 
   const $ = (selector) => document.querySelector(selector);
@@ -34,7 +38,18 @@
     dryRun: $('#ttDryRun'),
     seed: $('#ttSeed'),
     status: $('#ttStatus'),
-    toast: $('#ttToast')
+    toast: $('#ttToast'),
+    setup: $('#ttSetup'),
+    connected: $('#ttConnected'),
+    connText: $('#ttConnText'),
+    change: $('#ttChange'),
+    token: $('#ttToken'),
+    chat: $('#ttChat'),
+    chats: $('#ttChats'),
+    setupMsg: $('#ttSetupMsg'),
+    setupStatus: $('#ttSetupStatus'),
+    discover: $('#ttDiscover'),
+    save: $('#ttSave')
   };
 
   const BN = ['০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯'];
@@ -82,7 +97,7 @@
 
   function setBusy(busy, label = '') {
     state.loading = busy;
-    [el.check, el.dryRun, el.seed, el.refresh].forEach((button) => {
+    [el.check, el.dryRun, el.seed, el.refresh, el.discover, el.save].forEach((button) => {
       if (button) button.disabled = busy;
     });
     if (el.status) el.status.textContent = label;
@@ -102,8 +117,14 @@
       data = { error: text };
     }
     if (!response.ok) {
-      const message = data?.error?.message || data?.message || `HTTP ${response.status}`;
-      throw new Error(message);
+      const message =
+        (typeof data?.error === 'string' ? data.error : data?.error?.message) ||
+        data?.message ||
+        `HTTP ${response.status}`;
+      const error = new Error(message);
+      error.hint = data?.hint || null;
+      error.data = data;
+      throw error;
     }
     return data;
   }
@@ -142,7 +163,7 @@
       messages.push('⚠️ ডেটাবেস টেবিল পাওয়া যায়নি — <code>docs/supabase-setup-all.sql</code> এর Teletalk অংশটা Supabase SQL Editor-এ চালান। ততক্ষণ কোনো নোটিফিকেশন পাঠানো হবে না (ডুপ্লিকেট আটকানো যায় না)।');
     }
     if (!data.telegram?.enabled) {
-      messages.push('📱 Telegram কনফিগার করা নেই — Vercel-এ <code>TELEGRAM_BOT_TOKEN</code> ও <code>TELEGRAM_CHAT_ID</code> যোগ করে Redeploy দিন। ততক্ষণ শনাক্ত হওয়া সার্কুলার শুধু এই পেজে জমা হবে।');
+      messages.push('📱 Telegram এখনো যুক্ত হয়নি — নিচের <b>Telegram অ্যালার্ট সেটআপ</b> কার্ডে টোকেন বসিয়ে ২ মিনিটে শেষ করুন। ততক্ষণ শনাক্ত হওয়া সার্কুলার শুধু এই পেজে জমা হবে।');
     }
     if (!messages.length) {
       el.note.hidden = true;
@@ -178,6 +199,138 @@
       el.cardLast.querySelector('b').style.fontSize = '1rem';
       el.cardLast.querySelector('b').textContent = lastRun ? timeBn(lastRun.startedAt) : '—';
       el.lastSub.textContent = lastRun ? `অবস্থা: ${lastRun.status}` : 'কোনো রান নেই';
+    }
+  }
+
+
+  // ------------------------------------------------------- telegram setup
+  function setupMessage(text, tone = 'warn') {
+    if (!el.setupMsg) return;
+    if (!text) {
+      el.setupMsg.hidden = true;
+      el.setupMsg.textContent = '';
+      return;
+    }
+    el.setupMsg.hidden = false;
+    el.setupMsg.dataset.tone = tone;
+    el.setupMsg.innerHTML = text;
+  }
+
+  function renderSetup(data) {
+    const telegram = data.telegram || {};
+    const enabled = Boolean(telegram.enabled);
+    const savedInDashboard = telegram.source === 'dashboard';
+
+    if (el.connected) el.connected.hidden = !enabled;
+    if (el.connText) {
+      const parts = [];
+      if (telegram.chatId) parts.push(`চ্যাট: ${telegram.chatId}`);
+      if (telegram.source === 'env') parts.push('(Vercel env থেকে)');
+      if (telegram.source === 'dashboard') parts.push('(এখানে সেভ করা)');
+      el.connText.textContent = parts.join(' ') || 'Telegram সংযুক্ত';
+    }
+
+    // Show the form when it is needed (not configured) or the admin asked for it.
+    const wantsForm = !enabled || state.showSetupForm;
+    if (el.setup) el.setup.hidden = !wantsForm;
+    if (el.setupStatus) {
+      el.setupStatus.textContent = state.loadingSetup
+        ? 'একটু অপেক্ষা করুন…'
+        : enabled && !state.showSetupForm
+          ? ''
+          : '';
+    }
+    if (!wantsForm) return;
+
+    if (savedInDashboard && telegram.hasToken && el.token && !el.token.value) {
+      el.token.placeholder = 'সেভ করা আছে — বদলাতে চাইলে নতুন টোকেন পেস্ট করুন';
+    }
+    if (telegram.hasChat && el.chat && !el.chat.value && telegram.chatId) {
+      el.chat.placeholder = `সেভ করা আছে (${telegram.chatId})`;
+    }
+  }
+
+  function renderChatChoices(chats) {
+    if (!el.chats) return;
+    if (!chats || !chats.length) {
+      el.chats.innerHTML = '';
+      return;
+    }
+    el.chats.innerHTML = chats.map((chat) => {
+      const label = `${esc(chat.title || chat.username || chat.id)} — ${esc(String(chat.id))}`;
+      return `<button class="tt-chat" type="button" data-chat="${esc(String(chat.id))}">${label}</button>`;
+    }).join('');
+    el.chats.querySelectorAll('[data-chat]').forEach((button) => {
+      button.addEventListener('click', () => {
+        if (el.chat) el.chat.value = button.dataset.chat;
+        setupMessage('✅ চ্যাট নির্বাচন হয়েছে — এখন <b>সেভ ও টেস্ট মেসেজ</b> চাপুন।', 'ok');
+      });
+    });
+  }
+
+  async function discoverChats() {
+    const token = String(el.token?.value || '').trim();
+    setupMessage('');
+    if (!token) {
+      setupMessage('আগে BotFather-এর টোকেনটা পেস্ট করুন।', 'warn');
+      return;
+    }
+    state.loadingSetup = true;
+    setBusy(true, 'টোকেন যাচাই হচ্ছে…');
+    try {
+      const data = await api('/api/admin/teletalk/telegram/discover', {
+        method: 'POST',
+        body: JSON.stringify({ botToken: token })
+      });
+      const botLabel = data.bot?.username ? `@${data.bot.username}` : 'বট';
+      if (data.empty) {
+        setupMessage(`✅ টোকেন ঠিক আছে (${esc(botLabel)}), কিন্তু এই বটকে এখনো কোনো মেসেজ যায়নি।<br>Telegram-এ <b>${esc(botLabel)}</b> খুলে Start চেপে একটা মেসেজ পাঠান, তারপর আবার “চ্যাট খুঁজুন” চাপুন।`, 'warn');
+      } else {
+        setupMessage(`✅ টোকেন ঠিক আছে (${esc(botLabel)})। নিচের তালিকা থেকে আপনার চ্যাটে ক্লিক করুন।`, 'ok');
+      }
+      renderChatChoices(data.chats || []);
+    } catch (error) {
+      renderChatChoices([]);
+      setupMessage(`❌ ${esc(error.message)}${error.hint ? `<br>${esc(error.hint)}` : ''}`, 'bad');
+    } finally {
+      state.loadingSetup = false;
+      setBusy(false, '');
+    }
+  }
+
+  async function saveAndTest() {
+    const token = String(el.token?.value || '').trim();
+    const chatId = String(el.chat?.value || '').trim();
+    setupMessage('');
+    if (!token && !chatId) {
+      setupMessage('টোকেন আর চ্যাট আইডি দুটোই লাগবে।', 'warn');
+      return;
+    }
+    state.loadingSetup = true;
+    setBusy(true, 'সেভ হচ্ছে…');
+    try {
+      const payload = {};
+      if (token) payload.botToken = token;
+      if (chatId) payload.chatId = chatId;
+      await api('/api/admin/teletalk/settings', { method: 'POST', body: JSON.stringify(payload) });
+
+      if (el.setupStatus) el.setupStatus.textContent = 'টেস্ট মেসেজ পাঠানো হচ্ছে…';
+      try {
+        await api('/api/admin/teletalk/telegram/test', { method: 'POST', body: JSON.stringify({}) });
+        setupMessage('✅ সেভ হয়েছে এবং টেস্ট মেসেজ পাঠানো হয়েছে — Telegram দেখুন।', 'ok');
+        toast('Telegram সংযোগ সফল ✅');
+        if (el.token) el.token.value = '';
+        state.showSetupForm = false;
+      } catch (error) {
+        setupMessage(`⚠️ সেভ হয়েছে, কিন্তু টেস্ট মেসেজ যায়নি: ${esc(error.message)}${error.hint ? `<br>${esc(error.hint)}` : ''}`, 'bad');
+      }
+      await load({ quiet: true });
+    } catch (error) {
+      setupMessage(`❌ ${esc(error.message)}${error.hint ? `<br>${esc(error.hint)}` : ''}`, 'bad');
+    } finally {
+      state.loadingSetup = false;
+      setBusy(false, '');
+      if (el.setupStatus) el.setupStatus.textContent = '';
     }
   }
 
@@ -220,17 +373,21 @@
   }
 
   async function load({ quiet = false } = {}) {
-    if (state.loading) return;
+    if (state.fetching) return;
+    state.fetching = true;
     if (!quiet) setBusy(true, 'লোড হচ্ছে…');
     try {
       const data = await api('/api/admin/teletalk');
+      state.lastData = data;
       renderNote(data);
       renderCards(data);
+      renderSetup(data);
       renderRows(data);
       renderRuns(data);
     } catch (error) {
       toast(`লোড করা যায়নি: ${error.message}`);
     } finally {
+      state.fetching = false;
       if (!quiet) setBusy(false, '');
     }
   }
@@ -266,6 +423,13 @@
 
   function bind() {
     el.refresh?.addEventListener('click', () => load());
+    el.discover?.addEventListener('click', discoverChats);
+    el.save?.addEventListener('click', saveAndTest);
+    el.change?.addEventListener('click', () => {
+      state.showSetupForm = true;
+      renderSetup(state.lastData || {});
+      el.token?.focus();
+    });
     el.check?.addEventListener('click', () => runCheck({}));
     el.dryRun?.addEventListener('click', () => runCheck({ dryRun: true }));
     el.seed?.addEventListener('click', () => {

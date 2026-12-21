@@ -49,7 +49,23 @@ create index if not exists circular_alerts_unread_idx
   on public.circular_alerts (seen_at)
   where seen_at is null;
 
--- 3) Access control ---------------------------------------------------------
+-- 3) Telegram token + chat id typed in the dashboard ------------------------
+-- Lets the admin finish setup on /admin-teletalk.html without touching Vercel
+-- env vars (and without a redeploy). Server-only: the browser never selects
+-- this table directly, the API returns a masked copy at most.
+create table if not exists public.teletalk_watch_settings (
+  id smallint primary key default 1,
+  telegram_bot_token text not null default '',
+  telegram_chat_id text not null default '',
+  updated_at timestamptz not null default now(),
+  updated_by text not null default '',
+  constraint teletalk_watch_settings_singleton check (id = 1)
+);
+
+alter table public.teletalk_watch_settings enable row level security;
+revoke all on public.teletalk_watch_settings from anon, authenticated;
+
+-- 4) Access control ---------------------------------------------------------
 -- Service role (server) only. The browser never talks to this table directly.
 alter table public.circular_alerts enable row level security;
 revoke all on public.circular_alerts from anon, authenticated;
@@ -200,16 +216,34 @@ create table if not exists public.teletalk_watch_runs (
 create index if not exists teletalk_watch_runs_started_idx
   on public.teletalk_watch_runs (started_at desc);
 
--- 3) Access control ---------------------------------------------------------
+-- 3) Telegram token + chat id typed in the dashboard ------------------------
+-- Lets the admin finish setup on /admin-teletalk.html without touching Vercel
+-- env vars (and without a redeploy). Server-only: the browser never selects
+-- this table directly, the API returns a masked copy at most.
+create table if not exists public.teletalk_watch_settings (
+  id smallint primary key default 1,
+  telegram_bot_token text not null default '',
+  telegram_chat_id text not null default '',
+  updated_at timestamptz not null default now(),
+  updated_by text not null default '',
+  constraint teletalk_watch_settings_singleton check (id = 1)
+);
+
+alter table public.teletalk_watch_settings enable row level security;
+revoke all on public.teletalk_watch_settings from anon, authenticated;
+
+-- 4) Access control ---------------------------------------------------------
 -- Service role (server) only; the browser never reads these tables directly.
 alter table public.teletalk_seen_jobs enable row level security;
 alter table public.teletalk_watch_runs enable row level security;
 revoke all on public.teletalk_seen_jobs from anon, authenticated;
 revoke all on public.teletalk_watch_runs from anon, authenticated;
+revoke all on public.teletalk_watch_settings from anon, authenticated;
 
 commit;
 
 -- Verification (read-only, safe to run):
 --   select count(*) from public.teletalk_seen_jobs;
+--   select id, telegram_chat_id, updated_at from public.teletalk_watch_settings;
 --   select status, fetched, fresh, notified, started_at
 --     from public.teletalk_watch_runs order by started_at desc limit 5;
