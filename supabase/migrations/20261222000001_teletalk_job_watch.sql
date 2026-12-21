@@ -61,8 +61,17 @@ create table if not exists public.teletalk_watch_settings (
   telegram_chat_id text not null default '',
   updated_at timestamptz not null default now(),
   updated_by text not null default '',
+  daily_heartbeat boolean not null default true,
+  last_heartbeat_at timestamptz,
   constraint teletalk_watch_settings_singleton check (id = 1)
 );
+
+-- Daily "nothing new / still alive" ping (default on). Added separately so a
+-- database that already has the table from an earlier run also picks it up.
+alter table public.teletalk_watch_settings
+  add column if not exists daily_heartbeat boolean not null default true;
+alter table public.teletalk_watch_settings
+  add column if not exists last_heartbeat_at timestamptz;
 
 alter table public.teletalk_watch_settings enable row level security;
 revoke all on public.teletalk_watch_settings from anon, authenticated;

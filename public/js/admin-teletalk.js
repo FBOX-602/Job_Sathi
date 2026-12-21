@@ -12,6 +12,7 @@
     loading: false,
     fetching: false,
     loadingSetup: false,
+    heartbeatTouched: false,
     showSetupForm: false,
     lastData: null
   };
@@ -48,6 +49,7 @@
     chats: $('#ttChats'),
     setupMsg: $('#ttSetupMsg'),
     setupStatus: $('#ttSetupStatus'),
+    heartbeat: $('#ttHeartbeat'),
     discover: $('#ttDiscover'),
     save: $('#ttSave')
   };
@@ -227,6 +229,7 @@
       if (telegram.chatId) parts.push(`চ্যাট: ${telegram.chatId}`);
       if (telegram.source === 'env') parts.push('(Vercel env থেকে)');
       if (telegram.source === 'dashboard') parts.push('(এখানে সেভ করা)');
+      parts.push(telegram.dailyHeartbeat === false ? '· দৈনিক পিং বন্ধ' : '· দৈনিক পিং চালু');
       el.connText.textContent = parts.join(' ') || 'Telegram সংযুক্ত';
     }
 
@@ -242,6 +245,9 @@
     }
     if (!wantsForm) return;
 
+    if (el.heartbeat && !state.heartbeatTouched) {
+      el.heartbeat.checked = telegram.dailyHeartbeat !== false;
+    }
     if (savedInDashboard && telegram.hasToken && el.token && !el.token.value) {
       el.token.placeholder = 'সেভ করা আছে — বদলাতে চাইলে নতুন টোকেন পেস্ট করুন';
     }
@@ -309,7 +315,7 @@
     state.loadingSetup = true;
     setBusy(true, 'সেভ হচ্ছে…');
     try {
-      const payload = {};
+      const payload = { dailyHeartbeat: Boolean(el.heartbeat?.checked) };
       if (token) payload.botToken = token;
       if (chatId) payload.chatId = chatId;
       await api('/api/admin/teletalk/settings', { method: 'POST', body: JSON.stringify(payload) });
@@ -423,6 +429,9 @@
 
   function bind() {
     el.refresh?.addEventListener('click', () => load());
+    el.heartbeat?.addEventListener('change', () => {
+      state.heartbeatTouched = true;
+    });
     el.discover?.addEventListener('click', discoverChats);
     el.save?.addEventListener('click', saveAndTest);
     el.change?.addEventListener('click', () => {

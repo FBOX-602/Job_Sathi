@@ -59,6 +59,8 @@
     .tt-field { display: flex; flex-direction: column; gap: 5px; font-size: .78rem; color: var(--muted); }
     .tt-field input { border: 1px solid var(--line); border-radius: 9px; padding: 9px 11px; font: inherit; font-size: .84rem; color: var(--ink); background: #fdfefc; }
     .tt-field input:focus { outline: 2px solid var(--green2); outline-offset: 1px; }
+    .tt-check { display: flex; align-items: flex-start; gap: 8px; font-size: .82rem; color: #3f4f45; margin: 2px 0 10px; cursor: pointer; }
+    .tt-check input { margin-top: 3px; accent-color: var(--green); }
     .tt-chats { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0 10px; }
     .tt-chat { border: 1px solid var(--line); background: #f7f9f5; border-radius: 999px; padding: 6px 12px; font: inherit; font-size: .78rem; cursor: pointer; }
     .tt-chat:hover { border-color: var(--green2); background: #eef5ec; }
@@ -140,6 +142,10 @@
             <input id="ttChat" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" placeholder="123456789">
           </label>
         </div>
+        <label class="tt-check">
+          <input type="checkbox" id="ttHeartbeat" checked>
+          <span>প্রতিদিন সকালে একটা ছোট “নতুন কিছু নেই ✅” পিং পাঠাও (সিস্টেম চালু আছে বোঝার জন্য)</span>
+        </label>
         <div class="tt-chats" id="ttChats"></div>
         <div class="tt-setup-msg" id="ttSetupMsg" hidden></div>
         <div class="tt-toolbar" style="margin:0">

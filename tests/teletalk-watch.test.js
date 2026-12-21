@@ -100,6 +100,10 @@ function createMockClient({ seen = [], missingTable = false, settings = null } =
         state.settings = { ...ctx.payload.rows };
         return { data: null, error: null };
       }
+      if (ctx.op === 'update') {
+        state.settings = { ...(state.settings || {}), ...ctx.payload.patch };
+        return { data: null, error: null };
+      }
       return { data: state.settings, error: null };
     }
     if (table === 'teletalk_watch_runs') {
@@ -531,4 +535,111 @@ test('notifier describe() reports where the credentials came from and masks them
   assert.equal(described.source, 'dashboard');
   assert.ok(!described.token.includes('AAHdqTcv'));
   assert.ok(!described.chatId.includes('555123'));
+});
+
+// ------------------------------------------------- daily heartbeat ("still alive")
+
+test('a quiet day sends one daily ping instead of silence', async () => {
+  const { client } = createMockClient({ seen: [15847, 15846, 15841] });
+  const notifier = fakeNotifier();
+
+  const summary = await runTeletalkWatch({
+    client,
+    notifier,
+    fetchImpl: fakeFetch(fixture),
+    logger: {},
+    heartbeat: { enabled: true, lastDate: null }
+  });
+
+  assert.equal(summary.status, 'no_new');
+  assert.equal(summary.heartbeatSent, true);
+  assert.equal(summary.notified, 1);
+  assert.equal(notifier.sent.length, 1);
+  assert.match(notifier.sent[0], /কোনো নতুন সরকারি সার্কুলার নেই/);
+});
+
+test('the daily ping never repeats on the same Dhaka day', async () => {
+  const { client } = createMockClient({ seen: [15847, 15846, 15841] });
+  const notifier = fakeNotifier();
+  const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Dhaka', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+
+  const summary = await runTeletalkWatch({
+    client,
+    notifier,
+    fetchImpl: fakeFetch(fixture),
+    logger: {},
+    heartbeat: { enabled: true, lastDate: today }
+  });
+
+  assert.equal(summary.status, 'no_new');
+  assert.equal(summary.heartbeatSent, false);
+  assert.equal(notifier.sent.length, 0);
+});
+
+test('the daily ping is off when the admin turns it off', async () => {
+  const { client } = createMockClient({ seen: [15847, 15846, 15841] });
+  const notifier = fakeNotifier();
+
+  const summary = await runTeletalkWatch({
+    client,
+    notifier,
+    fetchImpl: fakeFetch(fixture),
+    logger: {},
+    heartbeat: { enabled: false, lastDate: null }
+  });
+
+  assert.equal(summary.status, 'no_new');
+  assert.equal(summary.heartbeatSent, false);
+  assert.equal(notifier.sent.length, 0);
+});
+
+test('a dry run reports the ping it would send without sending it', async () => {
+  const { client } = createMockClient({ seen: [15847, 15846, 15841] });
+  const notifier = fakeNotifier();
+
+  const summary = await runTeletalkWatch({
+    client,
+    notifier,
+    fetchImpl: fakeFetch(fixture),
+    logger: {},
+    dryRun: true,
+    heartbeat: { enabled: true, lastDate: null }
+  });
+
+  assert.equal(summary.heartbeatWouldSend, true);
+  assert.equal(notifier.sent.length, 0);
+});
+
+test('when Teletalk is unreachable the daily ping says so instead of staying silent', async () => {
+  const { client } = createMockClient({ seen: [15847] });
+  const notifier = fakeNotifier();
+
+  const summary = await runTeletalkWatch({
+    client,
+    notifier,
+    fetchImpl: fakeFetch({}, { status: 503 }),
+    logger: {},
+    heartbeat: { enabled: true, lastDate: null }
+  });
+
+  assert.equal(summary.status, 'fetch_failed');
+  assert.equal(summary.heartbeatSent, true);
+  assert.match(notifier.sent[0], /চেক ব্যর্থ/);
+});
+
+test('a day with real news does not also send the "nothing new" ping', async () => {
+  const { client } = createMockClient({ seen: [15846, 15841] });
+  const notifier = fakeNotifier();
+
+  const summary = await runTeletalkWatch({
+    client,
+    notifier,
+    fetchImpl: fakeFetch(fixture),
+    logger: {},
+    heartbeat: { enabled: true, lastDate: null }
+  });
+
+  assert.equal(summary.status, 'notified');
+  assert.equal(summary.heartbeatSent, false);
+  assert.ok(notifier.sent.every((message) => !message.includes('কোনো নতুন সরকারি সার্কুলার নেই')));
 });
