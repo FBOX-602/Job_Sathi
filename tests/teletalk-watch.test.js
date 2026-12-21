@@ -74,8 +74,8 @@ const fixture = {
 
 // --------------------------------------------------------------- mock client
 
-function createMockClient({ seen = [], missingTable = false } = {}) {
-  const state = { seen: seen.map((id) => ({ external_id: id })), runs: [], upserts: [] };
+function createMockClient({ seen = [], missingTable = false, settings = null } = {}) {
+  const state = { seen: seen.map((id) => ({ external_id: id })), runs: [], upserts: [], settings: settings ? { ...settings } : null };
 
   function response(table, ctx) {
     if (missingTable) {
@@ -94,6 +94,13 @@ function createMockClient({ seen = [], missingTable = false } = {}) {
       const offset = ctx.rangeStart || 0;
       const slice = state.seen.slice(offset, offset + 1000);
       return { data: slice, error: null };
+    }
+    if (table === 'teletalk_watch_settings') {
+      if (ctx.op === 'upsert') {
+        state.settings = { ...ctx.payload.rows };
+        return { data: null, error: null };
+      }
+      return { data: state.settings, error: null };
     }
     if (table === 'teletalk_watch_runs') {
       if (ctx.op === 'insert') {
@@ -117,6 +124,8 @@ function createMockClient({ seen = [], missingTable = false } = {}) {
         insert(row) { ctx.op = 'insert'; ctx.payload = { row }; return builder; },
         update(patch) { ctx.op = 'update'; ctx.payload = { patch }; return builder; },
         in() { return builder; },
+        eq(column, value) { ctx.eq = { column, value }; return builder; },
+        maybeSingle() { return Promise.resolve(response(table, ctx)); },
         then(resolve, reject) {
           return Promise.resolve(response(table, ctx)).then(resolve, reject);
         }
@@ -357,4 +366,169 @@ test('an unconfigured Telegram channel still records findings', async () => {
   assert.equal(summary.status, 'stored_only');
   assert.equal(summary.notified, 0);
   assert.ok(state.upserts.some((row) => row.external_id === 15847));
+});
+
+// ------------------------------------------------- Telegram setup (dashboard)
+
+const {
+  normaliseBotToken,
+  normaliseChatId,
+  maskToken,
+  maskChatId,
+  getBotIdentity,
+  listRecentChats,
+  sendTestMessage
+} = require('../lib/telegram');
+const store = require('../lib/teletalkStore');
+const { resolveTelegramConfig } = require('../routes/teletalkRoutes');
+
+const GOOD_TOKEN = '123456789:AAHdqTcvCH1vGWJxfSeofSAs0K5PALDsaw';
+
+test('a token pasted from BotFather is accepted, with the usual copy/paste noise stripped', () => {
+  assert.equal(normaliseBotToken(GOOD_TOKEN).token, GOOD_TOKEN);
+  assert.equal(normaliseBotToken(`  ${GOOD_TOKEN}  `).token, GOOD_TOKEN);
+  assert.equal(normaliseBotToken(`"${GOOD_TOKEN}"`).token, GOOD_TOKEN);
+  assert.equal(normaliseBotToken(`bot${GOOD_TOKEN}`).token, GOOD_TOKEN);
+  assert.equal(normaliseBotToken(`https://api.telegram.org/bot${GOOD_TOKEN}/getUpdates`).token, GOOD_TOKEN);
+});
+
+test('a malformed token is rejected with an actionable Bangla message', () => {
+  const result = normaliseBotToken('12345:short');
+  assert.equal(result.ok, false);
+  assert.match(result.reason, /BotFather/);
+  assert.equal(normaliseBotToken('').ok, false);
+});
+
+test('chat ids accept numbers and @channel names, and reject free text', () => {
+  assert.equal(normaliseChatId(' 123456789 ').chatId, '123456789');
+  assert.equal(normaliseChatId('-1001234567890').chatId, '-1001234567890');
+  assert.equal(normaliseChatId('@jobsathi_alerts').ok, true);
+  assert.equal(normaliseChatId('my chat').ok, false);
+});
+
+test('the dashboard payload never exposes the raw token', () => {
+  const masked = maskToken(GOOD_TOKEN);
+  assert.ok(!masked.includes('AAHdqTcvCH1vGWJxfSeofSAs0K5PALDsaw'));
+  assert.match(masked, /^123456789:•+Dsaw$/);
+  assert.ok(!maskChatId('123456789').startsWith('123456789'));
+});
+
+test('discover reads the chats that messaged the bot, newest id per chat', async () => {
+  const fetchImpl = async (url, options) => {
+    const method = String(url).split('/').pop();
+    if (method === 'getMe') {
+      return { ok: true, status: 200, json: async () => ({ ok: true, result: { id: 1, username: 'jobsathi_bot', first_name: 'JobSathi' } }) };
+    }
+    assert.equal(method, 'getUpdates');
+    assert.deepEqual(JSON.parse(options.body), { limit: 100, timeout: 0 });
+    return {
+      ok: true,
+      status: 200,
+      json: async () => ({
+        ok: true,
+        result: [
+          { update_id: 1, message: { chat: { id: 555, type: 'private', first_name: 'Omar' } } },
+          { update_id: 2, message: { chat: { id: 555, type: 'private', first_name: 'Omar' } } },
+          { update_id: 3, message: { chat: { id: -100123, type: 'channel', title: 'Job Alerts' } } }
+        ]
+      })
+    };
+  };
+
+  const identity = await getBotIdentity({ token: GOOD_TOKEN, fetchImpl });
+  assert.equal(identity.ok, true);
+  assert.equal(identity.bot.username, 'jobsathi_bot');
+
+  const chats = await listRecentChats({ token: GOOD_TOKEN, fetchImpl });
+  assert.equal(chats.chats.length, 2);
+  assert.deepEqual(chats.chats.map((chat) => chat.id), [555, -100123]);
+  assert.equal(chats.empty, false);
+});
+
+test('a 404 from Telegram is explained instead of leaking the raw error', async () => {
+  const fetchImpl = async () => ({
+    ok: false,
+    status: 404,
+    json: async () => ({ ok: false, error_code: 404, description: 'Not Found' })
+  });
+
+  const identity = await getBotIdentity({ token: GOOD_TOKEN, fetchImpl });
+  assert.equal(identity.ok, false);
+  assert.equal(identity.reason, 'Not Found');
+  assert.match(identity.hint, /BotFather/);
+
+  const test = await sendTestMessage({ token: GOOD_TOKEN, chatId: '555', fetchImpl });
+  assert.equal(test.ok, false);
+
+  const notFound = await sendTestMessage({
+    token: GOOD_TOKEN,
+    chatId: '555',
+    fetchImpl: async () => ({ ok: false, status: 400, json: async () => ({ ok: false, description: 'Bad Request: chat not found' }) })
+  });
+  assert.equal(notFound.ok, false);
+  assert.match(notFound.hint, /চ্যাট আইডি ভুল/);
+});
+
+test('a discovered chat can be saved and sent a test message', async () => {
+  const { client } = createMockClient({ missingTable: false });
+  const saved = await store.saveSettings(client, { botToken: GOOD_TOKEN, chatId: '555', updatedBy: 'admin@example.com' });
+  assert.equal(saved.ok, true);
+
+  let sentBody = null;
+  const fetchImpl = async (url, options) => {
+    sentBody = JSON.parse(options.body);
+    return { ok: true, status: 200, json: async () => ({ ok: true, result: { message_id: 9 } }) };
+  };
+  const result = await sendTestMessage({ token: GOOD_TOKEN, chatId: '555', fetchImpl });
+  assert.equal(result.ok, true);
+  assert.equal(sentBody.chat_id, '555');
+  assert.equal(sentBody.parse_mode, 'HTML');
+});
+
+test('settings storage reports migration_pending before the SQL is run', async () => {
+  const { client } = createMockClient({ missingTable: true });
+  const read = await store.readSettings(client);
+  assert.equal(read.storage, 'migration_pending');
+  assert.equal(read.settings, null);
+
+  const saved = await store.saveSettings(client, { botToken: GOOD_TOKEN, chatId: '555' });
+  assert.equal(saved.ok, false);
+  assert.equal(saved.storage, 'migration_pending');
+});
+
+test('the dashboard value wins over the env var, env is the fallback', async () => {
+  const previousToken = process.env.TELEGRAM_BOT_TOKEN;
+  const previousChat = process.env.TELEGRAM_CHAT_ID;
+  process.env.TELEGRAM_BOT_TOKEN = GOOD_TOKEN;
+  process.env.TELEGRAM_CHAT_ID = '999';
+
+  try {
+    const empty = createMockClient();
+    const fromEnv = await resolveTelegramConfig(empty.client, {});
+    assert.equal(fromEnv.source, 'env');
+    assert.equal(fromEnv.chatId, '999');
+
+    const saved = createMockClient({
+      settings: { telegram_bot_token: GOOD_TOKEN, telegram_chat_id: '555', updated_at: '2026-12-22T00:00:00.000Z', updated_by: 'admin' }
+    });
+    const fromDb = await resolveTelegramConfig(saved.client, {});
+    assert.equal(fromDb.source, 'dashboard');
+    assert.equal(fromDb.chatId, '555');
+    assert.equal(fromDb.updatedBy, 'admin');
+  } finally {
+    if (previousToken === undefined) delete process.env.TELEGRAM_BOT_TOKEN;
+    else process.env.TELEGRAM_BOT_TOKEN = previousToken;
+    if (previousChat === undefined) delete process.env.TELEGRAM_CHAT_ID;
+    else process.env.TELEGRAM_CHAT_ID = previousChat;
+  }
+});
+
+test('notifier describe() reports where the credentials came from and masks them', () => {
+  const { createTelegramNotifier } = require('../lib/telegram');
+  const notifier = createTelegramNotifier({ token: GOOD_TOKEN, chatId: '555123456', source: 'dashboard' });
+  const described = notifier.describe();
+  assert.equal(described.enabled, true);
+  assert.equal(described.source, 'dashboard');
+  assert.ok(!described.token.includes('AAHdqTcv'));
+  assert.ok(!described.chatId.includes('555123'));
 });

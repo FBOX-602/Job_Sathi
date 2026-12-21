@@ -3,9 +3,12 @@
 /**
  * Teletalk circular watcher — isolated admin + cron API.
  *
- *   GET  /api/admin/teletalk         (admin)  dashboard payload
- *   POST /api/admin/teletalk/check   (admin)  run a check now (optional seed/dryRun)
- *   GET  /api/cron/teletalk-watch    (cron)   scheduled run, CRON_SECRET guarded
+ *   GET  /api/admin/teletalk                   (admin) dashboard payload
+ *   POST /api/admin/teletalk/check             (admin) run a check now (seed / dryRun)
+ *   POST /api/admin/teletalk/settings          (admin) save Telegram token + chat id
+ *   POST /api/admin/teletalk/telegram/discover (admin) verify token, list chats that messaged the bot
+ *   POST /api/admin/teletalk/telegram/test     (admin) send one test message
+ *   GET  /api/cron/teletalk-watch              (cron)  scheduled run, CRON_SECRET guarded
  *
  * Nothing here touches `job_circulars`, the public site, or any existing
  * route: detected circulars are only stored and reported.
@@ -14,18 +17,19 @@
 const express = require('express');
 const { badRequest, unauthorized, unavailable } = require('../lib/errors');
 const { logAdminActivity } = require('../lib/audit');
-const { createTelegramNotifier } = require('../lib/telegram');
+const {
+  createTelegramNotifier,
+  normaliseBotToken,
+  normaliseChatId,
+  getBotIdentity,
+  listRecentChats,
+  sendTestMessage,
+  maskToken,
+  maskChatId
+} = require('../lib/telegram');
 const { runTeletalkWatch, describeRun } = require('../lib/teletalkWatchRunner');
 const store = require('../lib/teletalkStore');
 const { DEFAULT_LIST_URL, SOURCE_LABEL } = require('../lib/teletalkWatch');
-
-function buildNotifier(logger) {
-  return createTelegramNotifier({
-    token: process.env.TELEGRAM_BOT_TOKEN,
-    chatId: process.env.TELEGRAM_CHAT_ID,
-    logger
-  });
-}
 
 function resolveListUrl() {
   return String(process.env.TELETALK_LIST_URL || DEFAULT_LIST_URL).trim() || DEFAULT_LIST_URL;
@@ -37,7 +41,58 @@ function booleanFlag(value, fallback = false) {
   return ['1', 'true', 'yes', 'on'].includes(String(value).toLowerCase());
 }
 
-function createTeletalkRoutes({ client, auth, logger }) {
+/**
+ * Token resolution order: whatever the admin saved in the dashboard wins,
+ * then the Vercel env vars. The dashboard path exists so a wrong/rotated
+ * token can be replaced without a redeploy.
+ */
+async function resolveTelegramConfig(client, logger) {
+  let stored = { storage: 'unavailable', settings: null };
+  if (client) {
+    try {
+      stored = await store.readSettings(client);
+    } catch (error) {
+      logger?.warn?.('[teletalk] settings read failed', { reason: error?.message });
+    }
+  }
+
+  const savedToken = String(stored.settings?.botToken || '').trim();
+  const savedChat = String(stored.settings?.chatId || '').trim();
+  const envToken = String(process.env.TELEGRAM_BOT_TOKEN || '').trim();
+  const envChat = String(process.env.TELEGRAM_CHAT_ID || '').trim();
+
+  if (savedToken && savedChat) {
+    return {
+      botToken: savedToken,
+      chatId: savedChat,
+      source: 'dashboard',
+      storage: stored.storage,
+      updatedAt: stored.settings?.updatedAt || null,
+      updatedBy: stored.settings?.updatedBy || ''
+    };
+  }
+
+  const useEnv = Boolean(envToken && envChat);
+  return {
+    botToken: useEnv ? envToken : savedToken || envToken,
+    chatId: useEnv ? envChat : savedChat || envChat,
+    source: useEnv ? 'env' : savedToken || savedChat ? 'partial' : 'none',
+    storage: stored.storage,
+    updatedAt: stored.settings?.updatedAt || null,
+    updatedBy: stored.settings?.updatedBy || ''
+  };
+}
+
+function buildNotifier(logger, config) {
+  return createTelegramNotifier({
+    token: config?.botToken,
+    chatId: config?.chatId,
+    logger,
+    source: config?.source || 'env'
+  });
+}
+
+function createTeletalkRoutes({ client, auth, logger, fetchImpl }) {
   const router = express.Router();
 
   router.use('/api/admin/teletalk', auth.requireAdmin);
@@ -50,13 +105,22 @@ function createTeletalkRoutes({ client, auth, logger }) {
     if (!client) throw unavailable('Backend is not configured.', 'backend_unavailable');
 
     const [recent, runs] = await Promise.all([store.listRecent(client, { limit: 40 }), store.listRuns(client, { limit: 8 })]);
-    const notifier = buildNotifier(logger);
+    const config = await resolveTelegramConfig(client, logger);
+    const notifier = buildNotifier(logger, config);
 
     res.json({
       ok: true,
       source: { label: SOURCE_LABEL, url: resolveListUrl() },
       storage: recent.storage === 'database' ? 'database' : recent.storage,
-      telegram: notifier.describe(),
+      settingsStorage: config.storage,
+      telegram: {
+        ...notifier.describe(),
+        source: config.source,
+        updatedAt: config.updatedAt,
+        updatedBy: config.updatedBy,
+        hasToken: Boolean(config.botToken),
+        hasChat: Boolean(config.chatId)
+      },
       recent: recent.rows.map((row) => ({
         id: Number(row.external_id),
         orgName: row.org_name || '',
@@ -88,16 +152,15 @@ function createTeletalkRoutes({ client, auth, logger }) {
     const body = req.body && typeof req.body === 'object' ? req.body : {};
     const dryRun = booleanFlag(body.dryRun, false);
     const seed = booleanFlag(body.seed, false);
-    if (typeof seed !== 'boolean' || typeof dryRun !== 'boolean') {
-      throw badRequest('seed and dryRun must be booleans.', 'invalid_flag');
-    }
 
+    const config = await resolveTelegramConfig(client, logger);
     const summary = await runTeletalkWatch({
       client,
       logger,
-      notifier: buildNotifier(logger),
+      notifier: buildNotifier(logger, config),
       seed,
-      dryRun
+      dryRun,
+      fetchImpl
     });
 
     logger?.info?.(describeRun(summary), { actor: req.user?.email || 'admin' });
@@ -119,6 +182,106 @@ function createTeletalkRoutes({ client, auth, logger }) {
     res.json({ ok: summary.ok, summary });
   });
 
+  // --- Telegram setup written from the dashboard (no Vercel env / redeploy) --
+  router.post('/api/admin/teletalk/settings', async (req, res) => {
+    if (!client) throw unavailable('Backend is not configured.', 'backend_unavailable');
+    const body = req.body && typeof req.body === 'object' ? req.body : {};
+
+    const existing = await resolveTelegramConfig(client, logger);
+    const rawToken = body.botToken === undefined || body.botToken === null ? existing.botToken : body.botToken;
+    const rawChat = body.chatId === undefined || body.chatId === null ? existing.chatId : body.chatId;
+
+    const token = normaliseBotToken(rawToken);
+    if (body.botToken !== undefined && !token.ok) throw badRequest(token.reason, 'invalid_bot_token');
+
+    const chat = normaliseChatId(rawChat);
+    if (body.chatId !== undefined && !chat.ok) throw badRequest(chat.reason, 'invalid_chat_id');
+
+    if (!token.ok || !chat.ok) {
+      throw badRequest('টোকেন আর চ্যাট আইডি দুটোই দরকার।', 'telegram_incomplete');
+    }
+
+    const saved = await store.saveSettings(client, {
+      botToken: token.token,
+      chatId: chat.chatId,
+      updatedBy: req.user?.email || 'admin'
+    });
+
+    if (!saved.ok) {
+      throw badRequest(
+        saved.storage === 'migration_pending'
+          ? 'সেটিংস টেবিল নেই — docs/supabase-setup-all.sql চালান।'
+          : 'সেটিংস সেভ করা যায়নি।',
+        saved.storage === 'migration_pending' ? 'migration_pending' : 'settings_save_failed'
+      );
+    }
+
+    await logAdminActivity(
+      client,
+      {
+        adminUser: req.user,
+        action: 'teletalk_watch_settings',
+        entityType: 'teletalk_watch',
+        entityId: 'telegram',
+        details: { chatId: maskChatId(chat.chatId), token: maskToken(token.token) }
+      },
+      logger
+    );
+
+    res.json({
+      ok: true,
+      telegram: { enabled: true, source: 'dashboard', chatId: maskChatId(chat.chatId), token: maskToken(token.token) }
+    });
+  });
+
+  router.post('/api/admin/teletalk/telegram/discover', async (req, res) => {
+    const body = req.body && typeof req.body === 'object' ? req.body : {};
+    const existing = client ? await resolveTelegramConfig(client, logger) : { botToken: '' };
+    const token = normaliseBotToken(body.botToken === undefined ? existing.botToken : body.botToken);
+    if (!token.ok) throw badRequest(token.reason, 'invalid_bot_token');
+
+    const identity = await getBotIdentity({ token: token.token, fetchImpl });
+    if (!identity.ok) {
+      return res.status(400).json({ ok: false, error: identity.reason, hint: identity.hint, code: 'telegram_token_invalid' });
+    }
+
+    const chats = await listRecentChats({ token: token.token, fetchImpl });
+    return res.json({
+      ok: true,
+      bot: identity.bot,
+      chats: chats.chats || [],
+      empty: Boolean(chats.empty),
+      hint: chats.empty
+        ? 'বটকে এখনো কোনো মেসেজ যায়নি — Telegram-এ বটটা খুলে Start চেপে একটা মেসেজ পাঠান, তারপর আবার “চ্যাট খুঁজুন” চাপুন।'
+        : null
+    });
+  });
+
+  router.post('/api/admin/teletalk/telegram/test', async (req, res) => {
+    if (!client) throw unavailable('Backend is not configured.', 'backend_unavailable');
+    const body = req.body && typeof req.body === 'object' ? req.body : {};
+
+    let botToken = String(body.botToken || '').trim();
+    let chatId = String(body.chatId || '').trim();
+    if (!botToken || !chatId) {
+      const config = await resolveTelegramConfig(client, logger);
+      botToken = botToken || config.botToken;
+      chatId = chatId || config.chatId;
+    }
+
+    const token = normaliseBotToken(botToken);
+    if (!token.ok) throw badRequest(token.reason, 'invalid_bot_token');
+    const chat = normaliseChatId(chatId);
+    if (!chat.ok) throw badRequest('আগে চ্যাট আইডি সেভ করুন, তারপর টেস্ট করুন।', 'invalid_chat_id');
+
+    const result = await sendTestMessage({ token: token.token, chatId: chat.chatId, fetchImpl });
+    return res.status(result.ok ? 200 : 400).json({
+      ok: result.ok,
+      error: result.ok ? null : result.reason,
+      hint: result.hint || null
+    });
+  });
+
   return router;
 }
 
@@ -128,7 +291,8 @@ function createTeletalkCronRoutes({ client, logger, auth }) {
 
   const handler = async (req, res) => {
     if (!client) throw unavailable('Backend is not configured.', 'backend_unavailable');
-    const summary = await runTeletalkWatch({ client, logger, notifier: buildNotifier(logger) });
+    const config = await resolveTelegramConfig(client, logger);
+    const summary = await runTeletalkWatch({ client, logger, notifier: buildNotifier(logger, config) });
     logger?.info?.(describeRun(summary));
     res.status(summary.status === 'fetch_failed' ? 502 : 200).json(summary);
   };
@@ -151,4 +315,4 @@ function createTeletalkCronRoutes({ client, logger, auth }) {
   return router;
 }
 
-module.exports = { createTeletalkRoutes, createTeletalkCronRoutes };
+module.exports = { createTeletalkRoutes, createTeletalkCronRoutes, resolveTelegramConfig };
