@@ -265,3 +265,37 @@ commit;
 --   select id, telegram_chat_id, updated_at from public.teletalk_watch_settings;
 --   select status, fetched, fresh, notified, started_at
 --     from public.teletalk_watch_runs order by started_at desc limit 5;
+
+-- ===================== Teletalk public job cards =====================
+
+-- Teletalk posts -> one public card per post (migration 4 of 4)
+-- SAFETY: additive only (add column if not exists + partial unique index).
+
+begin;
+
+-- Where a row came from, and which Teletalk post it mirrors.
+alter table public.job_circulars add column if not exists source text not null default 'manual';
+alter table public.job_circulars add column if not exists external_id bigint;
+alter table public.job_circulars add column if not exists source_url text not null default '';
+alter table public.job_circulars add column if not exists source_label text not null default '';
+alter table public.job_circulars add column if not exists imported_at timestamptz not null default now();
+
+-- One card per Teletalk post, forever: a re-import cannot create a duplicate.
+create unique index if not exists job_circulars_source_external_idx
+  on public.job_circulars (source, external_id)
+  where external_id is not null;
+
+create index if not exists job_circulars_source_idx
+  on public.job_circulars (source, id desc);
+
+-- Only the server (service role) writes imported rows; reads stay as they were.
+-- job_circulars already has RLS enabled by its own migration; no policy change
+-- is needed because the panel and the public listing use service/publishable
+-- keys exactly as before.
+
+commit;
+
+-- Verification (read-only, safe to run):
+--   select source, count(*) from public.job_circulars group by source;
+--   select id, job_code, title, org, fee, end_date
+--     from public.job_circulars where source = 'teletalk' order by id desc limit 5;

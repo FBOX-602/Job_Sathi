@@ -533,6 +533,7 @@ const copy = {
     official: "অফিসিয়াল বিজ্ঞপ্তি",
     closing: "আবেদন চলছে",
     soon: "শিগগির শেষ",
+    expired: "মেয়াদ শেষ",
     details: "বিস্তারিত দেখুন",
     disclaimer: "এই প্ল্যাটফর্ম সরকারি নিয়োগকারী সংস্থা নয়। এখানে দেওয়া তথ্য নমুনা; অফিসিয়াল সার্কুলার ও আবেদন পোর্টাল যাচাই না করে আবেদন বা অর্থ প্রদান করবেন না।",
     saved: "প্রোফাইল এই ব্রাউজারে সেভ হয়েছে।",
@@ -985,6 +986,7 @@ const copy = {
     official: "Official circular",
     closing: "Applications open",
     soon: "Closing soon",
+    expired: "Deadline passed",
     details: "View details",
     disclaimer: "This platform is not a government recruiting agency. Listings are samples; verify the official circular and application portal before applying or making any payment.",
     saved: "Profile saved in this browser.",
@@ -1434,7 +1436,7 @@ function renderJobs() {
             <button type="button" class="save-job-btn ${isSaved ? "saved" : ""}" data-save-job="${j.id}" aria-pressed="${isSaved}">
               ${isSaved ? "♥" : "♡"} ${tr(isSaved ? "savedJob" : "saveJob")}
             </button>
-            <span class="job-status ${jStatus === "soon" ? "soon" : ""}">${tr(jStatus === "soon" ? "soon" : "closing")}</span>
+            <span class="job-status ${j.expired ? "expired" : jStatus === "soon" ? "soon" : ""}">${tr(j.expired ? "expired" : jStatus === "soon" ? "soon" : "closing")}</span>
           </div>
         </div>
         <h3>${escText(title)}</h3>

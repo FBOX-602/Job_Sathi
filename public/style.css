@@ -932,6 +932,11 @@ textarea {
   padding: 5px 9px;
 }
 
+.job-status.expired {
+  background: #fdecea;
+  color: #a5261d;
+}
+
 .job-status.soon {
   background: #fff4e3;
   color: #a56b1d;

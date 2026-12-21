@@ -50,6 +50,10 @@
     setupMsg: $('#ttSetupMsg'),
     setupStatus: $('#ttSetupStatus'),
     heartbeat: $('#ttHeartbeat'),
+    importPreview: $('#ttImportPreview'),
+    importRun: $('#ttImportRun'),
+    importMsg: $('#ttImportMsg'),
+    importStatus: $('#ttImportStatus'),
     discover: $('#ttDiscover'),
     save: $('#ttSave')
   };
@@ -99,7 +103,7 @@
 
   function setBusy(busy, label = '') {
     state.loading = busy;
-    [el.check, el.dryRun, el.seed, el.refresh, el.discover, el.save].forEach((button) => {
+    [el.check, el.dryRun, el.seed, el.refresh, el.discover, el.save, el.importPreview, el.importRun].forEach((button) => {
       if (button) button.disabled = busy;
     });
     if (el.status) el.status.textContent = label;
@@ -204,6 +208,55 @@
     }
   }
 
+
+
+  // --------------------------------------------------- public card import
+  function importMessage(text, tone = 'warn') {
+    if (!el.importMsg) return;
+    if (!text) {
+      el.importMsg.hidden = true;
+      el.importMsg.innerHTML = '';
+      return;
+    }
+    el.importMsg.hidden = false;
+    el.importMsg.dataset.tone = tone;
+    el.importMsg.innerHTML = text;
+  }
+
+  async function runImport({ dryRun }) {
+    if (state.loading) return;
+    importMessage('');
+    setBusy(true, dryRun ? 'তালিকা দেখা হচ্ছে…' : 'সাইটে যোগ হচ্ছে…');
+    if (el.importStatus) el.importStatus.textContent = dryRun ? 'Teletalk থেকে তালিকা আনা হচ্ছে…' : 'একটু অপেক্ষা করুন, ৪০০+ কার্ড যোগ হচ্ছে…';
+    try {
+      const data = await api('/api/admin/teletalk/import', {
+        method: 'POST',
+        body: JSON.stringify({ dryRun })
+      });
+      const summary = data.summary || {};
+      if (dryRun) {
+        importMessage(
+          `🔍 মোট পাওয়া গেছে <b>${bn(summary.total)}</b>টি পদ · নতুন যোগ হবে <b>${bn(summary.wouldInsert || 0)}</b>টি · আগেই আছে <b>${bn(summary.existing)}</b>টি।` +
+            (summary.preview?.length
+              ? `<br><span class="tt-muted">উদাহরণ: ${summary.preview.slice(0, 3).map((row) => `${esc(row.org)} — ${esc(row.title)}`).join(' · ')}</span>`
+              : ''),
+          'ok'
+        );
+      } else {
+        importMessage(
+          `✅ <b>${bn(summary.inserted)}</b>টি নতুন কার্ড সাইটে যোগ হয়েছে (আগেই ছিল ${bn(summary.existing)}টি)।<br>Job Circulars পেজে দেখুন — দাম সবগুলোতে ৳${bn(summary.fee || 99)}, প্যানেল থেকে বদলে নিন।`,
+          'ok'
+        );
+        toast(`${bn(summary.inserted)}টি কার্ড যোগ হয়েছে ✅`);
+        await load({ quiet: true });
+      }
+    } catch (error) {
+      importMessage(`❌ ${esc(error.message)}${error.detail ? `<br>${esc(error.detail)}` : ''}`, 'bad');
+    } finally {
+      setBusy(false, '');
+      if (el.importStatus) el.importStatus.textContent = '';
+    }
+  }
 
   // ------------------------------------------------------- telegram setup
   function setupMessage(text, tone = 'warn') {
@@ -429,6 +482,13 @@
 
   function bind() {
     el.refresh?.addEventListener('click', () => load());
+    el.importPreview?.addEventListener('click', () => runImport({ dryRun: true }));
+    el.importRun?.addEventListener('click', () => {
+      const ok = window.confirm(
+        'সব সরকারি পদ আলাদা কার্ড হিসেবে আপনার সাইটে যোগ হবে (দাম ৳৯৯ ধরা হবে, মেয়াদোত্তীর্ণগুলোও থাকবে “মেয়াদ শেষ” ট্যাগ নিয়ে)।\n\nদুইবার চাপলেও ডুপ্লিকেট হবে না, আর আপনার নিজের বানানো কার্ড বদলাবে না। চালিয়ে যাবেন?'
+      );
+      if (ok) runImport({ dryRun: false });
+    });
     el.heartbeat?.addEventListener('change', () => {
       state.heartbeatTouched = true;
     });
