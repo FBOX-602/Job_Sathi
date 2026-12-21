@@ -20,6 +20,7 @@ const { createAccountRoutes } = require('./routes/accountRoutes');
 const { createOrderRoutes } = require('./routes/orderRoutes');
 const { createAdminRoutes } = require('./routes/adminRoutes');
 const { createAdminCircularRoutes, createCircularCronRoutes } = require('./routes/adminCircularRoutes');
+const { createTeletalkRoutes, createTeletalkCronRoutes } = require('./routes/teletalkRoutes');
 
 const PUBLIC_FILES = new Set([
   '/',
@@ -29,6 +30,7 @@ const PUBLIC_FILES = new Set([
   '/services.html',
   '/profile.html',
   '/admin-circulars.html',
+  '/admin-teletalk.html',
   '/faq.html',
   '/privacy.html',
   '/terms.html',
@@ -163,6 +165,9 @@ function createApp(options = {}) {
   app.use(createAdminRoutes(deps));
   app.use(createAdminCircularRoutes(deps));
   app.use(createCircularCronRoutes(deps));
+  // Teletalk watcher: admin-only dashboard API + secret-guarded cron hook.
+  app.use(createTeletalkRoutes(deps));
+  app.use(createTeletalkCronRoutes(deps));
 
   // Unknown API routes always answer with JSON (registered before static GETs).
   app.use((req, res, next) => {
