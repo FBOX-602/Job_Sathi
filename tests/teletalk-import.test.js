@@ -4,7 +4,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const { mapTeletalkJobToCircular, formatBnDate, formatEnDate } = require('../lib/teletalkImport');
-const { importTeletalkJobs } = require('../lib/teletalkImportRunner');
+const { importTeletalkJobs, countPublicCards } = require('../lib/teletalkImportRunner');
 const { normaliseJob } = require('../lib/teletalkWatch');
 const { mapDbJobToFrontend } = require('../lib/catalog');
 
@@ -215,4 +215,29 @@ test('an insert error is surfaced instead of a half-finished import', async () =
 
   assert.equal(summary.ok, false);
   assert.equal(summary.status, 'insert_failed');
+});
+
+test('the dashboard can show how many cards the public site actually has', async () => {
+  const client = {
+    from() {
+      const builder = {
+        select() { return builder; },
+        eq() { return Promise.resolve({ count: 4, error: null }); },
+        then(resolve) { return Promise.resolve({ count: 11, error: null }).then(resolve); }
+      };
+      return builder;
+    }
+  };
+
+  const counts = await countPublicCards(client);
+  assert.equal(counts.available, true);
+  assert.equal(counts.total, 11);
+  assert.equal(counts.imported, 4);
+});
+
+test('a broken count query degrades instead of breaking the dashboard', async () => {
+  const client = { from: () => ({ select: () => ({ then: (resolve) => Promise.resolve({ count: null, error: { code: '42P01' } }).then(resolve) }) }) };
+  const counts = await countPublicCards(client);
+  assert.equal(counts.available, false);
+  assert.equal(counts.imported, 0);
 });

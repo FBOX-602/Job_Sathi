@@ -29,6 +29,8 @@
     cardNew: $('#ttCardNew'),
     cardTelegram: $('#ttCardTelegram'),
     cardStorage: $('#ttCardStorage'),
+    cardPublic: $('#ttCardPublic'),
+    publicSub: $('#ttPublicSub'),
     cardLast: $('#ttCardLast'),
     newSub: $('#ttNewSub'),
     telegramSub: $('#ttTelegramSub'),
@@ -199,6 +201,18 @@
       el.cardStorage.className = `tt-card ${ok ? 'tt-tone-ok' : 'tt-tone-off'}`;
       el.cardStorage.querySelector('b').textContent = ok ? 'ঠিক আছে' : 'টেবিল নেই';
       el.storageSub.textContent = ok ? 'teletalk_seen_jobs' : 'SQL চালানো বাকি';
+    }
+    if (el.cardPublic) {
+      const cards = data.publicCards || {};
+      const imported = Number(cards.imported || 0);
+      const total = Number(cards.total || 0);
+      el.cardPublic.className = `tt-card ${imported ? 'tt-tone-ok' : 'tt-tone-warn'}`;
+      el.cardPublic.querySelector('b').textContent = cards.available === false ? '—' : bn(imported);
+      el.publicSub.textContent = cards.available === false
+        ? 'গণনা করা যায়নি (SQL?)'
+        : imported
+          ? `মোট কার্ড: ${bn(total)} · Teletalk থেকে ${bn(imported)}টি`
+          : 'এখনো কিছু যোগ হয়নি — নিচে “সাইটে যোগ করুন” চাপুন';
     }
     if (el.cardLast) {
       el.cardLast.className = 'tt-card';

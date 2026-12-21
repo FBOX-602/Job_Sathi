@@ -32,7 +32,7 @@ const {
 } = require('../lib/telegram');
 const { runTeletalkWatch, describeRun } = require('../lib/teletalkWatchRunner');
 const store = require('../lib/teletalkStore');
-const { importTeletalkJobs } = require('../lib/teletalkImportRunner');
+const { importTeletalkJobs, countPublicCards } = require('../lib/teletalkImportRunner');
 const { DEFAULT_LIST_URL, SOURCE_LABEL, dhakaDayKey } = require('../lib/teletalkWatch');
 
 function resolveListUrl() {
@@ -129,7 +129,11 @@ function createTeletalkRoutes({ client, auth, logger, fetchImpl }) {
   router.get('/api/admin/teletalk', async (req, res) => {
     if (!client) throw unavailable('Backend is not configured.', 'backend_unavailable');
 
-    const [recent, runs] = await Promise.all([store.listRecent(client, { limit: 40 }), store.listRuns(client, { limit: 8 })]);
+    const [recent, runs, publicCards] = await Promise.all([
+      store.listRecent(client, { limit: 40 }),
+      store.listRuns(client, { limit: 8 }),
+      countPublicCards(client)
+    ]);
     const config = await resolveTelegramConfig(client, logger);
     const notifier = buildNotifier(logger, config);
 
@@ -137,6 +141,7 @@ function createTeletalkRoutes({ client, auth, logger, fetchImpl }) {
       ok: true,
       source: { label: SOURCE_LABEL, url: resolveListUrl() },
       storage: recent.storage === 'database' ? 'database' : recent.storage,
+      publicCards,
       settingsStorage: config.storage,
       telegram: {
         ...notifier.describe(),
