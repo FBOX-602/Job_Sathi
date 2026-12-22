@@ -263,9 +263,16 @@ const copy = {
     navOrders: "আমার অর্ডার",
     navSaved: "সেভ করা চাকরি",
     productsEyebrow: "প্রোডাক্ট ও ডিজিটাল প্যাকেজ",
+    productsCatalogEyebrow: "প্রোডাক্ট ক্যাটালগ",
     productsTitle: 'আমাদের সব <em>প্রোডাক্ট</em> এক জায়গায়',
     productsSub: "চাকরির আবেদন, সিভি, ডকুমেন্ট প্রস্তুতি ও অনলাইন সেবার সব প্যাকেজ এক পাতায় — দাম ও সুবিধাসহ।",
-    productsEmpty: "প্রোডাক্ট তালিকা এখন লোড হচ্ছে। না দেখা গেলে সরাসরি যোগাযোগ করুন বা সার্ভিস পাতায় যান।",
+    productsEmpty: "এখনো কোনো প্রোডাক্ট যোগ করা হয়নি। শীঘ্রই নতুন প্রোডাক্ট আসছে — ততক্ষণ সার্ভিস পেজ দেখুন বা WhatsApp-এ যোগাযোগ করুন।",
+    productsLoading: "প্রোডাক্ট লোড হচ্ছে…",
+    productsAll: "সব",
+    productsOrder: "অর্ডার করুন ↗",
+    productsContact: "WhatsApp-এ জিজ্ঞাসা করুন ↗",
+    productsError: "প্রোডাক্ট তালিকা আনা যায়নি — ইন্টারনেট চেক করে পেজটি রিফ্রেশ করুন।",
+    productsEmptyCategory: "এই ক্যাটাগরিতে এখনো কোনো প্রোডাক্ট নেই।",
     productsHowTitle: "অর্ডার করবেন যেভাবে",
     productsStep1T: "প্যাকেজ বাছুন",
     productsStep1D: "পছন্দের প্রোডাক্ট বা সার্ভিস প্যাকেজে “যোগ করুন” চাপুন।",
@@ -732,9 +739,16 @@ const copy = {
     navOrders: "My orders",
     navSaved: "Saved jobs",
     productsEyebrow: "Products & digital packages",
+    productsCatalogEyebrow: "Product catalogue",
     productsTitle: 'All our <em>products</em> in one place',
     productsSub: "Every application, CV, document-prep and online service package on a single page — with prices and what is included.",
-    productsEmpty: "The product list is loading. If nothing appears, contact us directly or open the Services page.",
+    productsEmpty: "No products have been added yet. New items are on the way — meanwhile browse the Services page or message us on WhatsApp.",
+    productsLoading: "Loading products…",
+    productsAll: "All",
+    productsOrder: "Order now ↗",
+    productsContact: "Ask on WhatsApp ↗",
+    productsError: "The product list could not be loaded — check your connection and refresh.",
+    productsEmptyCategory: "No products in this category yet.",
     productsHowTitle: "How to order",
     productsStep1T: "Pick a package",
     productsStep1D: "Choose the product or service package you need and press “Add”.",
@@ -2472,6 +2486,7 @@ function applyLang() {
   renderDocuments();
   updateHeaderAuthUI();
   renderServicePackages();
+  renderProductsPage();
   updateServiceLinks();
   try {
     const data = $("#profileForm")
@@ -3476,17 +3491,7 @@ function renderServiceCategoryPills() {
   });
 }
 
-function updateProductsFallback() {
-  const grid = $("#productsGrid");
-  const fallback = $("#productsFallback");
-  if (!grid || !fallback) return;
-  const hasCards = Boolean(grid.querySelector(".pricing-card"));
-  fallback.hidden = hasCards;
-  grid.hidden = !hasCards;
-}
-
 function renderServicePackages() {
-  updateProductsFallback();
   if (!Array.isArray(servicePackages) || servicePackages.length === 0) return;
   const grids = document.querySelectorAll(".pricing-grid");
   if (!grids.length) return;
@@ -3553,8 +3558,6 @@ function renderServicePackages() {
       btn.addEventListener("click", () => openServiceRequestModal(btn.dataset.serviceId));
     });
   });
-
-  updateProductsFallback();
 }
 
 function ensureServiceRequestModal() {
@@ -4282,7 +4285,6 @@ async function loadLiveServices() {
   } catch (_) {
     /* offline / API down: the products page keeps its friendly fallback note */
   }
-  updateProductsFallback();
 }
 
 function initPageLoader() {
@@ -4633,6 +4635,131 @@ function findOrderById(orderId) {
   return null;
 }
 
+/* ------------------------------------------------------------------ products
+ * The “প্রোডাক্ট” page is driven by the admin panel:
+ *   GET /api/products → { products: [...], categories: [...] }
+ * Nothing is hard-coded: no products means an honest empty state.
+ */
+let productCatalog = { categories: [], products: [], loaded: false, failed: false };
+let activeProductCategory = "all";
+
+function productCardHtml(product) {
+  const bn = lang === "bn";
+  const title = bn ? product.title : (product.titleEn || product.title);
+  const description = bn ? product.description : (product.descriptionEn || product.description);
+  const unit = bn ? product.priceUnit : (product.priceUnitEn || product.priceUnit);
+  const categoryName = bn ? product.category : (product.categoryEn || product.category);
+  const price = formatPrice(Number(product.price ?? 0));
+  const icon = product.categoryIcon || "📦";
+  const orderText = bn
+    ? `আসসালামু আলাইকুম, আমি "${title}" প্রোডাক্টটি নিতে চাই।`
+    : `Hello, I would like to order "${title}".`;
+  const ctaHref = `${contactLinks.whatsapp}${encodeURIComponent(orderText)}`;
+  const media = product.imageUrl
+    ? `<img class="product-img" src="${escText(product.imageUrl)}" alt="${escText(title)}" loading="lazy">`
+    : `<span class="product-img product-img--fallback" aria-hidden="true">${escText(icon)}</span>`;
+
+  return `
+    <article class="product-card${product.isFeatured ? " is-featured" : ""}">
+      <div class="product-media">${media}
+        ${product.badge ? `<span class="product-badge">${escText(product.badge)}</span>` : ""}
+      </div>
+      <div class="product-body">
+        ${categoryName ? `<span class="product-cat">${escText(icon)} ${escText(categoryName)}</span>` : ""}
+        <h3>${escText(title)}</h3>
+        ${description ? `<p class="product-desc">${escText(description)}</p>` : ""}
+        <div class="product-foot">
+          <span class="product-price">${escText(price)}${unit ? `<small>${escText(unit)}</small>` : ""}</span>
+          <a class="btn btn-primary product-cta" href="${escText(ctaHref)}" target="_blank" rel="noopener">${tr("productsOrder")}</a>
+        </div>
+      </div>
+    </article>
+  `;
+}
+
+function renderProductFilters() {
+  const wrap = $("#productFilters");
+  if (!wrap) return;
+  const bn = lang === "bn";
+  const categories = (productCatalog.categories || []).filter(c => c.isActive !== false);
+
+  if (!productCatalog.loaded || !categories.length) {
+    wrap.hidden = true;
+    wrap.innerHTML = "";
+    return;
+  }
+
+  const chips = [{ id: "all", label: tr("productsAll") }].concat(
+    categories.map(c => ({
+      id: String(c.id),
+      label: `${c.icon ? `${c.icon} ` : ""}${bn ? c.name : (c.nameEn || c.name)}`
+    }))
+  );
+
+  wrap.hidden = false;
+  wrap.innerHTML = chips
+    .map(chip => `<button type="button" class="product-filter${String(activeProductCategory) === String(chip.id) ? " is-active" : ""}" data-product-cat="${escText(chip.id)}">${escText(chip.label)}</button>`)
+    .join("");
+
+  wrap.querySelectorAll("[data-product-cat]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      activeProductCategory = btn.dataset.productCat || "all";
+      renderProductsPage();
+    });
+  });
+}
+
+function renderProductsPage() {
+  const grid = $("#productsGrid");
+  if (!grid) return;
+  const fallback = $("#productsFallback");
+  const all = Array.isArray(productCatalog.products) ? productCatalog.products : [];
+
+  renderProductFilters();
+
+  if (!productCatalog.loaded) {
+    grid.innerHTML = `<p class="products-loading">${escText(tr("productsLoading"))}</p>`;
+    if (fallback) fallback.hidden = true;
+    return;
+  }
+
+  if (!all.length) {
+    grid.innerHTML = "";
+    if (fallback) {
+      fallback.hidden = false;
+      fallback.textContent = tr(productCatalog.failed ? "productsError" : "productsEmpty");
+    }
+    return;
+  }
+
+  if (fallback) fallback.hidden = true;
+  const list = activeProductCategory === "all"
+    ? all
+    : all.filter(p => String(p.categoryId) === String(activeProductCategory));
+
+  grid.innerHTML = list.length
+    ? list.map(productCardHtml).join("")
+    : `<p class="products-loading">${escText(tr("productsEmptyCategory"))}</p>`;
+}
+
+async function loadProductsPage() {
+  if (!$("#productsGrid")) return;
+  renderProductsPage();
+  try {
+    const res = await fetch("/api/products", { cache: "no-store" });
+    const data = await res.json();
+    productCatalog = {
+      categories: Array.isArray(data?.categories) ? data.categories : [],
+      products: Array.isArray(data?.products) ? data.products : [],
+      loaded: true,
+      failed: false
+    };
+  } catch (_) {
+    productCatalog = { categories: [], products: [], loaded: true, failed: true };
+  }
+  renderProductsPage();
+}
+
 initPageLoader();
 highlightActiveNav();
 loadProfile();
@@ -4640,5 +4767,6 @@ applyJobQueryParams();
 applyLang();
 loadLiveJobs();
 loadLiveServices();
+loadProductsPage();
 loadPublicReviews();
 initAuthAndDashboard();

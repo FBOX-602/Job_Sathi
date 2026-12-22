@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0b3b2e">
+  <link rel="icon" type="image/png" sizes="32x32" href="/assets/brand/favicon-32.png?v=20261218a">
+  <link rel="icon" type="image/png" sizes="16x16" href="/assets/brand/favicon-16.png?v=20261218a">
+  <link rel="shortcut icon" href="/favicon.ico?v=20261218a">
+  <link rel="apple-touch-icon" sizes="180x180" href="/assets/brand/apple-touch-icon.png?v=20261218a">
+  <meta name="robots" content="noindex,nofollow">
+  <title>প্রোডাক্ট ম্যানেজার — eApplyBD অ্যাডমিন</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css?v=20261224b">
+  <style>
+    /* Page-scoped styles only — the shared theme in style.css stays untouched. */
+    body { background: #f4f7f2; }
+    .adp-shell { display: grid; grid-template-columns: 248px minmax(0, 1fr); min-height: 100vh; }
+    .adp-side { background: var(--green); color: #dfeee7; padding: 20px 16px; display: flex; flex-direction: column; gap: 22px; position: sticky; top: 0; height: 100vh; overflow: auto; }
+    .adp-brand { display: flex; align-items: center; gap: 10px; text-decoration: none; }
+    .adp-brand img { height: 34px; width: auto; background: #fff; border-radius: 8px; padding: 4px 8px; }
+    .adp-side h1 { font-family: Manrope, sans-serif; font-size: .95rem; letter-spacing: .04em; text-transform: uppercase; color: #9fc4b3; margin: 0; }
+    .adp-nav { display: grid; gap: 4px; }
+    .adp-nav button, .adp-nav a { display: flex; align-items: center; gap: 9px; width: 100%; padding: 10px 12px; border: 0; border-radius: 10px; background: transparent; color: #d8ebe2; font: 500 .92rem/1.2 'Hind Siliguri', system-ui, sans-serif; text-decoration: none; cursor: pointer; text-align: start; }
+    .adp-nav button:hover, .adp-nav a:hover { background: #13553f; color: #fff; }
+    .adp-nav button.is-active { background: #fff; color: var(--green); font-weight: 700; }
+    .adp-nav .adp-nav-group { font: 700 .72rem/1 Manrope, sans-serif; letter-spacing: .1em; text-transform: uppercase; color: #8fb8a6; padding: 12px 12px 4px; }
+    .adp-nav-sep { height: 1px; background: #1c6449; margin: 10px 4px; }
+    .adp-side-foot { margin-top: auto; font-size: .76rem; color: #9fc4b3; display: grid; gap: 6px; }
+    .adp-side-foot a { color: #cfe6da; }
+
+    .adp-main { padding: 24px 26px 64px; min-width: 0; }
+    .adp-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; flex-wrap: wrap; margin-bottom: 18px; }
+    .adp-title { font-family: Manrope, sans-serif; font-size: 1.3rem; font-weight: 800; color: var(--green); margin: 0; }
+    .adp-sub { color: var(--muted); font-size: .86rem; margin: 4px 0 0; }
+    .adp-panel { display: none; }
+    .adp-panel.is-active { display: block; }
+    .adp-card { background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 18px; margin-bottom: 16px; }
+    .adp-card h2 { font-family: Manrope, sans-serif; font-size: 1rem; margin: 0 0 3px; color: var(--green); }
+    .adp-card p.adp-hint { margin: 0 0 14px; color: var(--muted); font-size: .82rem; }
+    .adp-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; }
+    .adp-field { display: grid; gap: 5px; font-size: .82rem; color: var(--muted); }
+    .adp-field span { font-weight: 600; }
+    .adp-field input, .adp-field select, .adp-field textarea {
+      border: 1px solid var(--line); border-radius: 10px; padding: 9px 11px; font: inherit; font-size: .88rem; color: var(--ink); background: #fff; width: 100%;
+    }
+    .adp-field textarea { min-height: 84px; resize: vertical; }
+    .adp-field input:focus, .adp-field select:focus, .adp-field textarea:focus { outline: 2px solid #cfe3d6; border-color: var(--green2); }
+    .adp-field--wide { grid-column: 1 / -1; }
+    .adp-check { display: flex; align-items: center; gap: 8px; font-size: .85rem; color: var(--ink); }
+    .adp-check input { width: 16px; height: 16px; }
+    .adp-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; align-items: center; }
+    .adp-btn { border: 1px solid var(--line); background: #fff; border-radius: 9px; padding: 8px 14px; font: 600 .84rem 'Hind Siliguri', system-ui, sans-serif; color: var(--ink); cursor: pointer; }
+    .adp-btn:hover { border-color: var(--green2); }
+    .adp-btn[data-variant="primary"] { background: var(--green); border-color: var(--green); color: #fff; }
+    .adp-btn[data-variant="danger"] { border-color: #f0c3be; color: #b3261e; }
+    .adp-btn[data-variant="ghost"] { background: #f3f7f1; border-color: transparent; }
+    .adp-btn[disabled] { opacity: .55; cursor: not-allowed; }
+    .adp-thumb { width: 46px; height: 46px; border-radius: 10px; object-fit: cover; background: #eef2ea; border: 1px solid var(--line); }
+    .adp-thumb--lg { width: 92px; height: 92px; border-radius: 12px; }
+    .adp-thumb-empty { display: grid; place-items: center; color: #98a89c; font-size: 1.1rem; }
+    .adp-cat-list { display: grid; gap: 8px; margin-top: 14px; }
+    .adp-cat-row { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 12px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: #fcfdfb; }
+    .adp-cat-row.is-off { opacity: .62; }
+    .adp-cat-name { font-weight: 600; color: var(--ink); font-size: .9rem; }
+    .adp-cat-sub { color: var(--muted); font-size: .76rem; }
+    .adp-cat-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+    .adp-table-wrap { background: #fff; border: 1px solid var(--line); border-radius: 14px; overflow: auto; }
+    table.adp-table { width: 100%; border-collapse: collapse; font-size: .86rem; min-width: 720px; }
+    .adp-table th, .adp-table td { padding: 11px 12px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: middle; }
+    .adp-table th { background: #f4f7f2; font: 600 .76rem Manrope, sans-serif; text-transform: uppercase; letter-spacing: .03em; color: var(--muted); }
+    .adp-table tr:last-child td { border-bottom: none; }
+    .adp-cell-title { font-weight: 600; color: var(--ink); }
+    .adp-cell-sub { color: var(--muted); font-size: .76rem; }
+    .adp-chip { display: inline-flex; align-items: center; gap: 5px; background: #eef5ea; color: #145b43; border-radius: 999px; padding: 3px 10px; font-size: .76rem; font-weight: 600; white-space: nowrap; }
+    .adp-chip[data-tone="off"] { background: #f1f1f1; color: #6b6b6b; }
+    .adp-chip[data-tone="featured"] { background: #fff5d9; color: #8a6100; }
+    .adp-empty { padding: 26px; text-align: center; color: var(--muted); font-size: .88rem; }
+    .adp-note { background: #fff8e6; border: 1px solid #f0dfae; color: #7a5c00; border-radius: 12px; padding: 11px 14px; font-size: .82rem; margin-bottom: 14px; }
+    .adp-note[data-tone="info"] { background: #eef5ff; border-color: #cfe0f7; color: #28527f; }
+    .adp-note[hidden] { display: none; }
+    .adp-gate { background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 34px 22px; text-align: center; max-width: 460px; margin: 60px auto; }
+    .adp-gate[hidden] { display: none; }
+    .adp-toast { position: fixed; left: 50%; bottom: 26px; transform: translateX(-50%); background: var(--green); color: #fff; padding: 11px 18px; border-radius: 10px; font-size: .86rem; box-shadow: 0 12px 30px rgba(11, 59, 46, .25); opacity: 0; pointer-events: none; transition: opacity .2s ease; z-index: 90; max-width: 92vw; }
+    .adp-toast.is-visible { opacity: 1; }
+    .adp-toast[data-tone="error"] { background: #b3261e; }
+    .adp-upload { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .adp-upload input[type="file"] { border: 1px dashed #cfdccb; border-radius: 10px; padding: 9px 10px; background: #fbfdfa; font-size: .82rem; max-width: 290px; }
+    .adp-count { color: var(--muted); font-size: .8rem; }
+    @media (max-width: 880px) {
+      .adp-shell { grid-template-columns: 1fr; }
+      .adp-side { position: static; height: auto; flex-direction: row; align-items: center; flex-wrap: wrap; gap: 12px; }
+      .adp-side h1 { display: none; }
+      .adp-nav { display: flex; flex-wrap: wrap; gap: 6px; }
+      .adp-nav .adp-nav-group, .adp-nav-sep, .adp-side-foot { display: none; }
+      .adp-nav button, .adp-nav a { width: auto; padding: 8px 12px; background: #13553f; }
+      .adp-main { padding: 18px 14px 56px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="adp-shell">
+    <aside class="adp-side">
+      <a class="adp-brand" href="index.html" title="সাইটে ফিরে যান">
+        <img src="assets/brand/logo-lockup.png?v=20261218a" alt="eApplyBD">
+      </a>
+      <h1>অ্যাডমিন প্যানেল</h1>
+
+      <nav class="adp-nav" aria-label="অ্যাডমিন মেনু">
+        <div class="adp-nav-group">প্রোডাক্ট</div>
+        <button type="button" data-panel="products" class="is-active">📦 প্রোডাক্ট তালিকা</button>
+        <button type="button" data-panel="new-product">➕ নতুন প্রোডাক্ট</button>
+        <button type="button" data-panel="categories">🗂️ ক্যাটাগরি</button>
+        <div class="adp-nav-sep" role="presentation"></div>
+        <a href="admin-circulars.html">📄 সার্কুলার মনিটরিং</a>
+        <a href="admin-teletalk.html">📡 Teletalk ওয়াচার</a>
+        <a href="products.html" target="_blank" rel="noopener">🌐 সাইটে প্রোডাক্ট পেজ</a>
+      </nav>
+
+      <div class="adp-side-foot">
+        <span id="adpWho">—</span>
+        <a href="#" id="adpSignOut">সাইন-আউট</a>
+      </div>
+    </aside>
+
+    <main class="adp-main">
+      <div class="adp-gate" id="adpGate" hidden>
+        <h2 class="adp-title" style="font-size:1.1rem">অ্যাডমিন সাইন-ইন দরকার</h2>
+        <p class="adp-sub" style="margin-bottom:14px">এই পেজটি শুধু ADMIN_EMAILS-এ থাকা অ্যাকাউন্টের জন্য। গুগল দিয়ে সাইন-ইন করুন।</p>
+        <button class="adp-btn" data-variant="primary" id="adpSignIn" type="button">গুগল দিয়ে সাইন-ইন ↗</button>
+      </div>
+
+      <div id="adpBody" hidden>
+        <div class="adp-top">
+          <div>
+            <h1 class="adp-title" id="adpPanelTitle">প্রোডাক্ট তালিকা</h1>
+            <p class="adp-sub" id="adpPanelSub">এখানে যা যোগ করবেন, সাইটের “প্রোডাক্ট” পেজে সাথে সাথে দেখা যাবে।</p>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <span class="adp-count" id="adpStamp"></span>
+            <button class="adp-btn" id="adpRefresh" type="button">↻ রিফ্রেশ</button>
+          </div>
+        </div>
+
+        <div class="adp-note" id="adpNotice" hidden></div>
+
+        <!-- ---------------------------------------------------------- categories -->
+        <section class="adp-panel" id="panel-categories" data-title="ক্যাটাগরি" data-sub="প্রথমে ক্যাটাগরি বানান — তারপর প্রোডাক্টের সময় ড্রপডাউনে বেছে নিন।">
+          <div class="adp-card">
+            <h2 id="adpCatFormTitle">নতুন ক্যাটাগরি</h2>
+            <p class="adp-hint">নাম আবশ্যক। আইকন হিসেবে একটি ইমোজি (যেমন 🎯) বা ছোট ছবি দিতে পারেন।</p>
+            <form id="adpCatForm" novalidate>
+              <input type="hidden" id="adpCatId" value="">
+              <div class="adp-grid">
+                <label class="adp-field"><span>ক্যাটাগরির নাম *</span>
+                  <input type="text" id="adpCatName" maxlength="80" required placeholder="যেমন: সরকারি চাকরির আবেদন">
+                </label>
+                <label class="adp-field"><span>নাম (English)</span>
+                  <input type="text" id="adpCatNameEn" maxlength="80" placeholder="Govt Job Application">
+                </label>
+                <label class="adp-field"><span>আইকন / ইমোজি</span>
+                  <input type="text" id="adpCatIcon" maxlength="16" placeholder="🎯">
+                </label>
+                <label class="adp-field"><span>সাজানোর ক্রম (ছোট আগে)</span>
+                  <input type="number" id="adpCatSort" min="0" max="9999" step="1" value="10">
+                </label>
+                <label class="adp-field adp-field--wide"><span>ক্যাটাগরি ছবি (ঐচ্ছিক)</span>
+                  <input type="text" id="adpCatImage" maxlength="600" placeholder="https://… অথবা নিচে আপলোড করুন">
+                </label>
+                <div class="adp-field adp-field--wide">
+                  <span>ছবি আপলোড (jpg/png/webp, সর্বোচ্চ ৪ MB)</span>
+                  <div class="adp-upload">
+                    <input type="file" id="adpCatFile" accept="image/png,image/jpeg,image/webp">
+                    <img class="adp-thumb" id="adpCatPreview" alt="" hidden>
+                    <span class="adp-count" id="adpCatUploadMsg"></span>
+                  </div>
+                </div>
+                <label class="adp-check"><input type="checkbox" id="adpCatActive" checked> সাইটে দেখাবে (সক্রিয়)</label>
+              </div>
+              <div class="adp-actions">
+                <button class="adp-btn" data-variant="primary" type="submit" id="adpCatSave">ক্যাটাগরি সেভ করুন</button>
+                <button class="adp-btn" type="button" id="adpCatReset">ফর্ম খালি করুন</button>
+              </div>
+            </form>
+          </div>
+
+          <div class="adp-card">
+            <h2>সব ক্যাটাগরি <span class="adp-count" id="adpCatCount"></span></h2>
+            <p class="adp-hint">সংশোধন করতে “এডিট”, মুছতে “ডিলিট” চাপুন।</p>
+            <div class="adp-cat-list" id="adpCatRows"></div>
+            <div class="adp-empty" id="adpCatEmpty" hidden>এখনো কোনো ক্যাটাগরি নেই — উপরের ফর্ম দিয়ে প্রথমটি তৈরি করুন।</div>
+          </div>
+        </section>
+
+        <!-- -------------------------------------------------------- product form -->
+        <section class="adp-panel" id="panel-new-product" data-title="নতুন প্রোডাক্ট" data-sub="ক্যাটাগরি বেছে নিয়ে নাম, দাম, বিবরণ ও ছবি দিয়ে সেভ করুন।">
+          <div class="adp-card">
+            <h2 id="adpProdFormTitle">নতুন প্রোডাক্ট যুক্ত করুন</h2>
+            <p class="adp-hint">ক্যাটাগরি না থাকলে আগে <button type="button" class="adp-btn" data-panel="categories" style="padding:2px 8px">ক্যাটাগরি</button> পেজ থেকে একটি বানান।</p>
+            <form id="adpProdForm" novalidate>
+              <input type="hidden" id="adpProdId" value="">
+              <div class="adp-grid">
+                <label class="adp-field adp-field--wide"><span>প্রোডাক্টের নাম *</span>
+                  <input type="text" id="adpProdTitle" maxlength="160" required placeholder="যেমন: সরকারি চাকরির আবেদন সহায়তা">
+                </label>
+                <label class="adp-field"><span>নাম (English)</span>
+                  <input type="text" id="adpProdTitleEn" maxlength="160" placeholder="Govt job application support">
+                </label>
+                <label class="adp-field"><span>ক্যাটাগরি</span>
+                  <select id="adpProdCategory"><option value="">— ক্যাটাগরি ছাড়া —</option></select>
+                </label>
+                <label class="adp-field"><span>দাম (৳) *</span>
+                  <input type="number" id="adpProdPrice" min="0" max="10000000" step="1" value="0" required>
+                </label>
+                <label class="adp-field"><span>দামের একক</span>
+                  <input type="text" id="adpProdUnit" maxlength="40" placeholder="/ প্রতি আবেদন">
+                </label>
+                <label class="adp-field"><span>দামের একক (English)</span>
+                  <input type="text" id="adpProdUnitEn" maxlength="40" placeholder="/ application">
+                </label>
+                <label class="adp-field"><span>ব্যাজ (ঐচ্ছিক)</span>
+                  <input type="text" id="adpProdBadge" maxlength="40" placeholder="জনপ্রিয়">
+                </label>
+                <label class="adp-field"><span>সাজানোর ক্রম (ছোট আগে)</span>
+                  <input type="number" id="adpProdSort" min="0" max="9999" step="1" value="10">
+                </label>
+                <label class="adp-field adp-field--wide"><span>বিস্তারিত বিবরণ</span>
+                  <textarea id="adpProdDesc" maxlength="4000" placeholder="প্রোডাক্টে কী কী থাকছে, কত সময় লাগবে — সব লিখুন।"></textarea>
+                </label>
+                <label class="adp-field adp-field--wide"><span>বিবরণ (English)</span>
+                  <textarea id="adpProdDescEn" maxlength="4000" placeholder="English description shown when the site is in English."></textarea>
+                </label>
+                <label class="adp-field adp-field--wide"><span>ছবি (লিংক অথবা আপলোড)</span>
+                  <input type="text" id="adpProdImage" maxlength="600" placeholder="https://… অথবা নিচে আপলোড করুন">
+                </label>
+                <div class="adp-field adp-field--wide">
+                  <span>ছবি আপলোড (jpg/png/webp, সর্বোচ্চ ৪ MB)</span>
+                  <div class="adp-upload">
+                    <input type="file" id="adpProdFile" accept="image/png,image/jpeg,image/webp">
+                    <img class="adp-thumb adp-thumb--lg" id="adpProdPreview" alt="" hidden>
+                    <span class="adp-count" id="adpProdUploadMsg"></span>
+                  </div>
+                </div>
+                <label class="adp-check"><input type="checkbox" id="adpProdFeatured"> ফিচার্ড (বড় করে দেখাবে)</label>
+                <label class="adp-check"><input type="checkbox" id="adpProdActive" checked> সাইটে দেখাবে (সক্রিয়)</label>
+              </div>
+              <div class="adp-actions">
+                <button class="adp-btn" data-variant="primary" type="submit" id="adpProdSave">প্রোডাক্ট সেভ করুন</button>
+                <button class="adp-btn" type="button" id="adpProdReset">নতুন ফর্ম</button>
+              </div>
+            </form>
+          </div>
+        </section>
+
+        <!-- ------------------------------------------------------------ products -->
+        <section class="adp-panel is-active" id="panel-products" data-title="প্রোডাক্ট তালিকা" data-sub="এখানে যা যোগ করবেন, সাইটের “প্রোডাক্ট” পেজে সাথে সাথে দেখা যাবে।">
+          <div class="adp-card" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+            <input type="search" id="adpSearch" placeholder="প্রোডাক্ট খুঁজুন…" style="flex:1;min-width:180px;border:1px solid var(--line);border-radius:10px;padding:9px 12px;font:inherit">
+            <select id="adpFilterCat" style="border:1px solid var(--line);border-radius:10px;padding:9px 12px;font:inherit">
+              <option value="">সব ক্যাটাগরি</option>
+            </select>
+            <button class="adp-btn" data-variant="ghost" type="button" id="adpNewFromList">➕ নতুন প্রোডাক্ট</button>
+          </div>
+
+          <div class="adp-table-wrap">
+            <table class="adp-table">
+              <thead>
+                <tr>
+                  <th>ছবি</th>
+                  <th>প্রোডাক্ট</th>
+                  <th>ক্যাটাগরি</th>
+                  <th>দাম</th>
+                  <th>স্ট্যাটাস</th>
+                  <th>অ্যাকশন</th>
+                </tr>
+              </thead>
+              <tbody id="adpProdRows"></tbody>
+            </table>
+            <div class="adp-empty" id="adpProdEmpty" hidden>কোনো প্রোডাক্ট নেই — “নতুন প্রোডাক্ট” থেকে প্রথমটি যোগ করুন।</div>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <div class="adp-toast" id="adpToast" role="status" aria-live="polite"></div>
+
+  <script src="/vendor/supabase.js"></script>
+  <script src="/js/admin-products.js"></script>
+</body>
+</html>
