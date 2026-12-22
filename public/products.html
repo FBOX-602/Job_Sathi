@@ -13,7 +13,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=20261224a">
+  <link rel="stylesheet" href="style.css?v=20261224b">
 </head>
 <body>
   <div class="page-loader" id="pageLoader" role="status" aria-live="polite" aria-label="Loading">
@@ -114,15 +114,15 @@
       <div class="container">
         <div class="section-head">
           <div>
-            <div class="eyebrow muted"><span class="live-dot"></span><span data-i18n="pricingEyebrow">প্রাইসিং কলাম</span></div>
+            <div class="eyebrow muted"><span class="live-dot"></span><span data-i18n="productsCatalogEyebrow">প্রোডাক্ট ক্যাটালগ</span></div>
             <h2 data-i18n="productsTitle">আমাদের সব <em>প্রোডাক্ট</em> এক জায়গায়</h2>
             <p data-i18n="productsSub">চাকরির আবেদন, সিভি, ডকুমেন্ট প্রস্তুতি ও অনলাইন সেবার সব প্যাকেজ এক পাতায় — দাম ও সুবিধাসহ।</p>
           </div>
         </div>
 
-        <div class="service-cat-tabs" id="serviceCategoryTabs" style="margin-top:26px;" hidden></div>
-        <div class="pricing-grid" id="productsGrid" style="margin-top:24px;"></div>
-        <p class="products-empty" id="productsFallback" data-i18n="productsEmpty" hidden>প্রোডাক্ট তালিকা এখন লোড হচ্ছে।</p>
+        <div class="product-filters" id="productFilters" hidden></div>
+        <div class="product-grid" id="productsGrid" aria-live="polite"></div>
+        <p class="products-empty" id="productsFallback" data-i18n="productsEmpty" hidden>এখনো কোনো প্রোডাক্ট যোগ করা হয়নি।</p>
       </div>
     </section>
 
@@ -243,6 +243,6 @@
 
   <script src="/vendor/supabase.js"></script>
   <script src="/js/shared.js"></script>
-  <script src="script.js?v=20261224a"></script>
+  <script src="script.js?v=20261224b"></script>
 </body>
 </html>

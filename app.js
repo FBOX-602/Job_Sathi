@@ -21,6 +21,7 @@ const { createOrderRoutes } = require('./routes/orderRoutes');
 const { createAdminRoutes } = require('./routes/adminRoutes');
 const { createAdminCircularRoutes, createCircularCronRoutes } = require('./routes/adminCircularRoutes');
 const { createTeletalkRoutes, createTeletalkCronRoutes } = require('./routes/teletalkRoutes');
+const { createProductRoutes, createAdminProductRoutes } = require('./routes/productRoutes');
 
 const PUBLIC_FILES = new Set([
   '/',
@@ -28,9 +29,11 @@ const PUBLIC_FILES = new Set([
   '/jobs.html',
   '/how-it-works.html',
   '/services.html',
+  '/products.html',
   '/profile.html',
   '/admin-circulars.html',
   '/admin-teletalk.html',
+  '/admin-products.html',
   '/faq.html',
   '/privacy.html',
   '/terms.html',
@@ -80,7 +83,9 @@ function buildContentSecurityPolicy(config) {
     scriptSrc: ["'self'", 'https://cdnjs.cloudflare.com'], // jsPDF/html2canvas for invoice export
     styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
     fontSrc: ["'self'", 'https://fonts.gstatic.com'],
-    imgSrc: ["'self'", 'data:', 'blob:'],
+    // Product/Brand images: same origin, inline previews, and admin-supplied
+    // https links (Supabase Storage public URLs included).
+    imgSrc: ["'self'", 'data:', 'blob:', 'https:'],
     connectSrc: connect,
     ...(config.isProduction ? { upgradeInsecureRequests: [] } : {})
   };
@@ -168,6 +173,9 @@ function createApp(options = {}) {
   // Teletalk watcher: admin-only dashboard API + secret-guarded cron hook.
   app.use(createTeletalkRoutes(deps));
   app.use(createTeletalkCronRoutes(deps));
+  // Product catalogue: public reads + admin-managed categories/products.
+  app.use(createProductRoutes(deps));
+  app.use(createAdminProductRoutes(deps));
 
   // Unknown API routes always answer with JSON (registered before static GETs).
   app.use((req, res, next) => {
