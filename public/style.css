@@ -4971,3 +4971,333 @@ footer {
 .modal-block li {
   margin-bottom: 4px;
 }
+
+/* =====================================================================
+   Navbar v2 (2026-12) — reference: clean pill header
+   বামে লোগো · মাঝে ৬টি মেনু · ডানে কার্ট / EN / লগইন / প্রোফাইল
+   পুরোনো নিয়মগুলো অক্ষত; এখানে নতুন লেআউট ও তার responsive আচরণ
+   ===================================================================== */
+.header {
+  height: auto;
+  background: #fff;
+  border-bottom: 1px solid #eef1ec;
+}
+
+.nav-wrap {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 22px;
+  min-height: 74px;
+  height: auto;
+  position: relative;
+}
+
+/* Desktop: the wrapper is only a grouping element for the mobile drawer,
+   so its children take part in the header grid directly. */
+.nav-shell {
+  display: contents;
+}
+
+/* logo stays a touch smaller than the old 46px so six links + four actions
+   always fit on one row down to 1300px, where the icon-only rules kick in */
+.header .brand-logo {
+  height: 40px;
+}
+
+.header #mainNav {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.header #mainNav a {
+  font-size: 13px;
+  color: #55635a;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.header #mainNav a.active {
+  color: var(--green);
+  font-weight: 700;
+}
+
+.nav-actions {
+  justify-self: end;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: nowrap;
+}
+
+.nav-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  height: 40px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid #e5eae1;
+  background: #fff;
+  color: #33463c;
+  font: 600 13px/1 'Hind Siliguri', system-ui, sans-serif;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background .18s ease, border-color .18s ease, color .18s ease, transform .18s ease;
+}
+
+.nav-pill:hover {
+  border-color: #bcd3c1;
+  background: #f7faf5;
+}
+
+.nav-pill:focus-visible {
+  outline: 2px solid var(--green2);
+  outline-offset: 2px;
+}
+
+.nav-cart {
+  background: #f3f7f1;
+  border-color: transparent;
+  padding: 0 12px 0 13px;
+}
+
+.nav-cart:hover {
+  background: #eaf2e6;
+}
+
+.nav-cart .nav-cart-text {
+  display: none;
+}
+
+.nav-cart .cart-badge {
+  display: inline-grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--green);
+  color: #fff;
+  font: 700 11px/1 Manrope, sans-serif;
+}
+
+.nav-lang {
+  padding: 0 13px;
+  font: 700 11.5px/1 Manrope, sans-serif;
+  letter-spacing: .06em;
+  color: #33463c;
+}
+
+.nav-login {
+  background: var(--green);
+  border-color: var(--green);
+  color: #fff;
+  padding: 0 16px;
+}
+
+.nav-login:hover {
+  background: #176248;
+  border-color: #176248;
+  color: #fff;
+}
+
+.nav-profile {
+  position: relative;
+}
+
+.nav-profile-btn {
+  padding-inline-end: 11px;
+}
+
+.nav-chev {
+  font-size: 12px;
+  line-height: 1;
+  color: #7c8a80;
+  transition: transform .18s ease;
+}
+
+.nav-profile.open .nav-chev {
+  transform: rotate(180deg);
+}
+
+.nav-profile-menu {
+  position: absolute;
+  inset-inline-end: 0;
+  top: calc(100% + 8px);
+  min-width: 200px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px;
+  background: #fff;
+  border: 1px solid #e6eae2;
+  border-radius: 14px;
+  box-shadow: 0 18px 34px #0b3b2e1a;
+  z-index: 45;
+}
+
+.nav-profile-menu[hidden] {
+  display: none;
+}
+
+.nav-profile-menu a,
+.nav-profile-menu button {
+  display: flex;
+  width: 100%;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 9px;
+  background: none;
+  color: #33463c;
+  font: 500 13.5px/1.2 'Hind Siliguri', system-ui, sans-serif;
+  text-align: start;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.nav-profile-menu a:hover,
+.nav-profile-menu button:hover {
+  background: #f2f7ef;
+  color: var(--green);
+}
+
+.nav-profile-menu .nav-sep {
+  height: 1px;
+  margin: 4px 8px;
+  background: #eef1ec;
+}
+
+@media (max-width: 1299px) {
+  .nav-login span,
+  .nav-profile-btn span:not(.nav-chev) {
+    display: none;
+  }
+
+  .nav-login,
+  .nav-profile-btn {
+    width: 40px;
+    padding: 0;
+  }
+}
+
+@media (max-width: 1000px) {
+  .nav-wrap {
+    display: flex;
+    flex-wrap: wrap;
+    min-height: 66px;
+  }
+
+  .header .brand-logo {
+    height: 36px;
+  }
+
+  .menu-toggle {
+    display: inline-grid;
+    place-items: center;
+    order: 3;
+    margin-left: auto;
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+    border: 1px solid #e5eae1;
+    font-size: 20px;
+    line-height: 1;
+    background: #fff;
+  }
+
+  .nav-shell {
+    order: 4;
+    position: absolute;
+    inset-inline: 0;
+    top: 100%;
+    display: none;
+    grid-template-columns: 1fr;
+    gap: 12px;
+    padding: 12px 16px 18px;
+    background: #fff;
+    border-top: 1px solid #eef1ec;
+    box-shadow: 0 22px 34px #0b3b2e16;
+    z-index: 40;
+  }
+
+  .nav-shell.open {
+    display: grid;
+  }
+
+  .header #mainNav {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+    padding: 0;
+    position: static;
+    inset-inline: auto;
+    box-shadow: none;
+    background: transparent;
+  }
+
+  .header #mainNav a {
+    padding: 12px 8px;
+    font-size: 14px;
+    border-bottom: 1px solid #f3f5f1;
+  }
+
+  .header #mainNav a:last-child {
+    border-bottom: 0;
+  }
+
+  .header #mainNav a.active::after {
+    display: none;
+  }
+
+  .nav-actions {
+    justify-self: stretch;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding-top: 4px;
+  }
+
+  .nav-actions .nav-pill {
+    flex: 1 1 auto;
+    height: 44px;
+  }
+
+  .nav-login span,
+  .nav-profile-btn span:not(.nav-chev),
+  .nav-cart .nav-cart-text {
+    display: inline;
+  }
+
+  .nav-login,
+  .nav-profile-btn,
+  .nav-cart {
+    width: auto;
+    padding: 0 14px;
+  }
+
+  .nav-profile {
+    flex: 1 1 100%;
+  }
+
+  .nav-profile-btn {
+    width: 100%;
+  }
+
+  .nav-profile-menu {
+    position: static;
+    inset-inline-end: auto;
+    margin-top: 6px;
+    box-shadow: none;
+    border-radius: 12px;
+  }
+}
+
+.nav-profile-menu [hidden] {
+  display: none !important;
+}

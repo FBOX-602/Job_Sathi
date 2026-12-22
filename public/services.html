@@ -12,7 +12,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=20261221a">
+  <link rel="stylesheet" href="style.css?v=20261224a">
 </head>
 <body>
   <div class="page-loader" id="pageLoader" role="status" aria-live="polite" aria-label="Loading">
@@ -39,22 +39,51 @@
 
   <header class="header">
     <div class="container nav-wrap">
-      <a class="brand" href="index.html" aria-label="আমাদের আবেদন হোম">
+      <a class="brand" href="index.html" aria-label="eApplyBD হোম">
         <img class="brand-logo" src="assets/brand/logo-lockup.png?v=20261218a" alt="eApplyBD — Digital Application Portal">
       </a>
-      <button class="menu-toggle" id="menuToggle" aria-label="Open menu">☰</button>
-      <nav id="mainNav">
-        <a href="jobs.html" data-i18n="navJobs">চাকরির বিজ্ঞপ্তি</a>
-        <a href="how-it-works.html" data-i18n="navHow">যেভাবে কাজ করে</a>
-        <a href="services.html" class="active" data-i18n="navServices">সার্ভিস</a>
-        <a href="profile.html" data-i18n="navProfile">আমার প্রোফাইল</a>
-        <a href="faq.html" data-i18n="navFaq">সাধারণ প্রশ্ন</a>
-      </nav>
-      <div class="nav-actions">
-        <button type="button" class="cart-nav-btn" id="navCartBtn" aria-label="Cart">🛒 <span data-i18n="navCart">কার্ট</span> <span class="cart-badge" id="navCartCount">০</span></button>
-        <button class="lang-btn" id="langToggle">EN</button>
-        <a class="btn btn-dark nav-cta" id="navAuthCta" href="profile.html" data-i18n="profileBtn">প্রোফাইল তৈরি করুন ↗</a>
-        <button type="button" class="btn btn-ghost nav-cta" id="navLogoutBtn" hidden data-i18n="logoutBtn">লগআউট</button>
+
+      <button class="menu-toggle" id="menuToggle" type="button" aria-label="মেনু" aria-expanded="false" aria-controls="navShell">☰</button>
+
+      <div class="nav-shell" id="navShell">
+        <nav id="mainNav" aria-label="প্রধান মেনু">
+          <a href="index.html" data-i18n="navHome">হোম</a>
+          <a href="jobs.html" data-i18n="navJobs">চাকরির বিজ্ঞপ্তি</a>
+          <a href="products.html" data-i18n="navProducts">প্রোডাক্ট</a>
+          <a href="services.html" data-i18n="navServices">সার্ভিস</a>
+          <a href="how-it-works.html" data-i18n="navHow">যেভাবে কাজ করে</a>
+          <a href="faq.html" data-i18n="navFaq">সাধারণ প্রশ্ন</a>
+        </nav>
+
+        <div class="nav-actions">
+          <button type="button" class="nav-pill nav-cart" id="navCartBtn" aria-label="কার্ট" title="কার্ট">
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="20" r="1.4"/><circle cx="17" cy="20" r="1.4"/><path d="M2.5 3.5h2.2l2.4 11.2h10.6l2.3-8.2H6"/></svg>
+            <span class="nav-cart-text" data-i18n="navCart">কার্ট</span>
+            <span class="cart-badge" id="navCartCount">০</span>
+          </button>
+
+          <button type="button" class="nav-pill nav-lang" id="langToggle" aria-label="ভাষা পরিবর্তন">EN</button>
+
+          <a class="nav-pill nav-login" id="navAuthCta" href="profile.html">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.4"/><path d="M4.8 20.2c.6-3.6 3.6-5.6 7.2-5.6s6.6 2 7.2 5.6"/></svg>
+            <span data-i18n="navLogin">লগইন / সাইন আপ</span>
+          </a>
+
+          <div class="nav-profile" id="navProfileWrap">
+            <button type="button" class="nav-pill nav-profile-btn" id="navProfileBtn" aria-expanded="false" aria-haspopup="true" aria-controls="navProfileMenu">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.4"/><path d="M4.8 20.2c.6-3.6 3.6-5.6 7.2-5.6s6.6 2 7.2 5.6"/></svg>
+              <span data-i18n="navMyProfile">আমার প্রোফাইল</span>
+              <span class="nav-chev" aria-hidden="true">⌄</span>
+            </button>
+            <div class="nav-profile-menu" id="navProfileMenu" hidden>
+              <a href="profile.html" data-i18n="navMyProfile">আমার প্রোফাইল</a>
+              <a href="profile.html#orders" data-i18n="navOrders">আমার অর্ডার</a>
+              <a href="profile.html#savedJobs" data-i18n="navSaved">সেভ করা চাকরি</a>
+              <div class="nav-sep" role="presentation"></div>
+              <button type="button" id="navLogoutBtn" data-i18n="logoutBtn" hidden>লগআউট</button>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
   </header>
@@ -314,6 +343,7 @@
           <ul class="footer-list">
             <li><a href="index.html" data-i18n="navHome">হোম</a></li>
             <li><a href="jobs.html" data-i18n="navJobs">চাকরির বিজ্ঞপ্তি</a></li>
+            <li><a href="products.html" data-i18n="navProducts">প্রোডাক্ট</a></li>
             <li><a href="how-it-works.html" data-i18n="navHow">যেভাবে কাজ করে</a></li>
             <li><a href="services.html" data-i18n="navServices">সার্ভিস</a></li>
             <li><a href="profile.html" data-i18n="navProfile">আমার প্রোফাইল</a></li>
@@ -372,6 +402,6 @@
 
   <script src="/vendor/supabase.js"></script>
   <script src="/js/shared.js"></script>
-  <script src="script.js?v=20261221a"></script>
+  <script src="script.js?v=20261224a"></script>
 </body>
 </html>
