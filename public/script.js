@@ -257,6 +257,22 @@ const copy = {
     navServices: "সার্ভিস",
     navProfile: "আমার ড্যাশবোর্ড",
     navFaq: "সাধারণ প্রশ্ন",
+    navProducts: "প্রোডাক্ট",
+    navLogin: "লগইন / সাইন আপ",
+    navMyProfile: "আমার প্রোফাইল",
+    navOrders: "আমার অর্ডার",
+    navSaved: "সেভ করা চাকরি",
+    productsEyebrow: "প্রোডাক্ট ও ডিজিটাল প্যাকেজ",
+    productsTitle: 'আমাদের সব <em>প্রোডাক্ট</em> এক জায়গায়',
+    productsSub: "চাকরির আবেদন, সিভি, ডকুমেন্ট প্রস্তুতি ও অনলাইন সেবার সব প্যাকেজ এক পাতায় — দাম ও সুবিধাসহ।",
+    productsEmpty: "প্রোডাক্ট তালিকা এখন লোড হচ্ছে। না দেখা গেলে সরাসরি যোগাযোগ করুন বা সার্ভিস পাতায় যান।",
+    productsHowTitle: "অর্ডার করবেন যেভাবে",
+    productsStep1T: "প্যাকেজ বাছুন",
+    productsStep1D: "পছন্দের প্রোডাক্ট বা সার্ভিস প্যাকেজে “যোগ করুন” চাপুন।",
+    productsStep2T: "তথ্য দিন",
+    productsStep2D: "ফর্মে প্রয়োজনীয় তথ্য ও ডকুমেন্ট আপলোড করুন।",
+    productsStep3T: "আমরা করে দেব",
+    productsStep3D: "পেমেন্ট নিশ্চিত হলে আমাদের টিম আবেদন সম্পন্ন করে আপডেট দেবে।",
     profileBtn: "অ্যাকাউন্ট / ড্যাশবোর্ড ↗",
     heroEyebrow: "আপনার ঘরে বসে সম্পূর্ণ অনলাইন ডিজিটাল সার্ভিস সেন্টার",
     heroTitle: 'সকল অনলাইন আবেদন ও<br><em>ডিজিটাল সেবা, ঘরেই।</em>',
@@ -710,6 +726,22 @@ const copy = {
     navServices: "Services",
     navProfile: "My Dashboard",
     navFaq: "FAQs",
+    navProducts: "Products",
+    navLogin: "Log in / Sign up",
+    navMyProfile: "My profile",
+    navOrders: "My orders",
+    navSaved: "Saved jobs",
+    productsEyebrow: "Products & digital packages",
+    productsTitle: 'All our <em>products</em> in one place',
+    productsSub: "Every application, CV, document-prep and online service package on a single page — with prices and what is included.",
+    productsEmpty: "The product list is loading. If nothing appears, contact us directly or open the Services page.",
+    productsHowTitle: "How to order",
+    productsStep1T: "Pick a package",
+    productsStep1D: "Choose the product or service package you need and press “Add”.",
+    productsStep2T: "Share your details",
+    productsStep2D: "Fill in the form and upload the required documents.",
+    productsStep3T: "We handle it",
+    productsStep3D: "Once payment is confirmed our team completes the work and keeps you posted.",
     profileBtn: "Dashboard / Account ↗",
     heroEyebrow: "Online Digital Service Center From Home",
     heroTitle: 'Online Applications &<br><em>Digital Services, Simplified.</em>',
@@ -2553,10 +2585,65 @@ document.addEventListener("keydown", e => {
   }
 });
 
-if ($("#menuToggle") && $("#mainNav")) {
-  $("#menuToggle").addEventListener("click", () => $("#mainNav").classList.toggle("open"));
-  document.querySelectorAll("#mainNav a").forEach(a => {
-    a.addEventListener("click", () => $("#mainNav").classList.remove("open"));
+/* Mobile menu: the whole shell (links + action pills) slides under the header. */
+const navShell = $("#navShell");
+const menuToggle = $("#menuToggle");
+
+function closeMobileNav() {
+  if (!navShell) return;
+  navShell.classList.remove("open");
+  if (menuToggle) menuToggle.setAttribute("aria-expanded", "false");
+}
+
+if (menuToggle && navShell) {
+  menuToggle.addEventListener("click", e => {
+    e.stopPropagation();
+    const open = !navShell.classList.contains("open");
+    navShell.classList.toggle("open", open);
+    menuToggle.setAttribute("aria-expanded", String(open));
+  });
+  document.querySelectorAll("#mainNav a, .nav-actions a").forEach(a => {
+    a.addEventListener("click", closeMobileNav);
+  });
+  document.addEventListener("click", e => {
+    if (!navShell.contains(e.target) && e.target !== menuToggle) closeMobileNav();
+  });
+  document.addEventListener("keydown", e => {
+    if (e.key === "Escape") closeMobileNav();
+  });
+  window.addEventListener("resize", () => {
+    if (window.innerWidth > 760) closeMobileNav();
+  });
+}
+
+/* Header account area: logged out = "লগইন / সাইন আপ", logged in = profile dropdown. */
+const navProfileWrap = $("#navProfileWrap");
+const navProfileBtn = $("#navProfileBtn");
+const navProfileMenu = $("#navProfileMenu");
+
+function closeNavProfile() {
+  if (!navProfileWrap) return;
+  navProfileWrap.classList.remove("open");
+  if (navProfileMenu) navProfileMenu.hidden = true;
+  if (navProfileBtn) navProfileBtn.setAttribute("aria-expanded", "false");
+}
+
+if (navProfileBtn && navProfileMenu) {
+  navProfileBtn.addEventListener("click", e => {
+    e.stopPropagation();
+    const open = navProfileMenu.hidden;
+    navProfileMenu.hidden = !open;
+    navProfileWrap.classList.toggle("open", open);
+    navProfileBtn.setAttribute("aria-expanded", String(open));
+  });
+  navProfileMenu.querySelectorAll("a, button").forEach(el => {
+    el.addEventListener("click", closeNavProfile);
+  });
+  document.addEventListener("click", e => {
+    if (!navProfileWrap.contains(e.target)) closeNavProfile();
+  });
+  document.addEventListener("keydown", e => {
+    if (e.key === "Escape") closeNavProfile();
   });
 }
 
@@ -2799,7 +2886,8 @@ document.querySelectorAll(".faq-tab").forEach(tab => {
 
 let supabaseClient = null;
 let publicConfig = null;
-let authSession = null;
+// var (not let) so the value also lives on window for scripted checks/preview.
+var authSession = null;
 let currentProfile = null;
 let currentDocuments = [];
 let currentDocumentSlots = [];
@@ -2828,20 +2916,21 @@ async function apiFetch(url, options = {}) {
 
 function updateHeaderAuthUI() {
   const navCta = $("#navAuthCta");
-  const navLogout = $("#navLogoutBtn");
+  const wrap = $("#navProfileWrap");
   if (!navCta) return;
 
+  const navLogout = $("#navLogoutBtn");
   if (authSession) {
-    const label = currentProfile?.client_code
-      ? `${currentProfile.client_code} • ${tr("dashboardCta")}`
-      : `${tr("dashboardCta")} ↗`;
-    navCta.textContent = label;
-    navCta.href = "profile.html";
+    /* logged in: the account dropdown takes over, login button steps aside */
+    navCta.hidden = true;
+    if (wrap) wrap.hidden = false;
     if (navLogout) navLogout.hidden = false;
   } else {
-    navCta.textContent = tr("profileBtn");
+    navCta.hidden = false;
     navCta.href = "profile.html";
+    if (wrap) wrap.hidden = false;
     if (navLogout) navLogout.hidden = true;
+    if (typeof closeNavProfile === "function") closeNavProfile();
   }
 }
 
@@ -3387,7 +3476,17 @@ function renderServiceCategoryPills() {
   });
 }
 
+function updateProductsFallback() {
+  const grid = $("#productsGrid");
+  const fallback = $("#productsFallback");
+  if (!grid || !fallback) return;
+  const hasCards = Boolean(grid.querySelector(".pricing-card"));
+  fallback.hidden = hasCards;
+  grid.hidden = !hasCards;
+}
+
 function renderServicePackages() {
+  updateProductsFallback();
   if (!Array.isArray(servicePackages) || servicePackages.length === 0) return;
   const grids = document.querySelectorAll(".pricing-grid");
   if (!grids.length) return;
@@ -3454,6 +3553,8 @@ function renderServicePackages() {
       btn.addEventListener("click", () => openServiceRequestModal(btn.dataset.serviceId));
     });
   });
+
+  updateProductsFallback();
 }
 
 function ensureServiceRequestModal() {
@@ -4178,7 +4279,10 @@ async function loadLiveServices() {
       servicePackages = data.services;
       renderServicePackages();
     }
-  } catch (_) {}
+  } catch (_) {
+    /* offline / API down: the products page keeps its friendly fallback note */
+  }
+  updateProductsFallback();
 }
 
 function initPageLoader() {
