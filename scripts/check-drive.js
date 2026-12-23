@@ -26,11 +26,19 @@ function human(bytes) {
   return `${value.toFixed(value >= 10 || unit === 0 ? 0 : 1)} ${units[unit]}`;
 }
 
+function maskClientId(value) {
+  const id = String(value || '');
+  if (!id) return '—';
+  return `${id.slice(0, 12)}…${id.slice(-24)}`;
+}
+
 (async () => {
   const result = await probeDrive();
 
   console.log('\nGoogle Drive check');
   console.log('──────────────────');
+  console.log('client id   :', maskClientId(process.env.GOOGLE_DRIVE_CLIENT_ID));
+  console.log('redirect    :', process.env.GOOGLE_DRIVE_REDIRECT_URI || 'http://localhost:3456/oauth2callback');
   console.log(
     'credentials :',
     result.configured ? 'present' : 'MISSING (GOOGLE_DRIVE_CLIENT_ID / SECRET / REFRESH_TOKEN)'
