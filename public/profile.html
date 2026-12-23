@@ -12,7 +12,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=20261224b">
+  <link rel="stylesheet" href="style.css?v=20261225a">
 </head>
 <body>
   <div class="page-loader" id="pageLoader" role="status" aria-live="polite" aria-label="Loading">
@@ -592,6 +592,55 @@
           </article>
         </div>
 
+        <!-- Offline smart document scanner (hidden until the OCR service is deployed) -->
+        <section class="doc-scanner" id="docScanner" aria-labelledby="docScannerTitle" hidden>
+          <div class="doc-scanner-head">
+            <div>
+              <h4 id="docScannerTitle">🔍 অফলাইন স্মার্ট ডকুমেন্ট স্ক্যানার</h4>
+              <p>সনদ, NID বা CV আপলোড করুন — টেক্সট পড়ে তথ্য বের করবে, আপনি যাচাই করে সেভ করবেন। ফাইল কোনো বাইরের সার্ভারে যায় না।</p>
+            </div>
+            <span class="doc-scanner-badge">অফলাইন OCR</span>
+          </div>
+
+          <div class="dc-drop" id="dcDrop" role="button" tabindex="0">
+            <strong id="dcDropTitle">ফাইল টেনে এনে ছাড়ুন, অথবা ক্লিক করুন</strong>
+            <span id="dcDropHint">PDF · JPG · PNG — প্রতিটি সর্বোচ্চ ৫ MB, একবারে ১০টি</span>
+            <input type="file" id="dcInput" accept="application/pdf,image/jpeg,image/png" multiple hidden>
+          </div>
+
+          <div class="dc-files" id="dcFiles"></div>
+
+          <div class="dc-actions">
+            <button type="button" class="btn btn-primary" id="dcProcess">স্ক্যান করে তথ্য বের করুন</button>
+            <button type="button" class="btn btn-outline" id="dcClear">তালিকা খালি করুন</button>
+            <span class="dc-status" id="dcStatus" role="status" aria-live="polite"></span>
+          </div>
+
+          <div class="dc-review" id="dcReview" hidden>
+            <div class="dc-review-head">
+              <div>
+                <h4 id="dcReviewTitle">যাচাই ও সম্পাদনা</h4>
+                <p id="dcReviewSub"></p>
+              </div>
+              <span class="dc-progress" id="dcProgress"></span>
+            </div>
+
+            <div class="dc-warn" id="dcWarnings" hidden></div>
+            <div class="dc-groups" id="dcGroups"></div>
+
+            <details class="dc-raw" id="dcRawBox">
+              <summary>OCR থেকে পাওয়া কাঁচা টেক্সট</summary>
+              <pre id="dcRaw"></pre>
+            </details>
+
+            <div class="dc-actions">
+              <button type="button" class="btn btn-primary" id="dcConfirm">নিশ্চিত করে প্রোফাইলে সেভ করুন ✓</button>
+              <button type="button" class="btn btn-outline" id="dcCancel">বাতিল করুন</button>
+              <span class="dc-status" id="dcConfirmStatus" role="status" aria-live="polite"></span>
+            </div>
+          </div>
+        </section>
+
         <p id="docActionStatus" class="demo-note" style="margin-top:0;margin-bottom:14px;" hidden></p>
         <div class="saved-list" id="documentsList"></div>
       </div>
@@ -722,6 +771,7 @@
 
   <script src="/vendor/supabase.js"></script>
   <script src="/js/shared.js"></script>
-  <script src="script.js?v=20261224b"></script>
+  <script src="/js/errors.js?v=20261225a"></script>
+  <script src="script.js?v=20261225a"></script>
 </body>
 </html>

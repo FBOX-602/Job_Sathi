@@ -5472,3 +5472,380 @@ footer {
     grid-template-columns: 1fr;
   }
 }
+
+/* ------------------------------------------------------------------ doc scanner
+ * Offline smart document converter — same palette as the dashboard cards.
+ */
+.doc-scanner {
+  margin: 22px 0;
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: linear-gradient(180deg, #ffffff 0%, #f4f8f0 100%);
+  box-shadow: 0 10px 30px rgba(11, 59, 46, 0.06);
+}
+
+.doc-scanner-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: flex-start;
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+
+.doc-scanner-head h4 {
+  margin: 0 0 6px;
+  color: var(--green);
+  font-size: 1.05rem;
+}
+
+.doc-scanner-head p {
+  margin: 0;
+  max-width: 62ch;
+  color: var(--muted);
+  font-size: 0.9rem;
+  line-height: 1.6;
+}
+
+.doc-scanner-badge {
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: var(--green);
+  color: var(--lime);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+
+.dc-drop {
+  display: grid;
+  gap: 6px;
+  padding: 26px 18px;
+  border: 2px dashed #bfd6c4;
+  border-radius: 16px;
+  background: #fbfdf8;
+  text-align: center;
+  cursor: pointer;
+  transition: border-color 0.18s ease, background 0.18s ease, transform 0.18s ease;
+}
+
+.dc-drop:hover,
+.dc-drop:focus-visible {
+  border-color: var(--green2);
+  background: #f2f9ec;
+  outline: none;
+}
+
+.dc-drop.is-over {
+  border-color: var(--green);
+  background: #e9f6dd;
+  transform: scale(1.005);
+}
+
+.dc-drop strong {
+  color: var(--green);
+  font-size: 0.98rem;
+}
+
+.dc-drop span {
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+
+.dc-files {
+  display: grid;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.dc-file {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--white);
+  font-size: 0.86rem;
+}
+
+.dc-file-name {
+  flex: 1;
+  overflow: hidden;
+  color: var(--ink);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dc-file-size {
+  color: var(--muted);
+  font-size: 0.76rem;
+}
+
+.dc-file-remove {
+  width: 26px;
+  height: 26px;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: #fff;
+  color: #b23b3b;
+  cursor: pointer;
+  line-height: 1;
+}
+
+.dc-file-remove:hover {
+  background: #fdeaea;
+}
+
+.dc-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.dc-status {
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+
+.dc-status[data-tone="ok"] {
+  color: #1d7a4d;
+  font-weight: 600;
+}
+
+.dc-status[data-tone="error"] {
+  color: #b23b3b;
+  font-weight: 600;
+}
+
+.dc-review {
+  margin-top: 20px;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+}
+
+.dc-review-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.dc-review-head h4 {
+  margin: 0 0 4px;
+  color: var(--green);
+}
+
+.dc-review-head p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.dc-progress {
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: #e8f3df;
+  color: var(--green);
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.dc-progress[data-tone="warn"] {
+  background: #fdf1dc;
+  color: #94610b;
+}
+
+.dc-warn {
+  margin: 12px 0;
+  padding: 10px 14px;
+  border-left: 4px solid #e0a83a;
+  border-radius: 10px;
+  background: #fdf6e7;
+  color: #7a5406;
+  font-size: 0.84rem;
+}
+
+.dc-warn ul {
+  margin: 6px 0 0;
+  padding-left: 18px;
+}
+
+.dc-group {
+  margin-top: 10px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--white);
+  overflow: hidden;
+}
+
+.dc-group > summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 11px 14px;
+  background: #f6faf3;
+  color: var(--green);
+  font-weight: 600;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+
+.dc-group-count {
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: #e2efd8;
+  color: var(--green2);
+  font-size: 0.72rem;
+}
+
+.dc-group-body {
+  display: grid;
+  gap: 12px;
+  padding: 14px;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+}
+
+.dc-field label {
+  display: block;
+  margin-bottom: 4px;
+  color: var(--muted);
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.dc-field input {
+  width: 100%;
+  padding: 9px 11px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.88rem;
+}
+
+.dc-field input:focus {
+  border-color: var(--green2);
+  outline: 2px solid rgba(20, 91, 67, 0.15);
+}
+
+.dc-field[data-status="conflict"] input {
+  border-color: #e0a83a;
+  background: #fffbf0;
+}
+
+.dc-field[data-status="missing"] input {
+  border-style: dashed;
+  background: #fbfbfa;
+}
+
+.dc-field-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  margin-top: 5px;
+  font-size: 0.72rem;
+}
+
+.dc-chip {
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: #e8f3df;
+  color: #1d6b45;
+  font-weight: 600;
+}
+
+.dc-chip[data-status="review"] {
+  background: #fdf1dc;
+  color: #94610b;
+}
+
+.dc-chip[data-status="conflict"] {
+  background: #fde8e8;
+  color: #a53232;
+}
+
+.dc-chip[data-status="missing"] {
+  background: #f0f2ef;
+  color: #6b7770;
+}
+
+.dc-source,
+.dc-diff {
+  color: var(--muted);
+}
+
+.dc-diff {
+  color: #94610b;
+}
+
+.dc-conflict {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  margin-top: 6px;
+  font-size: 0.72rem;
+  color: #a53232;
+}
+
+.dc-conflict-option {
+  padding: 3px 10px;
+  border: 1px solid #f0c9c9;
+  border-radius: 999px;
+  background: #fff;
+  color: #7d2626;
+  font: inherit;
+  font-size: 0.74rem;
+  cursor: pointer;
+}
+
+.dc-conflict-option:hover {
+  background: #fdeaea;
+}
+
+.dc-raw {
+  margin-top: 14px;
+}
+
+.dc-raw summary {
+  color: var(--green2);
+  font-size: 0.84rem;
+  cursor: pointer;
+}
+
+.dc-raw pre {
+  max-height: 260px;
+  margin-top: 8px;
+  padding: 12px;
+  overflow: auto;
+  border-radius: 12px;
+  background: #10241d;
+  color: #d7f0c4;
+  font-family: "Hind Siliguri", ui-monospace, monospace;
+  font-size: 0.78rem;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+@media (max-width: 620px) {
+  .doc-scanner {
+    padding: 14px;
+  }
+
+  .dc-drop {
+    padding: 20px 12px;
+  }
+
+  .dc-group-body {
+    grid-template-columns: 1fr;
+  }
+}

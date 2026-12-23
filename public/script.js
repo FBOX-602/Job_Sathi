@@ -2077,7 +2077,7 @@ function attachPromoCodeWidget({ formEl, baseAmount, orderType, serviceId, items
       if (feedback) {
         feedback.hidden = false;
         feedback.className = "promo-feedback is-err";
-        feedback.textContent = err?.message || (bn ? "প্রোমো কোডটি কার্যকর নয়।" : "Invalid promo code.");
+        feedback.textContent = userError(err, bn ? "প্রোমো কোডটি কার্যকর নয়।" : "Invalid promo code.");
       }
       syncUi();
     } finally {
@@ -2349,7 +2349,7 @@ function openCheckout() {
         errBanner.style.cssText = "color:#b42318;background:#fef3f2;border:1px solid #fecdca;padding:8px 10px;border-radius:8px;font-size:12px;margin:10px 0 0;";
         submitBtn?.insertAdjacentElement("beforebegin", errBanner);
       }
-      errBanner.textContent = err?.message || "Order submission failed. Check TrxID and try again.";
+      errBanner.textContent = userError(err, lang === "bn" ? "অর্ডার জমা হয়নি — TrxID মিলিয়ে আবার চেষ্টা করুন।" : "Order submission failed. Check TrxID and try again.");
       return;
     }
 
@@ -2487,6 +2487,7 @@ function applyLang() {
   updateHeaderAuthUI();
   renderServicePackages();
   renderProductsPage();
+  dcRenderAll();
   updateServiceLinks();
   try {
     const data = $("#profileForm")
@@ -2800,7 +2801,7 @@ if ($("#profileForm")) {
         }
         if ($("#saveStatus")) $("#saveStatus").textContent = tr("cloudSaved");
       } catch (err) {
-        if ($("#saveStatus")) $("#saveStatus").textContent = err.message;
+        if ($("#saveStatus")) $("#saveStatus").textContent = userError(err);
       } finally {
         if (saveBtn) {
           saveBtn.disabled = false;
@@ -2868,7 +2869,7 @@ if ($("#deleteAccountBtn")) {
       if (supabaseClient) await supabaseClient.auth.signOut();
       window.location.href = "index.html";
     } catch (err) {
-      if (statusEl) statusEl.textContent = err?.message || (lang === "bn" ? "মুছতে ব্যর্থ হয়েছে।" : "Deletion failed.");
+      if (statusEl) statusEl.textContent = userError(err, lang === "bn" ? "মুছতে ব্যর্থ হয়েছে।" : "Deletion failed.");
       if (btn) btn.disabled = false;
     }
   });
@@ -2911,6 +2912,18 @@ let activePhotoBlobUrl = null;
 let pendingDocType = "other_document";
 let pendingReplaceDocId = null;
 
+/**
+ * Never print a raw English server message into the Bangla UI.
+ * The translation table lives in /js/errors.js (unit tested).
+ */
+function userError(err, fallback) {
+  const translator = window.JobSathiErrors;
+  const uiLang = String(lang || "bn").toLowerCase().startsWith("en") ? "en" : "bn";
+  if (translator?.translate) return translator.translate(err, { lang: uiLang, fallback });
+  if (uiLang === "bn") return fallback || "কিছু একটা সমস্যা হয়েছে — একটু পরে আবার চেষ্টা করুন।";
+  return err?.message || fallback || "Something went wrong — please try again.";
+}
+
 async function apiFetch(url, options = {}) {
   const headers = { ...(options.headers || {}) };
   if (authSession?.access_token) {
@@ -2920,7 +2933,12 @@ async function apiFetch(url, options = {}) {
   const contentType = res.headers.get("content-type") || "";
   if (contentType.includes("application/json")) {
     const json = await res.json();
-    if (!res.ok) throw new Error(json.error || `Request failed (${res.status})`);
+    if (!res.ok) {
+      const error = new Error(json.error || `Request failed (${res.status})`);
+      error.code = json.code || '';
+      error.status = res.status;
+      throw error;
+    }
     return json;
   }
   if (!res.ok) {
@@ -3138,7 +3156,7 @@ async function handleDocDownload(docId, inline) {
   } catch (err) {
     if ($("#docActionStatus")) {
       $("#docActionStatus").hidden = false;
-      $("#docActionStatus").textContent = err.message;
+      $("#docActionStatus").textContent = userError(err);
     }
   }
 }
@@ -3153,7 +3171,7 @@ async function handleDocDelete(docId) {
   } catch (err) {
     if ($("#docActionStatus")) {
       $("#docActionStatus").hidden = false;
-      $("#docActionStatus").textContent = err.message;
+      $("#docActionStatus").textContent = userError(err);
     }
   }
 }
@@ -3184,7 +3202,7 @@ async function uploadClientFile(docType, file, replaceId = null) {
   } catch (err) {
     if (statusEl) {
       statusEl.hidden = false;
-      statusEl.textContent = err.message;
+      statusEl.textContent = userError(err);
     }
   }
 }
@@ -3326,7 +3344,7 @@ async function handleGoogleSignIn() {
   });
   if (error && $("#authErrorMsg")) {
     $("#authErrorMsg").hidden = false;
-    $("#authErrorMsg").textContent = error.message;
+    $("#authErrorMsg").textContent = userError(error);
   }
 }
 
@@ -3412,7 +3430,7 @@ async function initAuthAndDashboard() {
       await loadCloudDashboard().catch(err => {
         if ($("#authErrorMsg")) {
           $("#authErrorMsg").hidden = false;
-          $("#authErrorMsg").textContent = err.message;
+          $("#authErrorMsg").textContent = userError(err);
         }
       });
     } else {
@@ -3891,7 +3909,7 @@ function openServiceRequestModal(serviceId) {
       }
       if (errEl) {
         errEl.hidden = false;
-        errEl.textContent = err?.message || "Order request failed";
+        errEl.textContent = userError(err, lang === "bn" ? "অর্ডার অনুরোধ ব্যর্থ হয়েছে।" : "Order request failed");
       }
     }
   });
@@ -4172,7 +4190,7 @@ function openReviewModal(orderId) {
       btn.disabled = false;
       if (errEl) {
         errEl.hidden = false;
-        errEl.textContent = err?.message || "Failed to submit review";
+        errEl.textContent = userError(err, lang === "bn" ? "রিভিউ জমা হয়নি।" : "Failed to submit review");
       }
     }
   });
@@ -4760,6 +4778,434 @@ async function loadProductsPage() {
   renderProductsPage();
 }
 
+/* ---------------------------------------------------------------- doc scanner
+ * Offline Smart Document Converter (customer side).
+ * Uploads go to /api/converter/extract → self-hosted OCR service → a draft the
+ * customer reviews here. Nothing is written to the profile until "নিশ্চিত করুন".
+ * The whole block stays hidden until /api/public-config says a converter
+ * service is deployed, so the site is unchanged on Vercel-only setups.
+ */
+const DC_TEXT = {
+  bn: {
+    dropTitle: "ফাইল টেনে এনে ছাড়ুন, অথবা ক্লিক করুন",
+    dropHint: "PDF · JPG · PNG — প্রতিটি সর্বোচ্চ ৫ MB, একবারে ১০টি",
+    process: "স্ক্যান করে তথ্য বের করুন",
+    clear: "তালিকা খালি করুন",
+    processing: "স্ক্যান হচ্ছে… (একটু সময় লাগতে পারে)",
+    preparing: "ফাইল পাঠানো হচ্ছে…",
+    remove: "সরান",
+    reviewTitle: "যাচাই ও সম্পাদনা",
+    reviewSub: "প্রতিটি তথ্য দেখে দরকার হলে ঠিক করুন — শুধু নিশ্চিত করা তথ্যই প্রোফাইলে যাবে।",
+    confirm: "নিশ্চিত করে প্রোফাইলে সেভ করুন ✓",
+    cancel: "বাতিল করুন",
+    saved: "প্রোফাইল আপডেট হয়েছে ✓",
+    scanning: "স্ক্যান হয়েছে",
+    failed: "স্ক্যান করা যায়নি",
+    noFiles: "আগে অন্তত একটি ফাইল বাছুন।",
+    rawText: "OCR থেকে পাওয়া কাঁচা টেক্সট",
+    statusFound: "সংগৃহীত",
+    statusReview: "রিভিউ প্রয়োজন",
+    statusConflict: "দ্বন্দ্ব পাওয়া গেছে",
+    statusMissing: "পাওয়া যায়নি",
+    current: "এখন প্রোফাইলে আছে",
+    differs: "বর্তমান তথ্য থেকে আলাদা",
+    pickOne: "কোনটি সঠিক?",
+    warningsTitle: "লক্ষ্য করুন",
+    tooBig: "ফাইলটি ৫ MB-এর বড়",
+    tooMany: "একবারে সর্বোচ্চ ১০টি ফাইল",
+    badType: "শুধু PDF, JPG বা PNG",
+    cancelled: "বাতিল করা হয়েছে।"
+  },
+  en: {
+    dropTitle: "Drop files here, or click to choose",
+    dropHint: "PDF · JPG · PNG — up to 5 MB each, 10 files at once",
+    process: "Scan and extract information",
+    clear: "Clear list",
+    processing: "Scanning… this can take a moment",
+    preparing: "Uploading…",
+    remove: "Remove",
+    reviewTitle: "Review & edit",
+    reviewSub: "Check every value and fix it if needed — only confirmed values are saved.",
+    confirm: "Confirm and save to profile ✓",
+    cancel: "Cancel",
+    saved: "Profile updated ✓",
+    scanning: "Scanned",
+    failed: "Scan failed",
+    noFiles: "Choose at least one file first.",
+    rawText: "Raw OCR text",
+    statusFound: "Extracted",
+    statusReview: "Needs review",
+    statusConflict: "Conflicting",
+    statusMissing: "Not found",
+    current: "Currently in profile",
+    differs: "Differs from your current value",
+    pickOne: "Which one is correct?",
+    warningsTitle: "Please note",
+    tooBig: "File is larger than 5 MB",
+    tooMany: "Up to 10 files at a time",
+    badType: "PDF, JPG or PNG only",
+    cancelled: "Cancelled."
+  }
+};
+
+const DC_MAX_FILES = 10;
+const DC_MAX_BYTES = 5 * 1024 * 1024;
+const DC_TYPES = new Set(["application/pdf", "image/jpeg", "image/png"]);
+const DC_GROUPS_FALLBACK = [
+  { id: "personal", titleBn: "ব্যক্তিগত তথ্য", titleEn: "Personal information", fields: [] }
+];
+
+let dcState = {
+  enabled: false,
+  booted: false,
+  files: [],
+  uploading: false,
+  sessionId: null,
+  draft: null,
+  review: [],
+  filesMeta: [],
+  busy: false
+};
+
+function dcT(key) {
+  const table = DC_TEXT[lang] || DC_TEXT.bn;
+  return table[key] || key;
+}
+
+function dcEsc(value) {
+  return String(value ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+function dcStatusLabel(status) {
+  if (status === "found") return dcT("statusFound");
+  if (status === "conflict") return dcT("statusConflict");
+  if (status === "missing") return dcT("statusMissing");
+  return dcT("statusReview");
+}
+
+function dcSetStatus(target, message, tone) {
+  const el = typeof target === "string" ? $(target) : target;
+  if (!el) return;
+  el.textContent = message || "";
+  if (tone) el.dataset.tone = tone;
+  else delete el.dataset.tone;
+}
+
+function dcRenderFiles() {
+  const wrap = $("#dcFiles");
+  if (!wrap) return;
+  wrap.innerHTML = dcState.files
+    .map(
+      (file, index) => `
+        <div class="dc-file" data-index="${index}">
+          <span class="dc-file-icon" aria-hidden="true">${file.type === "application/pdf" ? "📄" : "🖼️"}</span>
+          <span class="dc-file-name" title="${dcEsc(file.name)}">${dcEsc(file.name)}</span>
+          <span class="dc-file-size">${(file.size / 1024).toFixed(0)} KB</span>
+          <button type="button" class="dc-file-remove" data-dc-remove="${index}" aria-label="${dcEsc(dcT("remove"))}">✕</button>
+        </div>
+      `
+    )
+    .join("");
+}
+
+function dcAddFiles(list) {
+  const incoming = Array.from(list || []);
+  for (const file of incoming) {
+    if (!DC_TYPES.has(file.type)) {
+      dcSetStatus("#dcStatus", `${file.name}: ${dcT("badType")}`, "error");
+      continue;
+    }
+    if (file.size > DC_MAX_BYTES) {
+      dcSetStatus("#dcStatus", `${file.name}: ${dcT("tooBig")}`, "error");
+      continue;
+    }
+    if (dcState.files.length >= DC_MAX_FILES) {
+      dcSetStatus("#dcStatus", dcT("tooMany"), "error");
+      break;
+    }
+    if (dcState.files.some((existing) => existing.name === file.name && existing.size === file.size)) continue;
+    dcState.files.push(file);
+  }
+  dcRenderFiles();
+}
+
+async function dcProcess() {
+  if (dcState.busy) return;
+  if (dcState.files.length === 0) {
+    dcSetStatus("#dcStatus", dcT("noFiles"), "error");
+    return;
+  }
+  if (!authSession) {
+    dcSetStatus("#dcStatus", lang === "bn" ? "আগে সাইন-ইন করুন।" : "Please sign in first.", "error");
+    return;
+  }
+
+  dcState.busy = true;
+  const button = $("#dcProcess");
+  if (button) button.disabled = true;
+  dcSetStatus("#dcStatus", dcT("uploading") + " " + dcT("processing"));
+
+  try {
+    const form = new FormData();
+    dcState.files.forEach((file) => form.append("files", file, file.name));
+    const data = await apiFetch("/api/converter/extract", { method: "POST", body: form });
+
+    dcState.sessionId = data.sessionId;
+    dcState.draft = data.draft || { fields: {}, conflicts: {}, warnings: [] };
+    dcState.review = Array.isArray(data.review) ? data.review : DC_GROUPS_FALLBACK;
+    dcState.filesMeta = Array.isArray(data.files) ? data.files : [];
+    dcRenderReview();
+    dcSetStatus("#dcStatus", `${dcT("scanning")} — ${dcState.files.length}`, "ok");
+  } catch (error) {
+    dcSetStatus("#dcStatus", `${dcT("failed")}: ${userError(error)}`, "error");
+  } finally {
+    dcState.busy = false;
+    if (button) button.disabled = false;
+  }
+}
+
+function dcRenderReview() {
+  const box = $("#dcReview");
+  const groupsWrap = $("#dcGroups");
+  if (!box || !groupsWrap) return;
+
+  const review = dcState.review && dcState.review.length ? dcState.review : DC_GROUPS_FALLBACK;
+  const d = dcState.draft || { fields: {}, conflicts: {}, warnings: [] };
+  const bn = lang === "bn";
+
+  $("#dcReviewTitle").textContent = dcT("reviewTitle");
+  $("#dcReviewSub").textContent = dcT("reviewSub");
+  const confirmBtn = $("#dcConfirm");
+  if (confirmBtn) confirmBtn.textContent = dcT("confirm");
+  const cancelBtn = $("#dcCancel");
+  if (cancelBtn) cancelBtn.textContent = dcT("cancel");
+
+  const found = Object.keys(d.fields || {}).length;
+  const conflicts = Object.keys(d.conflicts || {}).length;
+  const progress = $("#dcProgress");
+  if (progress) {
+    progress.textContent = `${found}/${(review || []).reduce((sum, group) => sum + group.fields.length, 0)}`;
+    progress.dataset.tone = conflicts > 0 ? "warn" : "ok";
+  }
+
+  const warnings = Array.isArray(d.warnings) ? d.warnings : [];
+  const warnBox = $("#dcWarnings");
+  if (warnBox) {
+    warnBox.hidden = warnings.length === 0;
+    warnBox.innerHTML = warnings.length
+      ? `<strong>${dcEsc(dcT("warningsTitle"))}</strong><ul>${warnings.map((w) => `<li>${dcEsc(w)}</li>`).join("")}</ul>`
+      : "";
+  }
+
+  groupsWrap.innerHTML = review
+    .map((group) => {
+      const hasValue = group.fields.some((field) => field.suggested);
+      const fields = group.fields
+        .map((field) => {
+          const conflicts = (d.conflicts || {})[field.key] || [];
+          const inputId = `dc-${field.key}`;
+          const conflictHtml =
+            conflicts.length > 0
+              ? `<div class="dc-conflict"><span>${dcEsc(dcT("pickOne"))}</span>${conflicts
+                  .map(
+                    (option) =>
+                      `<button type="button" class="dc-conflict-option" data-dc-pick="${field.key}" data-value="${dcEsc(option.value)}">${dcEsc(option.value)} <small>${dcEsc(option.source || "")}</small></button>`
+                  )
+                  .join("")}</div>`
+              : "";
+
+          return `
+            <div class="dc-field" data-key="${field.key}" data-status="${field.status}">
+              <label for="${inputId}">${dcEsc(bn ? field.labelBn : field.labelEn)}</label>
+              <input id="${inputId}" type="${field.key === "dob" ? "date" : field.key === "email" ? "email" : "text"}" data-dc-field="${field.key}" value="${dcEsc(field.suggested || field.currentValue || "")}" maxlength="140" autocomplete="off">
+              <div class="dc-field-meta">
+                <span class="dc-chip" data-status="${field.status}">${dcEsc(dcStatusLabel(field.status))}</span>
+                ${field.source ? `<span class="dc-source">${dcEsc(field.source)}</span>` : ""}
+                ${field.differs ? `<span class="dc-diff">${dcEsc(dcT("differs"))}: ${dcEsc(field.currentValue)}</span>` : ""}
+              </div>
+              ${conflictHtml}
+            </div>
+          `;
+        })
+        .join("");
+
+      return `
+        <details class="dc-group" data-group="${group.id}" ${hasValue ? "open" : ""}>
+          <summary>${dcEsc(bn ? group.titleBn : group.titleEn)} <span class="dc-group-count">${group.fields.filter((f) => f.suggested).length}</span></summary>
+          <div class="dc-group-body">${fields}</div>
+        </details>
+      `;
+    })
+    .join("");
+
+  const raw = dcState.filesMeta
+    .map((file) => `── ${file.filename} (${file.documentType || "document"}, ${file.engine || "?"}) ──\n${file.text || ""}`)
+    .join("\n\n");
+  const rawBox = $("#dcRawBox");
+  if (rawBox) {
+    rawBox.hidden = !raw;
+    $("#dcRaw").textContent = raw;
+  }
+
+  box.hidden = false;
+  box.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+function dcCollect() {
+  const approved = {};
+  document.querySelectorAll("[data-dc-field]").forEach((input) => {
+    const key = input.dataset.dcField;
+    const value = String(input.value || "").trim();
+    if (value) approved[key] = value;
+  });
+  return approved;
+}
+
+async function dcConfirm() {
+  if (dcState.busy || !dcState.sessionId) return;
+  const approved = dcCollect();
+  if (Object.keys(approved).length === 0) {
+    dcSetStatus("#dcConfirmStatus", lang === "bn" ? "কোনো তথ্য নেই — কিছু লিখুন।" : "Nothing to save — fill a field first.", "error");
+    return;
+  }
+
+  dcState.busy = true;
+  const button = $("#dcConfirm");
+  if (button) button.disabled = true;
+  dcSetStatus("#dcConfirmStatus", lang === "bn" ? "সেভ হচ্ছে…" : "Saving…");
+
+  try {
+    await apiFetch(`/api/converter/sessions/${dcState.sessionId}/preview`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ approved })
+    });
+    const result = await apiFetch(`/api/converter/sessions/${dcState.sessionId}/confirm`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ approved })
+    });
+
+    if (result.profile) populateProfileFormFromCloud(result.profile);
+    dcSetStatus("#dcConfirmStatus", dcT("saved"), "ok");
+    dcState.sessionId = null;
+    dcState.draft = null;
+    dcState.review = [];
+    dcState.filesMeta = [];
+    dcState.files = [];
+    dcRenderFiles();
+    const box = $("#dcReview");
+    if (box) box.hidden = true;
+  } catch (error) {
+    dcSetStatus("#dcConfirmStatus", userError(error), "error");
+  } finally {
+    dcState.busy = false;
+    if (button) button.disabled = false;
+  }
+}
+
+function dcReset() {
+  dcState.sessionId = null;
+  dcState.draft = null;
+  dcState.review = [];
+  dcState.filesMeta = [];
+  dcState.files = [];
+  dcRenderFiles();
+  const box = $("#dcReview");
+  if (box) box.hidden = true;
+  dcSetStatus("#dcStatus", "");
+}
+
+function dcRenderAll() {
+  if (!dcState.enabled) return;
+  const dropTitle = $("#dcDropTitle");
+  const dropHint = $("#dcDropHint");
+  const processBtn = $("#dcProcess");
+  const clearBtn = $("#dcClear");
+  if (dropTitle) dropTitle.textContent = dcT("dropTitle");
+  if (dropHint) dropHint.textContent = dcT("dropHint");
+  if (processBtn) processBtn.textContent = dcT("process");
+  if (clearBtn) clearBtn.textContent = dcT("clear");
+  if (dcState.review.length) dcRenderReview();
+}
+
+async function dcBoot() {
+  const scanner = $("#docScanner");
+  if (!scanner || dcState.booted) return;
+  dcState.booted = true;
+
+  try {
+    const res = await fetch("/api/public-config", { cache: "no-store" });
+    const cfg = await res.json();
+    if (!cfg?.converterEnabled) return;
+  } catch (_) {
+    return;
+  }
+
+  dcState.enabled = true;
+  scanner.hidden = false;
+  dcRenderAll();
+
+  const drop = $("#dcDrop");
+  const input = $("#dcInput");
+  drop?.addEventListener("click", (event) => {
+    // The hidden input lives inside the drop zone: never re-trigger itself.
+    if (event.target === input) return;
+    input?.click();
+  });
+  drop?.addEventListener("keydown", (event) => {
+    if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      input?.click();
+    }
+  });
+  ["dragenter", "dragover"].forEach((name) =>
+    drop?.addEventListener(name, (event) => {
+      event.preventDefault();
+      drop.classList.add("is-over");
+    })
+  );
+  ["dragleave", "drop"].forEach((name) =>
+    drop?.addEventListener(name, (event) => {
+      event.preventDefault();
+      drop.classList.remove("is-over");
+    })
+  );
+  drop?.addEventListener("drop", (event) => dcAddFiles(event.dataTransfer?.files));
+  input?.addEventListener("change", (event) => {
+    dcAddFiles(event.target.files);
+    event.target.value = "";
+  });
+
+  $("#dcFiles")?.addEventListener("click", (event) => {
+    const button = event.target.closest("[data-dc-remove]");
+    if (!button) return;
+    dcState.files.splice(Number(button.dataset.dcRemove), 1);
+    dcRenderFiles();
+  });
+
+  $("#dcProcess")?.addEventListener("click", dcProcess);
+  $("#dcClear")?.addEventListener("click", dcReset);
+  $("#dcConfirm")?.addEventListener("click", dcConfirm);
+  $("#dcCancel")?.addEventListener("click", () => {
+    dcReset();
+    dcSetStatus("#dcStatus", dcT("cancelled"));
+  });
+  $("#dcGroups")?.addEventListener("click", (event) => {
+    const option = event.target.closest("[data-dc-pick]");
+    if (!option) return;
+    const field = document.querySelector(`[data-dc-field="${option.dataset.dcPick}"]`);
+    if (field) {
+      field.value = option.dataset.value;
+      field.dispatchEvent(new Event("input", { bubbles: true }));
+    }
+  });
+}
+
 initPageLoader();
 highlightActiveNav();
 loadProfile();
@@ -4768,5 +5214,6 @@ applyLang();
 loadLiveJobs();
 loadLiveServices();
 loadProductsPage();
+dcBoot();
 loadPublicReviews();
 initAuthAndDashboard();

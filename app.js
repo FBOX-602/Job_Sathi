@@ -22,6 +22,7 @@ const { createAdminRoutes } = require('./routes/adminRoutes');
 const { createAdminCircularRoutes, createCircularCronRoutes } = require('./routes/adminCircularRoutes');
 const { createTeletalkRoutes, createTeletalkCronRoutes } = require('./routes/teletalkRoutes');
 const { createProductRoutes, createAdminProductRoutes } = require('./routes/productRoutes');
+const { createConverterRoutes } = require('./routes/converterRoutes');
 
 const PUBLIC_FILES = new Set([
   '/',
@@ -176,6 +177,8 @@ function createApp(options = {}) {
   // Product catalogue: public reads + admin-managed categories/products.
   app.use(createProductRoutes(deps));
   app.use(createAdminProductRoutes(deps));
+  // Offline document converter: uploads go to the self-hosted OCR service.
+  app.use(createConverterRoutes({ ...deps, fetchImpl: options.converterFetch }));
 
   // Unknown API routes always answer with JSON (registered before static GETs).
   app.use((req, res, next) => {
