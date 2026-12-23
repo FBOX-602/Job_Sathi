@@ -28,6 +28,22 @@ function createAccountRoutes({ client, config, auth, logger, drive }) {
     keyGenerator: (req) => `reviews:user:${req.user?.id || 'anonymous'}`
   });
 
+  /**
+   * Google Drive failures are the number one cause of "upload failed" reports.
+   * Log the real reason (visible in Vercel logs via the request id) and answer
+   * with a stable code the UI can turn into a Bangla explanation.
+   */
+  function driveFailure(error, stage) {
+    logger.warn?.('[drive] upload step failed', {
+      stage,
+      code: error?.code || '',
+      errorMessage: error?.message || String(error || '')
+    });
+    const failure = unavailable('Google Drive storage rejected the upload.', 'drive_upload_failed');
+    failure.alwaysExpose = true;
+    return failure;
+  }
+
   const uploadLimiter = createRateLimiter({
     name: 'uploads',
     windowMs: 60 * 60 * 1000,
@@ -167,7 +183,13 @@ function createAccountRoutes({ client, config, auth, logger, drive }) {
     }
 
     const profile = await getOrCreateProfile(client, req.user, logger);
-    const folders = await drive.ensureClientFolders(profile, client, config);
+
+    let folders;
+    try {
+      folders = await drive.ensureClientFolders(profile, client, config);
+    } catch (error) {
+      throw driveFailure(error, 'ensureClientFolders');
+    }
     const targetFolderId = rule.folder === 'photo' ? folders.photoFolderId : folders.docsFolderId;
     const cleanName = sanitizeFileName(req.file.originalname);
 
@@ -180,15 +202,20 @@ function createAccountRoutes({ client, config, auth, logger, drive }) {
 
       if (existingPhotos && existingPhotos.length > 0) {
         const oldPhoto = existingPhotos[0];
-        const replaced = await drive.replaceDriveFile(
-          {
-            fileId: oldPhoto.drive_file_id,
-            fileName: cleanName,
-            mimeType: req.file.mimetype,
-            buffer: req.file.buffer
-          },
-          config
-        );
+        let replaced;
+        try {
+          replaced = await drive.replaceDriveFile(
+            {
+              fileId: oldPhoto.drive_file_id,
+              fileName: cleanName,
+              mimeType: req.file.mimetype,
+              buffer: req.file.buffer
+            },
+            config
+          );
+        } catch (error) {
+          throw driveFailure(error, 'replaceDriveFile');
+        }
 
         const { data: updatedDoc, error: updateError } = await client
           .from('client_documents')
@@ -209,15 +236,20 @@ function createAccountRoutes({ client, config, auth, logger, drive }) {
       }
     }
 
-    const uploaded = await drive.uploadBufferToDrive(
-      {
-        parentFolderId: targetFolderId,
-        fileName: cleanName,
-        mimeType: req.file.mimetype,
-        buffer: req.file.buffer
-      },
-      config
-    );
+    let uploaded;
+    try {
+      uploaded = await drive.uploadBufferToDrive(
+        {
+          parentFolderId: targetFolderId,
+          fileName: cleanName,
+          mimeType: req.file.mimetype,
+          buffer: req.file.buffer
+        },
+        config
+      );
+    } catch (error) {
+      throw driveFailure(error, 'uploadBufferToDrive');
+    }
 
     const docCategory = ['profile', 'service_request'].includes(String(req.body?.doc_category || ''))
       ? String(req.body.doc_category)

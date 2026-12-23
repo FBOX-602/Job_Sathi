@@ -126,13 +126,23 @@ function createPublicRoutes({ client, anonClient, createAnonClient, config, driv
     const probe = await readListing('job_circulars', (db) => db.from('job_circulars').select('id').limit(1));
     const jobRows = probe.failure ? null : probe.rows.length;
     const databaseError = probe.failure ? probe.failure.message : null;
+    // Live Drive probe: the most common upload failure is an expired refresh
+    // token or a full Drive, and both are invisible from the browser.
+    let driveStatus = { configured: checks.drive, reachable: null, error: null };
+    if (checks.drive && typeof drive?.probeDrive === 'function') {
+      driveStatus = await drive.probeDrive(config);
+    } else if (checks.drive) {
+      driveStatus = { configured: true, reachable: null, error: 'probe_unavailable' };
+    }
+
     const degraded = !checks.supabase || !checks.credentialVault || Boolean(databaseError);
     res.status(degraded ? 503 : 200).json({
       status: degraded ? 'degraded' : 'ok',
       uptimeSeconds: Math.round(process.uptime()),
       checks,
       database: { readable: !databaseError, via: probe.via, probe: jobRows, error: databaseError },
-      converter
+      converter,
+      driveStatus
     });
   });
 

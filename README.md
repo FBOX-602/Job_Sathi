@@ -69,6 +69,8 @@ Every variable is documented in `.env.example`. The essentials:
 | `ENABLE_GOOGLE_SHEETS` + `GOOGLE_SHEET_ID` | optional | Admin Sheet mirror |
 | `CONVERTER_SERVICE_URL` + `CONVERTER_INTERNAL_SECRET` | optional | Self-hosted offline document scanner (see `docs/HANDOFF_DOC_CONVERTER.md`) |
 
+Uploads failing? Open `/api/healthz` and follow `docs/TROUBLESHOOTING_UPLOADS.md`.
+
 Generate the encryption key:
 
 ```bash

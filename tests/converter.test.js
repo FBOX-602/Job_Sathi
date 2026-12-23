@@ -155,7 +155,8 @@ async function boot({
   brokenTables = false,
   fetchImpl = null,
   tables = baseTables(),
-  env = {}
+  env = {},
+  drive = null
 } = {}) {
   const raw = createFakeSupabase({ tables, users: USERS });
   const client = brokenTables ? brokenConverterTables(raw) : raw;
@@ -179,6 +180,7 @@ async function boot({
     client,
     anonClient: raw,
     logger: silentLogger,
+    ...(drive ? { drive } : {}),
     converterFetch: fetchImpl || makeFakeFetch({ calls: fetchCalls })
   });
 
@@ -619,6 +621,53 @@ test('healthz marks an unreachable OCR service without failing the site', async 
     assert.equal(body.converter.reachable, false);
     assert.ok(body.converter.error);
     // The optional converter never degrades the rest of the portal.
+    assert.notEqual(status, 500);
+  } finally {
+    await app.close();
+  }
+});
+
+// ------------------------------------------------------- drive diagnostics
+test('healthz surfaces the live Google Drive status (masked, read-only)', async () => {
+  const { createFakeDrive } = require('./helpers/fakeSupabase');
+  const drive = createFakeDrive({ configured: true });
+  drive.probeDrive = async () => ({
+    configured: true,
+    reachable: true,
+    error: null,
+    account: 'om***@gmail.com',
+    quota: { limit: 100, usage: 40, free: 60 }
+  });
+
+  const app = await boot({ drive });
+  try {
+    const { body } = await app.call('/api/healthz');
+    assert.equal(body.checks.drive, true);
+    assert.equal(body.driveStatus.reachable, true);
+    assert.equal(body.driveStatus.free, undefined);
+    assert.equal(body.driveStatus.account, 'om***@gmail.com');
+    assert.equal(body.driveStatus.quota.free, 60);
+  } finally {
+    await app.close();
+  }
+});
+
+test('healthz reports an expired Drive token without breaking the site', async () => {
+  const { createFakeDrive } = require('./helpers/fakeSupabase');
+  const drive = createFakeDrive({ configured: true });
+  drive.probeDrive = async () => ({
+    configured: true,
+    reachable: false,
+    error: 'invalid_grant',
+    account: null,
+    quota: null
+  });
+
+  const app = await boot({ drive });
+  try {
+    const { status, body } = await app.call('/api/healthz');
+    assert.equal(body.driveStatus.reachable, false);
+    assert.equal(body.driveStatus.error, 'invalid_grant');
     assert.notEqual(status, 500);
   } finally {
     await app.close();
