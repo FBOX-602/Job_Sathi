@@ -30,11 +30,22 @@ function baseTables() {
       { id: USERS['admin-token'].id, client_code: 'CLIENT-0003', full_name: 'Admin', email: 'admin@example.com' }
     ],
     job_circulars: [
-      { id: 1, title: 'অফিস সহকারী', title_en: 'Office Assistant', org: 'মন্ত্রণালয়', org_en: 'Ministry', fee: 99, is_active: true, official_url: 'https://example.gov.bd' },
+      {
+        id: 1,
+        title: 'অফিস সহকারী',
+        title_en: 'Office Assistant',
+        org: 'মন্ত্রণালয়',
+        org_en: 'Ministry',
+        fee: 99,
+        is_active: true,
+        official_url: 'https://example.gov.bd'
+      },
       { id: 2, title: 'শিক্ষক', title_en: 'Teacher', org: 'শিক্ষা', org_en: 'Education', fee: 149, is_active: true },
       { id: 3, title: 'বন্ধ', title_en: 'Closed', org: 'X', org_en: 'X', fee: 99, is_active: false }
     ],
-    service_packages: [{ id: 10, title: 'সার্ভিস', title_en: 'Service', tier: 'Basic', price: 499, is_active: true, is_available: true }],
+    service_packages: [
+      { id: 10, title: 'সার্ভিস', title_en: 'Service', tier: 'Basic', price: 499, is_active: true, is_available: true }
+    ],
     promo_codes: [
       {
         id: 1,
@@ -86,7 +97,7 @@ function makeConfig(overrides = {}) {
   });
 }
 
-async function boot({ envOverrides = {}, rpcOverrides = {}, driveConfigured = true } = {}) {
+async function boot({ envOverrides = {}, rpcOverrides = {}, driveConfigured = true, driveOverride = null } = {}) {
   const client = createFakeSupabase({
     tables: baseTables(),
     users: USERS,
@@ -101,9 +112,13 @@ async function boot({ envOverrides = {}, rpcOverrides = {}, driveConfigured = tr
           return { data: [{ status: 'exhausted' }], error: null };
         }
         const discount =
-          promo.discount_type === 'percent' ? Math.round((args.p_subtotal * promo.discount_value) / 100) : promo.discount_value;
+          promo.discount_type === 'percent'
+            ? Math.round((args.p_subtotal * promo.discount_value) / 100)
+            : promo.discount_value;
         return {
-          data: [{ status: 'ok', discount_amount: discount, final_amount: args.p_subtotal - discount, redemption_id: 'r1' }],
+          data: [
+            { status: 'ok', discount_amount: discount, final_amount: args.p_subtotal - discount, redemption_id: 'r1' }
+          ],
           error: null
         };
       },
@@ -113,7 +128,12 @@ async function boot({ envOverrides = {}, rpcOverrides = {}, driveConfigured = tr
   });
 
   const config = makeConfig(envOverrides);
-  const app = createApp({ config, client, drive: createFakeDrive({ configured: driveConfigured }), logger: silentLogger });
+  const app = createApp({
+    config,
+    client,
+    drive: driveOverride || createFakeDrive({ configured: driveConfigured }),
+    logger: silentLogger
+  });
 
   const server = await new Promise((resolve) => {
     const s = app.listen(0, '127.0.0.1', () => resolve(s));
@@ -211,7 +231,11 @@ test('integration: order creation requires authentication by default', async (t)
   const app = await boot();
   t.after(() => app.close());
 
-  const res = await app.request('/api/orders', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(orderPayload()) });
+  const res = await app.request('/api/orders', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(orderPayload())
+  });
   assert.equal(res.status, 401);
   assert.equal(app.store.tables.payment_orders.length, 0);
 });
@@ -223,14 +247,25 @@ test('integration: server prices the order and ignores client amounts', async (t
   const res = await app.request('/api/orders', {
     method: 'POST',
     headers: app.auth('user-token'),
-    body: JSON.stringify(orderPayload({ items: [{ id: 1, fee: 1 }, { id: 2, fee: 1 }], amount: 1 }))
+    body: JSON.stringify(
+      orderPayload({
+        items: [
+          { id: 1, fee: 1 },
+          { id: 2, fee: 1 }
+        ],
+        amount: 1
+      })
+    )
   });
 
   assert.equal(res.status, 201);
   const body = await res.json();
   assert.match(body.order.order_id, /^JS-\d{4}-[0-9A-F]{10}$/, 'order id is server generated with crypto entropy');
   assert.equal(body.order.amount, 248, 'fees come from job_circulars (99 + 149)');
-  assert.deepEqual(body.order.items.map((item) => item.fee), [99, 149]);
+  assert.deepEqual(
+    body.order.items.map((item) => item.fee),
+    [99, 149]
+  );
   assert.equal(body.order.payment_status, 'Pending');
   assert.equal(app.store.tables.payment_orders[0].user_id, USERS['user-token'].id);
   assert.ok(app.store.tables.job_applications.length === 2, 'one tracking row per item');
@@ -301,7 +336,11 @@ test('integration: an existing order is never overwritten', async (t) => {
   const app = await boot();
   t.after(() => app.close());
 
-  const first = await app.request('/api/orders', { method: 'POST', headers: app.auth('user-token'), body: JSON.stringify(orderPayload()) });
+  const first = await app.request('/api/orders', {
+    method: 'POST',
+    headers: app.auth('user-token'),
+    body: JSON.stringify(orderPayload())
+  });
   const created = (await first.json()).order;
 
   const second = await app.request('/api/orders', {
@@ -321,7 +360,11 @@ test('integration: duplicate transaction ids are rejected with 409', async (t) =
   const app = await boot();
   t.after(() => app.close());
 
-  const first = await app.request('/api/orders', { method: 'POST', headers: app.auth('user-token'), body: JSON.stringify(orderPayload()) });
+  const first = await app.request('/api/orders', {
+    method: 'POST',
+    headers: app.auth('user-token'),
+    body: JSON.stringify(orderPayload())
+  });
   assert.equal(first.status, 201);
 
   const duplicate = await app.request('/api/orders', {
@@ -365,7 +408,11 @@ test('integration: per-user pending-order cap is enforced', async (t) => {
   const app = await boot({ envOverrides: { MAX_PENDING_ORDERS_PER_USER: '1' } });
   t.after(() => app.close());
 
-  const first = await app.request('/api/orders', { method: 'POST', headers: app.auth('user-token'), body: JSON.stringify(orderPayload()) });
+  const first = await app.request('/api/orders', {
+    method: 'POST',
+    headers: app.auth('user-token'),
+    body: JSON.stringify(orderPayload())
+  });
   assert.equal(first.status, 201);
 
   const second = await app.request('/api/orders', {
@@ -394,7 +441,11 @@ test('integration: customers only see their own orders', async (t) => {
   const app = await boot();
   t.after(() => app.close());
 
-  await app.request('/api/orders', { method: 'POST', headers: app.auth('user-token'), body: JSON.stringify(orderPayload()) });
+  await app.request('/api/orders', {
+    method: 'POST',
+    headers: app.auth('user-token'),
+    body: JSON.stringify(orderPayload())
+  });
   await app.request('/api/orders', {
     method: 'POST',
     headers: app.auth('other-token'),
@@ -491,7 +542,11 @@ test('integration: admin can update status and the change is audited', async (t)
   const app = await boot();
   t.after(() => app.close());
 
-  await app.request('/api/orders', { method: 'POST', headers: app.auth('user-token'), body: JSON.stringify(orderPayload()) });
+  await app.request('/api/orders', {
+    method: 'POST',
+    headers: app.auth('user-token'),
+    body: JSON.stringify(orderPayload())
+  });
   const orderId = app.store.tables.payment_orders[0].order_id;
 
   const res = await app.request(`/api/admin/orders/${orderId}`, {
@@ -515,7 +570,11 @@ test('integration: invalid admin status values are rejected', async (t) => {
   const app = await boot();
   t.after(() => app.close());
 
-  await app.request('/api/orders', { method: 'POST', headers: app.auth('user-token'), body: JSON.stringify(orderPayload()) });
+  await app.request('/api/orders', {
+    method: 'POST',
+    headers: app.auth('user-token'),
+    body: JSON.stringify(orderPayload())
+  });
   const orderId = app.store.tables.payment_orders[0].order_id;
 
   const res = await app.request(`/api/admin/orders/${orderId}`, {
@@ -532,7 +591,11 @@ test('integration: notifications are returned with canonical fields', async (t) 
   const app = await boot();
   t.after(() => app.close());
 
-  await app.request('/api/orders', { method: 'POST', headers: app.auth('user-token'), body: JSON.stringify(orderPayload()) });
+  await app.request('/api/orders', {
+    method: 'POST',
+    headers: app.auth('user-token'),
+    body: JSON.stringify(orderPayload())
+  });
 
   const res = await app.request('/api/dashboard-summary', { headers: app.auth('user-token') });
   const body = await res.json();
@@ -550,7 +613,11 @@ test('integration: mark-all-read clears the unread count', async (t) => {
   const app = await boot();
   t.after(() => app.close());
 
-  await app.request('/api/orders', { method: 'POST', headers: app.auth('user-token'), body: JSON.stringify(orderPayload()) });
+  await app.request('/api/orders', {
+    method: 'POST',
+    headers: app.auth('user-token'),
+    body: JSON.stringify(orderPayload())
+  });
   await app.request('/api/notifications/all/read', { method: 'PATCH', headers: app.auth('user-token') });
 
   const res = await app.request('/api/dashboard-summary', { headers: app.auth('user-token') });
@@ -645,6 +712,42 @@ test('integration: uploads reject spoofed files and accept valid ones', async (t
   assert.equal(doc.doc_type, 'educational_certificate');
 });
 
+test('integration: a Drive failure answers with a specific code, not a generic 500', async (t) => {
+  const failedDrive = {
+    isDriveConfigured: () => true,
+    async ensureClientFolders() {
+      return { rootFolderId: 'root', photoFolderId: 'photo', docsFolderId: 'docs' };
+    },
+    async uploadBufferToDrive() {
+      const error = new Error('invalid_grant: Token has been expired or revoked.');
+      error.code = 400;
+      throw error;
+    }
+  };
+  const app = await boot({ driveOverride: failedDrive });
+  t.after(() => app.close());
+
+  const form = new FormData();
+  form.append('doc_type', 'profile_photo');
+  // Real JPEG magic bytes — the router checks the bytes, not the MIME header.
+  form.append(
+    'file',
+    new Blob([Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46])], { type: 'image/jpeg' }),
+    'photo.jpg'
+  );
+
+  const res = await app.request('/api/documents', {
+    method: 'POST',
+    headers: { Authorization: 'Bearer user-token' },
+    body: form
+  });
+  assert.equal(res.status, 503);
+  const body = await res.json();
+  assert.equal(body.code, 'drive_upload_failed');
+  assert.ok(body.requestId, 'request id lets the operator find the real reason in the logs');
+  assert.doesNotMatch(body.error, /invalid_grant/, 'Google error text is not leaked');
+});
+
 test('integration: document linkage to a foreign order is rejected', async (t) => {
   const app = await boot();
   t.after(() => app.close());
@@ -667,7 +770,11 @@ test('integration: reviews require a verified, completed order and stay unapprov
   const app = await boot();
   t.after(() => app.close());
 
-  await app.request('/api/orders', { method: 'POST', headers: app.auth('user-token'), body: JSON.stringify(orderPayload()) });
+  await app.request('/api/orders', {
+    method: 'POST',
+    headers: app.auth('user-token'),
+    body: JSON.stringify(orderPayload())
+  });
   const orderId = app.store.tables.payment_orders[0].order_id;
 
   const early = await app.request('/api/reviews', {
@@ -706,7 +813,14 @@ function fakeSheets(overrides = {}) {
       return true;
     },
     async fetchSheetOrderStatuses() {
-      return overrides.syncResult || { ok: true, map: {}, headerCheck: { ok: true, missing: [], unexpected: [], misordered: false }, rowCount: 0 };
+      return (
+        overrides.syncResult || {
+          ok: true,
+          map: {},
+          headerCheck: { ok: true, missing: [], unexpected: [], misordered: false },
+          rowCount: 0
+        }
+      );
     }
   };
 }

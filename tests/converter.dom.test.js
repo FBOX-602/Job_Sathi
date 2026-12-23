@@ -95,7 +95,7 @@ test('scanner styles are themed with the site palette', () => {
 });
 
 test('profile.html cache-busting points at the new script/style build', () => {
-  const version = '20261225a';
+  const version = "20261225b";
   assert.match(html, new RegExp(`script\\.js\\?v=${version}`));
   assert.match(html, new RegExp(`style\\.css\\?v=${version}`));
 });

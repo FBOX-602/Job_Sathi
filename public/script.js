@@ -2916,9 +2916,14 @@ let pendingReplaceDocId = null;
  * Never print a raw English server message into the Bangla UI.
  * The translation table lives in /js/errors.js (unit tested).
  */
-function userError(err, fallback) {
+function userError(err, fallback, options = {}) {
   const translator = window.JobSathiErrors;
   const uiLang = String(lang || "bn").toLowerCase().startsWith("en") ? "en" : "bn";
+  if (options.log !== false) {
+    // Full detail (English included) goes to the console only, never the page.
+    console.error("[job-sathi]", err?.code || "", err?.message || err, err?.requestId || "");
+  }
+  if (translator?.describe) return translator.describe(err, { lang: uiLang, fallback, withCode: options.withCode });
   if (translator?.translate) return translator.translate(err, { lang: uiLang, fallback });
   if (uiLang === "bn") return fallback || "কিছু একটা সমস্যা হয়েছে — একটু পরে আবার চেষ্টা করুন।";
   return err?.message || fallback || "Something went wrong — please try again.";
@@ -2936,6 +2941,7 @@ async function apiFetch(url, options = {}) {
     if (!res.ok) {
       const error = new Error(json.error || `Request failed (${res.status})`);
       error.code = json.code || '';
+      error.requestId = json.requestId || '';
       error.status = res.status;
       throw error;
     }
@@ -3156,7 +3162,7 @@ async function handleDocDownload(docId, inline) {
   } catch (err) {
     if ($("#docActionStatus")) {
       $("#docActionStatus").hidden = false;
-      $("#docActionStatus").textContent = userError(err);
+      $("#docActionStatus").textContent = userError(err, undefined, { withCode: true });
     }
   }
 }
@@ -3171,7 +3177,7 @@ async function handleDocDelete(docId) {
   } catch (err) {
     if ($("#docActionStatus")) {
       $("#docActionStatus").hidden = false;
-      $("#docActionStatus").textContent = userError(err);
+      $("#docActionStatus").textContent = userError(err, undefined, { withCode: true });
     }
   }
 }
@@ -3202,7 +3208,7 @@ async function uploadClientFile(docType, file, replaceId = null) {
   } catch (err) {
     if (statusEl) {
       statusEl.hidden = false;
-      statusEl.textContent = userError(err);
+      statusEl.textContent = userError(err, undefined, { withCode: true });
     }
   }
 }

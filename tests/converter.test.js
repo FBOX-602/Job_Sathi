@@ -155,7 +155,8 @@ async function boot({
   brokenTables = false,
   fetchImpl = null,
   tables = baseTables(),
-  env = {}
+  env = {},
+  drive = null
 } = {}) {
   const raw = createFakeSupabase({ tables, users: USERS });
   const client = brokenTables ? brokenConverterTables(raw) : raw;
@@ -179,6 +180,7 @@ async function boot({
     client,
     anonClient: raw,
     logger: silentLogger,
+    ...(drive ? { drive } : {}),
     converterFetch: fetchImpl || makeFakeFetch({ calls: fetchCalls })
   });
 
@@ -574,4 +576,100 @@ test('mergeApprovedProfile writes nothing when everything is blank', () => {
   assert.deepEqual(result.applied, []);
   assert.deepEqual(result.columns, {});
   assert.equal(result.applicationData._docConverter, undefined);
+});
+
+// ------------------------------------------------------------ diagnostics
+test('healthz reports whether the OCR service is reachable', async (t) => {
+  const http = require('node:http');
+  const fake = http.createServer((req, res) => {
+    if (req.url === '/health') {
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(
+        JSON.stringify({
+          ok: true,
+          service: 'doc-converter',
+          version: 'test',
+          engine: { tesseract: true, pymssql: false, problems: [] }
+        })
+      );
+      return;
+    }
+    res.writeHead(404).end();
+  });
+  await new Promise((resolve) => fake.listen(0, '127.0.0.1', resolve));
+  const port = fake.address().port;
+
+  const app = await boot({ env: { CONVERTER_SERVICE_URL: `http://127.0.0.1:${port}` } });
+  t.after(async () => {
+    await app.close();
+    fake.close();
+  });
+
+  const { body } = await app.call('/api/healthz');
+  assert.equal(body.checks.converter, true);
+  assert.equal(body.converter.enabled, true);
+  assert.equal(body.converter.reachable, true);
+  assert.equal(body.converter.tesseract, true);
+  assert.equal(body.converter.version, 'test');
+});
+
+test('healthz marks an unreachable OCR service without failing the site', async () => {
+  const app = await boot({ env: { CONVERTER_SERVICE_URL: 'http://127.0.0.1:1' } });
+  try {
+    const { status, body } = await app.call('/api/healthz');
+    assert.equal(body.converter.enabled, true);
+    assert.equal(body.converter.reachable, false);
+    assert.ok(body.converter.error);
+    // The optional converter never degrades the rest of the portal.
+    assert.notEqual(status, 500);
+  } finally {
+    await app.close();
+  }
+});
+
+// ------------------------------------------------------- drive diagnostics
+test('healthz surfaces the live Google Drive status (masked, read-only)', async () => {
+  const { createFakeDrive } = require('./helpers/fakeSupabase');
+  const drive = createFakeDrive({ configured: true });
+  drive.probeDrive = async () => ({
+    configured: true,
+    reachable: true,
+    error: null,
+    account: 'om***@gmail.com',
+    quota: { limit: 100, usage: 40, free: 60 }
+  });
+
+  const app = await boot({ drive });
+  try {
+    const { body } = await app.call('/api/healthz');
+    assert.equal(body.checks.drive, true);
+    assert.equal(body.driveStatus.reachable, true);
+    assert.equal(body.driveStatus.free, undefined);
+    assert.equal(body.driveStatus.account, 'om***@gmail.com');
+    assert.equal(body.driveStatus.quota.free, 60);
+  } finally {
+    await app.close();
+  }
+});
+
+test('healthz reports an expired Drive token without breaking the site', async () => {
+  const { createFakeDrive } = require('./helpers/fakeSupabase');
+  const drive = createFakeDrive({ configured: true });
+  drive.probeDrive = async () => ({
+    configured: true,
+    reachable: false,
+    error: 'invalid_grant',
+    account: null,
+    quota: null
+  });
+
+  const app = await boot({ drive });
+  try {
+    const { status, body } = await app.call('/api/healthz');
+    assert.equal(body.driveStatus.reachable, false);
+    assert.equal(body.driveStatus.error, 'invalid_grant');
+    assert.notEqual(status, 500);
+  } finally {
+    await app.close();
+  }
 });

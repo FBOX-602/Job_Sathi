@@ -34,7 +34,8 @@
     network_error: "ইন্টারনেট সংযোগ বা সার্ভারে সমস্যা হচ্ছে — আবার চেষ্টা করুন।",
     backend_unavailable: "সার্ভার এখন কনফিগার করা নেই — অ্যাডমিনকে জানান।",
     storage_unavailable: "ফাইল সংরক্ষণ সার্ভার এখন পাওয়া যাচ্ছে না — অ্যাডমিনকে জানান।",
-    drive_unavailable: "Google Drive সংযোগ নেই — সাধারণ আপলোড ব্যবহার করুন।",
+    drive_unavailable: "Google Drive সংযোগ নেই — অ্যাডমিনকে জানান।",
+    drive_upload_failed: "Google Drive-এ ফাইল সেভ করা যায়নি — Drive সংযোগের মেয়াদ শেষ অথবা স্টোরেজ ভরে গেছে। অ্যাডমিনকে জানান।",
     quota_exceeded: "আপনার ডকুমেন্ট সংরক্ষণের সীমা শেষ হয়েছে।",
     invalid_credentials: "ইমেইল বা পাসওয়ার্ড সঠিক নয়।",
     email_not_confirmed: "ইমেইল এখনো যাচাই হয়নি — ইনবক্সের লিংকে ক্লিক করুন।",
@@ -58,6 +59,11 @@
     confirmation_required: "নিশ্চিত করতে DELETE লিখুন।",
     order_not_found: "অর্ডারটি পাওয়া যায়নি।",
     not_found: "অনুরোধ করা তথ্যটি পাওয়া যায়নি।",
+    internal_error: "সার্ভারে সমস্যা হয়েছে — একটু পরে আবার চেষ্টা করুন।",
+    unexpected_file: "আপলোডে অপ্রত্যাশিত ফিল্ড এসেছে — পেজ রিফ্রেশ করে আবার চেষ্টা করুন।",
+    invalid_json: "পাঠানো তথ্য ঠিক নেই — পেজ রিফ্রেশ করে আবার চেষ্টা করুন।",
+    database_error: "তথ্য সংরক্ষণে সমস্যা হচ্ছে — কিছুক্ষণ পরে আবার চেষ্টা করুন।",
+    query_failed: "তথ্য পড়া যাচ্ছে না — কিছুক্ষণ পরে আবার চেষ্টা করুন।",
     invalid_request: "তথ্যগুলো ঠিকভাবে পূরণ করুন।"
   };
 
@@ -82,7 +88,9 @@
     session_confirmed: "This session was already saved — please scan again.",
     nothing_approved: "Confirm at least one value before saving.",
     nothing_to_save: "The selected values were empty — nothing was saved.",
-    sign_in_required: "Please sign in first."
+    sign_in_required: "Please sign in first.",
+    internal_error: "The server hit a problem — please try again shortly.",
+    database_error: "Saving failed — please try again shortly."
   };
 
   const PATTERNS = [
@@ -173,7 +181,35 @@
     return options.fallback || messages.generic;
   }
 
+  /**
+   * Add the technical code / request id for errors the customer should quote to
+   * support (5xx, unexpected uploads). Never includes a raw English sentence.
+   */
+  function withReference(text, error, lang) {
+    const code = String((error && (error.code || error.errorCode)) || "").trim();
+    const requestId = String((error && error.requestId) || "").trim();
+    if (!code) return text;
+    const bn = !String(lang || "bn")
+      .toLowerCase()
+      .startsWith("en");
+    const parts = [`${bn ? "কোড" : "code"}: ${code}`];
+    if (requestId && requestId !== "unknown") parts.push(`${bn ? "রিকোয়েস্ট" : "request"}: ${requestId.slice(0, 8)}`);
+    return `${text} (${parts.join(" · ")})`;
+  }
+
   const translateWithDigits = (error, options = {}) => translate(error, options);
 
-  return { translate: translateWithDigits, isBangla, toBnDigits, MESSAGES: { bn: BN, en: EN }, PATTERNS };
+  function describe(error, options = {}) {
+    const text = translate(error, options);
+    return options.withCode ? withReference(text, error, options.lang) : text;
+  }
+
+  return {
+    translate: translateWithDigits,
+    describe,
+    isBangla,
+    toBnDigits,
+    MESSAGES: { bn: BN, en: EN },
+    PATTERNS
+  };
 });
