@@ -9,7 +9,15 @@ node_modules/
 *.key
 
 # Deployment metadata
-.vercel/
+.vercel
+.venv/
+services/doc-converter/.venv/
+services/doc-converter/__pycache__/
+services/doc-converter/.pytest_cache/
+services/doc-converter/tessdata/
+services/doc-converter/**/__pycache__/
+**/__pycache__/
+*.pyc/
 .netlify/
 
 # Build + test output

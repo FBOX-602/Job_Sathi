@@ -4770,3 +4770,243 @@ loadLiveServices();
 loadProductsPage();
 loadPublicReviews();
 initAuthAndDashboard();
+initSmartDocConverter();
+
+function initSmartDocConverter() {
+  const dropzone = $("#convDropzone");
+  const fileInput = $("#convFileInput");
+  const queueEl = $("#convFileQueue");
+  const extractBtn = $("#convExtractBtn");
+  const clearBtn = $("#convClearBtn");
+  const statusEl = $("#convStatusMsg");
+  const reviewPanel = $("#convReviewPanel");
+  const fieldsGrid = $("#convFieldsGrid");
+  const conflictsBanner = $("#convConflictsBanner");
+  const rawWrap = $("#convRawTextWrap");
+  const rawBody = $("#convRawTextBody");
+  const cancelBtn = $("#convCancelReviewBtn");
+  const confirmBtn = $("#convConfirmSaveBtn");
+  const docTypeSelect = $("#convDocTypeSelect");
+  if (!dropzone || !fileInput || !extractBtn) return;
+
+  let queuedFiles = [];
+  let activeSession = null;
+
+  const setStep = (step) => {
+    document.querySelectorAll("#convStepPills [data-conv-step]").forEach(el => {
+      el.classList.toggle("active", el.dataset.convStep === step);
+    });
+  };
+
+  const setStatus = (msg, isErr = false) => {
+    if (!statusEl) return;
+    statusEl.hidden = !msg;
+    statusEl.textContent = msg || "";
+    statusEl.classList.toggle("is-err", Boolean(isErr));
+  };
+
+  const formatBytes = (bytes) => {
+    if (bytes < 1024) return `${bytes} B`;
+    if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+    return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+  };
+
+  const renderQueue = () => {
+    if (!queueEl) return;
+    if (queuedFiles.length === 0) {
+      queueEl.hidden = true;
+      queueEl.innerHTML = "";
+      extractBtn.disabled = true;
+      if (clearBtn) clearBtn.hidden = true;
+      return;
+    }
+    queueEl.hidden = false;
+    extractBtn.disabled = false;
+    if (clearBtn) clearBtn.hidden = false;
+    queueEl.innerHTML = queuedFiles.map((f, idx) => `
+      <div class="conv-file-row">
+        <div class="conv-file-meta">
+          <b>${escText(f.name)}</b>
+          <small>${escText(formatBytes(f.size))} • ${escText(f.type || "Document")}</small>
+        </div>
+        <button type="button" class="btn btn-ghost" style="padding:5px 10px;font-size:12px;" data-conv-remove="${idx}">মুছুন ×</button>
+      </div>
+    `).join("");
+
+    queueEl.querySelectorAll("[data-conv-remove]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const i = Number(btn.dataset.convRemove);
+        queuedFiles.splice(i, 1);
+        renderQueue();
+      });
+    });
+  };
+
+  const addFiles = (fileList) => {
+    const incoming = Array.from(fileList || []);
+    for (const f of incoming) {
+      if (queuedFiles.length >= 10) break;
+      const dup = queuedFiles.some(x => x.name === f.name && x.size === f.size);
+      if (!dup) queuedFiles.push(f);
+    }
+    setStatus("");
+    renderQueue();
+  };
+
+  dropzone.addEventListener("click", () => fileInput.click());
+  dropzone.addEventListener("keydown", e => {
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      fileInput.click();
+    }
+  });
+  dropzone.addEventListener("dragover", e => {
+    e.preventDefault();
+    dropzone.classList.add("is-dragover");
+  });
+  dropzone.addEventListener("dragleave", () => dropzone.classList.remove("is-dragover"));
+  dropzone.addEventListener("drop", e => {
+    e.preventDefault();
+    dropzone.classList.remove("is-dragover");
+    addFiles(e.dataTransfer?.files);
+  });
+  fileInput.addEventListener("change", e => {
+    addFiles(e.target.files);
+    fileInput.value = "";
+  });
+
+  clearBtn?.addEventListener("click", () => {
+    queuedFiles = [];
+    renderQueue();
+    setStatus("");
+  });
+
+  const statusLabel = (s) => {
+    const map = {
+      extracted: "সংগৃহীত",
+      needs_review: "রিভিউ প্রয়োজন",
+      conflict: "দ্বন্দ্ব পাওয়া গেছে",
+      invalid_format: "ফরম্যাট যাচাই করুন",
+      not_found: "পাওয়া যায়নি"
+    };
+    return map[s] || s || "রিভিউ";
+  };
+
+  const renderReview = (data) => {
+    activeSession = data;
+    setStep("review");
+    reviewPanel.hidden = false;
+
+    const conflicts = Array.isArray(data.conflicts) ? data.conflicts : [];
+    if (conflictsBanner) {
+      if (conflicts.length > 0) {
+        conflictsBanner.hidden = false;
+        conflictsBanner.innerHTML = `<b>সতর্কতা:</b> একাধিক ডকুমেন্টে ${conflicts.length}টি তথ্যে ভিন্নতা পাওয়া গেছে — দয়া করে নিচের লাল/হলুদ চিহ্নিত ঘরগুলো সঠিক মান দিয়ে ঠিক করুন।`;
+      } else {
+        conflictsBanner.hidden = true;
+      }
+    }
+
+    const fieldsObj = data.merged_fields || {};
+    const entries = Object.values(fieldsObj);
+    if (entries.length === 0) {
+      fieldsGrid.innerHTML = `<p style="color:#58675f;font-size:13px;">ডকুমেন্ট থেকে কোনো নির্দিষ্ট তথ্য শনাক্ত করা যায়নি। নিচের Raw OCR টেক্সট দেখে প্রোফাইল ফর্মে তথ্য লিখুন অথবা স্পষ্ট ছবি আপলোড করুন।</p>`;
+    } else {
+      fieldsGrid.innerHTML = entries.map(item => `
+        <div class="conv-field-card ${item.status === "conflict" ? "is-conflict" : (item.status === "invalid_format" ? "is-invalid" : "")}">
+          <div class="conv-field-top">
+            <label for="conv_f_${escText(item.key)}">${escText(item.label || item.key)}</label>
+            <span class="conv-badge is-${escText(item.status || "extracted")}">${escText(statusLabel(item.status))}</span>
+          </div>
+          <input id="conv_f_${escText(item.key)}" data-conv-field="${escText(item.key)}" value="${escText(item.value || "")}">
+          <small>${item.source_doc ? `উৎস: ${escText(item.source_doc)}` : ""}${item.warning ? ` • ${escText(item.warning)}` : ""}</small>
+        </div>
+      `).join("");
+    }
+
+    const docs = Array.isArray(data.documents) ? data.documents : [];
+    if (rawWrap && rawBody) {
+      if (docs.length > 0) {
+        rawWrap.hidden = false;
+        rawBody.innerHTML = docs.map(d => `
+          <div style="margin-top:10px;">
+            <b style="font-size:12px;color:#0b3b2e;">${escText(d.file_name)} (${escText(d.extraction_method || "")}, ${escText(d.detected_category || "")})</b>
+            <pre>${escText(d.extracted_text || "(No text extracted)")}</pre>
+          </div>
+        `).join("");
+      } else {
+        rawWrap.hidden = true;
+      }
+    }
+  };
+
+  extractBtn.addEventListener("click", async () => {
+    if (!authSession) {
+      setStatus("দয়া করে আগে Google দিয়ে সাইন-ইন করুন।", true);
+      return;
+    }
+    if (queuedFiles.length === 0) return;
+
+    extractBtn.disabled = true;
+    extractBtn.textContent = "স্ক্যান হচ্ছে (অফলাইন OCR)...";
+    setStatus("ডকুমেন্ট প্রসেস হচ্ছে, অনুগ্রহ করে অপেক্ষা করুন...");
+
+    const fd = new FormData();
+    if (docTypeSelect?.value) fd.append("doc_type", docTypeSelect.value);
+    for (const f of queuedFiles) fd.append("files", f);
+
+    try {
+      const res = await apiFetch("/api/converter/extract", { method: "POST", body: fd });
+      setStatus("স্ক্যান সম্পন্ন হয়েছে! নিচের তথ্যগুলো যাচাই করে নিশ্চিত করুন।");
+      renderReview(res);
+    } catch (err) {
+      setStatus(err.message || "ডকুমেন্ট স্ক্যান ব্যর্থ হয়েছে।", true);
+    } finally {
+      extractBtn.disabled = queuedFiles.length === 0;
+      extractBtn.textContent = "স্ক্যান ও তথ্য বের করুন ✨";
+    }
+  });
+
+  cancelBtn?.addEventListener("click", () => {
+    activeSession = null;
+    reviewPanel.hidden = true;
+    setStep("upload");
+    setStatus("");
+  });
+
+  confirmBtn?.addEventListener("click", async () => {
+    if (!activeSession?.sessionId) return;
+    const approved = {};
+    fieldsGrid.querySelectorAll("[data-conv-field]").forEach(inp => {
+      const val = String(inp.value || "").trim();
+      if (val) approved[inp.dataset.convField] = val;
+    });
+
+    confirmBtn.disabled = true;
+    confirmBtn.textContent = "সেভ হচ্ছে...";
+    try {
+      const res = await apiFetch(`/api/converter/sessions/${encodeURIComponent(activeSession.sessionId)}/confirm`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ fields: approved })
+      });
+      if (res.profile) {
+        currentProfile = res.profile;
+        populateProfileFormFromCloud(res.profile);
+      }
+      setStep("done");
+      setStatus("✓ অনুমোদিত তথ্য আপনার প্রোফাইলে নিরাপদে সেভ হয়েছে!");
+      reviewPanel.hidden = true;
+      queuedFiles = [];
+      renderQueue();
+      if (typeof switchDashboardTab === "function") {
+        switchDashboardTab("my_profile");
+      }
+    } catch (err) {
+      setStatus(err.message || "প্রোফাইলে সেভ করা যায়নি।", true);
+    } finally {
+      confirmBtn.disabled = false;
+      confirmBtn.textContent = "নিশ্চিত করে প্রোফাইলে সেভ করুন ✓";
+    }
+  });
+}

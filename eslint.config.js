@@ -79,7 +79,7 @@ const commonRules = {
 
 module.exports = [
   {
-    ignores: ['node_modules/**', 'package-lock.json', 'public/vendor/**', 'coverage/**']
+    ignores: ['node_modules/**', 'package-lock.json', 'public/vendor/**', 'coverage/**', 'services/doc-converter/.venv/**']
   },
   {
     files: ['**/*.js'],

@@ -12,7 +12,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=20261224b">
+  <link rel="stylesheet" href="style.css?v=20261225a">
 </head>
 <body>
   <div class="page-loader" id="pageLoader" role="status" aria-live="polite" aria-label="Loading">
@@ -594,6 +594,73 @@
 
         <p id="docActionStatus" class="demo-note" style="margin-top:0;margin-bottom:14px;" hidden></p>
         <div class="saved-list" id="documentsList"></div>
+
+        <!-- Offline Smart Document Converter & Auto Profile Builder -->
+        <div class="converter-card" id="smartDocConverter">
+          <div class="converter-head">
+            <div>
+              <div class="eyebrow muted"><span class="live-dot"></span><span data-i18n="convEyebrow">অফলাইন স্মার্ট ডকুমেন্ট স্ক্যানার</span></div>
+              <h3 data-i18n="convTitle">ডকুমেন্ট স্ক্যান করে অটো-প্রোফাইল তৈরি করুন</h3>
+              <p data-i18n="convSub">SSC/HSC/অনার্স সনদ, মার্কশিট, NID বা CV আপলোড করলে আমাদের নিজস্ব অফলাইন OCR থেকে তথ্য পড়ে দেখাবে — আপনার অনুমোদনের পর প্রোফাইলে সেভ হবে।</p>
+            </div>
+            <div class="converter-steps-pills" id="convStepPills">
+              <span class="conv-step active" data-conv-step="upload">১. আপলোড</span>
+              <span class="conv-step" data-conv-step="review">২. রিভিউ ও এডিট</span>
+              <span class="conv-step" data-conv-step="done">৩. সেভ সম্পন্ন</span>
+            </div>
+          </div>
+
+          <div class="converter-upload-controls">
+            <label class="conv-type-label">
+              <span>ডকুমেন্টের ধরন (Document Category)</span>
+              <select id="convDocTypeSelect">
+                <option value="">স্বয়ংক্রিয়ভাবে শনাক্ত করুন (Auto-detect)</option>
+                <option value="educational_certificate">শিক্ষাগত সনদপত্র (SSC / HSC / Honours / Masters)</option>
+                <option value="academic_transcript">একাডেমিক ট্রান্সক্রিপ্ট / মার্কশিট</option>
+                <option value="nid">জাতীয় পরিচয়পত্র (NID) / জন্ম নিবন্ধন</option>
+                <option value="cv_resume">সিভি / রিজিউমি (CV / Resume)</option>
+                <option value="other_document">অন্যান্য ডকুমেন্ট</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="converter-dropzone" id="convDropzone" tabindex="0" role="button" aria-label="Upload documents for offline OCR">
+            <input type="file" id="convFileInput" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" multiple hidden>
+            <div class="conv-drop-icon">📄</div>
+            <strong data-i18n="convDropTitle">এখানে PDF, JPG, JPEG বা PNG ফাইল টেনে আনুন অথবা ক্লিক করে বাছাই করুন</strong>
+            <small data-i18n="convDropHint">সর্বোচ্চ ১০টি ফাইল • প্রতিটি ফাইল সর্বোচ্চ ৫ এমবি • আপনার নিজস্ব সার্ভারেই নিরাপদে প্রসেস হয়</small>
+          </div>
+
+          <div class="converter-file-queue" id="convFileQueue" hidden></div>
+
+          <div class="converter-actions">
+            <span class="conv-status-text" id="convStatusMsg" hidden></span>
+            <div class="conv-btn-group">
+              <button type="button" class="btn btn-outline" id="convClearBtn" hidden>তালিকা খালি করুন</button>
+              <button type="button" class="btn btn-primary" id="convExtractBtn" disabled>স্ক্যান ও তথ্য বের করুন ✨</button>
+            </div>
+          </div>
+
+          <!-- Step 2: Review & Edit Extracted Information -->
+          <div class="converter-review-panel" id="convReviewPanel" hidden>
+            <div class="conv-review-head">
+              <div>
+                <h4>প্রাপ্ত তথ্য রিভিউ ও সংশোধন করুন</h4>
+                <p>ভুল থাকলে সরাসরি এডিট করুন। আপনি <b>“নিশ্চিত করে প্রোফাইলে সেভ করুন”</b> ক্লিক না করা পর্যন্ত স্থায়ী প্রোফাইলে কিছুই সেভ হবে না।</p>
+              </div>
+            </div>
+            <div id="convConflictsBanner" class="conv-conflict-banner" hidden></div>
+            <div class="conv-fields-grid" id="convFieldsGrid"></div>
+            <details class="conv-raw-details" id="convRawTextWrap" hidden>
+              <summary>মূল স্ক্যানকৃত টেক্সট দেখুন (Raw OCR Output)</summary>
+              <div id="convRawTextBody"></div>
+            </details>
+            <div class="conv-review-actions">
+              <button type="button" class="btn btn-outline" id="convCancelReviewBtn">বাতিল করুন</button>
+              <button type="button" class="btn btn-lime" id="convConfirmSaveBtn">নিশ্চিত করে প্রোফাইলে সেভ করুন ✓</button>
+            </div>
+          </div>
+        </div>
       </div>
     </section>
 

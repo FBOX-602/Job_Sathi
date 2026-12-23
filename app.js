@@ -17,6 +17,7 @@ const sheetsModule = require('./lib/sheetsStorage');
 const { createDegradedApp } = require('./lib/degradedApp');
 const { createPublicRoutes } = require('./routes/publicRoutes');
 const { createAccountRoutes } = require('./routes/accountRoutes');
+const { createConverterRoutes } = require('./routes/converterRoutes');
 const { createOrderRoutes } = require('./routes/orderRoutes');
 const { createAdminRoutes } = require('./routes/adminRoutes');
 const { createAdminCircularRoutes, createCircularCronRoutes } = require('./routes/adminCircularRoutes');
@@ -166,6 +167,7 @@ function createApp(options = {}) {
   const deps = { client, anonClient, createAnonClient: createPublicClient, config, logger, auth, drive, sheets, revealTokens };
   app.use(createPublicRoutes(deps));
   app.use(createAccountRoutes(deps));
+  app.use(createConverterRoutes(deps));
   app.use(createOrderRoutes(deps));
   app.use(createAdminRoutes(deps));
   app.use(createAdminCircularRoutes(deps));
