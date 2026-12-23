@@ -67,6 +67,7 @@ Every variable is documented in `.env.example`. The essentials:
 | `ALLOWED_ORIGIN` | recommended | CORS allowlist |
 | `REQUIRE_AUTH_FOR_ORDERS` | — | Default `true`; set `false` only for temporary guest checkout |
 | `ENABLE_GOOGLE_SHEETS` + `GOOGLE_SHEET_ID` | optional | Admin Sheet mirror |
+| `CONVERTER_SERVICE_URL` + `CONVERTER_INTERNAL_SECRET` | optional | Self-hosted offline document scanner (see `docs/HANDOFF_DOC_CONVERTER.md`) |
 
 Generate the encryption key:
 

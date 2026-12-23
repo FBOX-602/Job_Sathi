@@ -79,7 +79,10 @@ function createPublicRoutes({ client, anonClient, createAnonClient, config, driv
       requireAuthForOrders: config.orders.requireAuth,
       sheetsSyncEnabled: sheets?.isSheetsConfigured?.(config) || false,
       privacyPolicyVersion: config.privacy.policyVersion,
-      maxItemsPerOrder: config.orders.maxItemsPerOrder
+      maxItemsPerOrder: config.orders.maxItemsPerOrder,
+      // The scanner UI only appears when a converter service is deployed.
+      converterEnabled: Boolean(config.converter?.enabled),
+      converterMaxFiles: Math.min(10, Number(config.converter?.maxFiles) || 10)
     });
   });
 

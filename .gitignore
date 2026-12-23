@@ -32,3 +32,9 @@ Thumbs.db
 
 # Local export archives (downloads, not source)
 backups/
+
+# Python OCR service (services/doc-converter)
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
