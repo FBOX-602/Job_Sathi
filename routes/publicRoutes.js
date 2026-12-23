@@ -1,5 +1,7 @@
 'use strict';
 
+/* global AbortSignal */
+
 const express = require('express');
 const { mapDbJobToFrontend, mapDbServiceToFrontend, mapPublicReview } = require('../lib/catalog');
 const { isCredentialCryptoConfigured } = require('../lib/credentialCrypto');
@@ -91,8 +93,34 @@ function createPublicRoutes({ client, anonClient, createAnonClient, config, driv
       supabase: Boolean(client),
       drive: drive?.isDriveConfigured?.(config) || false,
       sheets: sheets?.isSheetsConfigured?.(config) || false,
-      credentialVault: isCredentialCryptoConfigured(config)
+      credentialVault: isCredentialCryptoConfigured(config),
+      converter: Boolean(config.converter?.enabled)
     };
+
+    // Live probe of the self-hosted OCR service: one URL tells the operator
+    // whether the portal can actually reach it (optional feature, never fatal).
+    const converter = { enabled: checks.converter, configured: Boolean(config.converter?.url), reachable: null };
+    if (checks.converter && config.converter.url) {
+      try {
+        const probeStarted = Date.now();
+        const probe = await fetch(`${config.converter.url}/health`, {
+          headers: config.converter.secret ? { 'X-Internal-Secret': config.converter.secret } : {},
+          signal: AbortSignal.timeout(2500)
+        });
+        converter.reachable = probe.ok;
+        converter.status = probe.status;
+        converter.latencyMs = Date.now() - probeStarted;
+        const payload = await probe.json().catch(() => null);
+        if (payload && typeof payload === 'object') {
+          converter.version = payload.version || null;
+          converter.tesseract = Boolean(payload.engine?.tesseract);
+          converter.problems = Array.isArray(payload.engine?.problems) ? payload.engine.problems.slice(0, 5) : [];
+        }
+      } catch (error) {
+        converter.reachable = false;
+        converter.error = error?.name === 'TimeoutError' ? 'timeout' : error?.code || error?.name || 'unreachable';
+      }
+    }
     // A live read, so "connected" means the service-role key can actually see
     // rows (a reachable-but-unauthorised key still answers /auth/v1).
     const probe = await readListing('job_circulars', (db) => db.from('job_circulars').select('id').limit(1));
@@ -103,7 +131,8 @@ function createPublicRoutes({ client, anonClient, createAnonClient, config, driv
       status: degraded ? 'degraded' : 'ok',
       uptimeSeconds: Math.round(process.uptime()),
       checks,
-      database: { readable: !databaseError, via: probe.via, probe: jobRows, error: databaseError }
+      database: { readable: !databaseError, via: probe.via, probe: jobRows, error: databaseError },
+      converter
     });
   });
 

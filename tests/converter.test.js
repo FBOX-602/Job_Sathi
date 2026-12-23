@@ -575,3 +575,52 @@ test('mergeApprovedProfile writes nothing when everything is blank', () => {
   assert.deepEqual(result.columns, {});
   assert.equal(result.applicationData._docConverter, undefined);
 });
+
+// ------------------------------------------------------------ diagnostics
+test('healthz reports whether the OCR service is reachable', async (t) => {
+  const http = require('node:http');
+  const fake = http.createServer((req, res) => {
+    if (req.url === '/health') {
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(
+        JSON.stringify({
+          ok: true,
+          service: 'doc-converter',
+          version: 'test',
+          engine: { tesseract: true, pymssql: false, problems: [] }
+        })
+      );
+      return;
+    }
+    res.writeHead(404).end();
+  });
+  await new Promise((resolve) => fake.listen(0, '127.0.0.1', resolve));
+  const port = fake.address().port;
+
+  const app = await boot({ env: { CONVERTER_SERVICE_URL: `http://127.0.0.1:${port}` } });
+  t.after(async () => {
+    await app.close();
+    fake.close();
+  });
+
+  const { body } = await app.call('/api/healthz');
+  assert.equal(body.checks.converter, true);
+  assert.equal(body.converter.enabled, true);
+  assert.equal(body.converter.reachable, true);
+  assert.equal(body.converter.tesseract, true);
+  assert.equal(body.converter.version, 'test');
+});
+
+test('healthz marks an unreachable OCR service without failing the site', async () => {
+  const app = await boot({ env: { CONVERTER_SERVICE_URL: 'http://127.0.0.1:1' } });
+  try {
+    const { status, body } = await app.call('/api/healthz');
+    assert.equal(body.converter.enabled, true);
+    assert.equal(body.converter.reachable, false);
+    assert.ok(body.converter.error);
+    // The optional converter never degrades the rest of the portal.
+    assert.notEqual(status, 500);
+  } finally {
+    await app.close();
+  }
+});

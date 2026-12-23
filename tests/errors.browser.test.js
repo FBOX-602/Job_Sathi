@@ -81,7 +81,7 @@ test('missing / odd error shapes degrade gracefully', () => {
 });
 
 test('script.js routes every customer-facing error through userError', () => {
-  assert.match(script, /function userError\(err, fallback\)/);
+  assert.match(script, /function userError\(err, fallback, options = \{\}\)/);
   assert.match(script, /window\.JobSathiErrors/);
   const offenders = script.match(/textContent = (?:err|error)(?:\?\.)?\.?message/g) || [];
   assert.deepEqual(offenders, [], 'no direct English message assignment remains');
@@ -104,4 +104,27 @@ test('profile.html error surfaces exist and stay Bengali-labelled', () => {
   for (const id of ['docActionStatus', 'photoUploadStatus', 'saveStatus', 'authErrorMsg']) {
     assert.ok(profileHtml.includes(`id="${id}"`), `${id} present`);
   }
+});
+
+test('support-ready errors expose a Bengali message plus code and request id', () => {
+  const text = errors.describe(
+    { code: 'internal_error', requestId: 'abcdef123456', message: 'boom' },
+    { lang: 'bn', withCode: true }
+  );
+  assert.match(text, /সার্ভারে সমস্যা হয়েছে/);
+  assert.match(text, /কোড: internal_error/);
+  assert.match(text, /রিকোয়েস্ট: abcdef12/);
+  assert.doesNotMatch(text, /boom/);
+});
+
+test('codes are omitted unless asked for', () => {
+  const text = errors.describe({ code: 'invalid_token' }, { lang: 'bn' });
+  assert.doesNotMatch(text, /কোড/);
+});
+
+test('drive / storage / upload failures have specific Bangla text', () => {
+  assert.match(errors.describe({ code: 'drive_unavailable' }, { lang: 'bn' }), /Google Drive/);
+  assert.match(errors.describe({ code: 'storage_unavailable' }, { lang: 'bn' }), /সংরক্ষণ/);
+  assert.match(errors.describe({ code: 'quota_exceeded' }, { lang: 'bn' }), /সীমা/);
+  assert.match(errors.describe({ code: 'unexpected_file' }, { lang: 'bn' }), /আপলোড/);
 });
