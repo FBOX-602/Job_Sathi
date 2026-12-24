@@ -205,6 +205,35 @@ test('the panel exists in profile.html and starts hidden', () => {
   assert.match(html, /ছবি কোথাও আপলোড বা সংরক্ষণ হয় না/);
 });
 
+test('the scanner sits inside the document vault, not on the profile form', () => {
+  const html = fs.readFileSync(path.join(PUBLIC_DIR, 'profile.html'), 'utf8');
+  const vaultStart = html.indexOf('id="documentsSection"');
+  const card = html.indexOf('id="ocrScanCard"');
+  const vaultEnd = html.indexOf('id="saved-jobs"');
+  assert.ok(vaultStart > -1 && card > -1 && vaultEnd > vaultStart, 'anchors present');
+  assert.ok(vaultStart < card && card < vaultEnd, 'scan card lives in the documents tab');
+  // The profile form must stay out of the vault panel: it is where the fields land.
+  const form = html.indexOf('id="profileForm"');
+  assert.ok(form > -1 && form < vaultStart, 'profile form stays in the profile section');
+});
+
+test('the scanner accepts as many documents as the server does', () => {
+  const routes = fs.readFileSync(path.join(__dirname, '..', 'routes', 'converterRoutes.js'), 'utf8');
+  const serverMax = Number((routes.match(/const MAX_FILES = (\d+);/) || [])[1]);
+  assert.equal(OCR.MAX_FILES, serverMax, 'client and server caps must agree');
+  assert.equal(OCR.MAX_FILES, 10);
+  // The copy in the card must not promise a different number than the code.
+  const html = fs.readFileSync(path.join(PUBLIC_DIR, 'profile.html'), 'utf8');
+  assert.match(html, /একসাথে ১০টি পর্যন্ত/);
+});
+
+test('applying the review jumps to the profile tab instead of dead-ending', () => {
+  // The scanner lives in the vault tab, the fields in the profile tab: without
+  // the switch the customer sees nothing happen.
+  assert.match(SOURCE, /switchDashboardTab\('my_profile'\)/);
+  assert.match(SOURCE, /filled\.length\s*\)\s*\{\s*form\.dispatchEvent/);
+});
+
 // ------------------------------------------------------------------ served
 test('/api/ocr/status answers before any scan', async () => {
   const client = createFakeSupabase({ tables: {}, users: {} });

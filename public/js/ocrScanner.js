@@ -22,10 +22,10 @@
 
   // Bumped whenever the scanner ships, so a support screenshot proves which
   // build the customer's browser actually loaded (stale caches are common).
-  var VERSION = '20261226c';
+  var VERSION = '20261227a';
   var BASE = '/js/ocr/';
   var LANGS = 'ben+eng';
-  var MAX_FILES = 6;
+  var MAX_FILES = 10; // matches the /api/converter/text cap
   var MAX_BYTES = 8 * 1024 * 1024;
   var MAX_SIDE = 1800;
 
@@ -661,6 +661,21 @@
       if (result.filled.length) {
         form.dispatchEvent(new win.Event('change', { bubbles: true }));
         form.dispatchEvent(new win.Event('input', { bubbles: true }));
+        // The form lives in the profile tab, the scanner in the document vault:
+        // take the customer straight to what was filled in.
+        if (typeof win.switchDashboardTab === 'function') win.switchDashboardTab('my_profile');
+        var first = form.elements ? form.elements[result.filled[0]] : null;
+        var target = first && typeof first.scrollIntoView === 'function' ? first : form;
+        if (target && typeof target.scrollIntoView === 'function') {
+          target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+        if (first && typeof first.focus === 'function') {
+          try {
+            first.focus({ preventScroll: true });
+          } catch (_) {
+            first.focus();
+          }
+        }
       }
       say(
         result.filled.length
@@ -670,7 +685,10 @@
       );
       if (hintEl) hintEl.hidden = false;
       if (reviewEl) reviewEl.hidden = true;
-      if (typeof card.scrollIntoView === 'function') card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      // Nothing landed in the form: stay put so the review list can be edited.
+      if (!result.filled.length && typeof card.scrollIntoView === 'function') {
+        card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
     }
 
     function reset() {

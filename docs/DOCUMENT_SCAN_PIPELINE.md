@@ -65,9 +65,9 @@
 | --- | --- | --- |
 | `GET /api/documents` | আছে | প্রোফাইল + ডকুমেন্ট + স্লট একসাথে |
 | `POST /api/documents` | আছে | স্লটে ফাইল আপলোড |
-| `POST /api/converter/text` | আছে | টেক্সট → ফিল্ড → সেশন (আগামী ধাপে `slot_key`/`client_document_id` নেবে) |
+| `POST /api/converter/text` | আছে | টেক্সট → ফিল্ড → সেশন; `documents[].slotKey` ও `documents[].documentId` নেয়, রেসপন্সে `slots`/`documentIds` |
 | `GET /api/converter/sessions/:id` | আছে | সেশন + রিভিউ ভিউ |
-| `POST /api/converter/sessions/:id/confirm` | আছে | অনুমোদিত ফিল্ড `application_data`-তে merge + স্ট্যাম্প (ফাঁকা কখনো যায় না) |
+| `POST /api/converter/sessions/:id/confirm` | আছে | অনুমোদিত ফিল্ড `application_data`-তে merge + স্ট্যাম্প, সেশনেও `applied_keys` (ফাঁকা কখনো যায় না) |
 | `GET /api/ocr/status` | **নতুন** | ব্রাউজার স্ক্যানারের প্রি-ফ্লাইট: ইঞ্জিন ফাইলগুলো ডিপ্লয়ে আছে কি না |
 
 নিরাপত্তা: সব লেখা `auth.requireAuth` + `requireSameOrigin`, স্ক্যান ৩০/ঘণ্টা/ইউজার, ফাইল ৫ MB/স্লট, এক স্ক্যানে সর্বোচ্চ ১০ ডকুমেন্ট।
@@ -92,14 +92,17 @@ mastersUniversity, mastersResult, mastersYear, mastersDuration, expDesignation, 
 
 - [x] **১** ব্রাউজার OCR + পার্সার + রিভিউ + ফর্ম ফিল (PR #33/#34)
 - [x] **২** ডেটাবেস কলাম (এই মাইগ্রেশন) + প্রি-ফ্লাইট ডায়াগনস্টিক
-- [ ] **৩** ডকুমেন্ট ট্যাবে স্ক্যান এন্ট্রি: একাধিক আপলোড → একসাথে স্ক্যান → রিভিউ → ফর্ম (প্রোফাইল ট্যাবে নিয়ে যাবে)
-- [ ] **৪** `/api/converter/text`-এ `slot_key` + `client_document_id` গ্রহণ ও সেশন/এক্সট্রাকশনে লেখা
+- [x] **৩** ডকুমেন্ট ট্যাবে স্ক্যান এন্ট্রি (`#ocrScanCard` এখন `#documentsSection`-এর ভিতরে): ১০টি পর্যন্ত ছবি → একসাথে স্ক্যান → রিভিউ → **বাছাই করা তথ্য ফর্মে বসান** চাপলেই প্রোফাইল ট্যাবে গিয়ে ঘরগুলো ফোকাস হয়
+- [x] **৪** `/api/converter/text`-এ `slot_key` + `client_document_id` গ্রহণ ও সেশন/এক্সট্রাকশনে লেখা (কলাম না থাকলে পুরনো রো শেপে ফলব্যাক)
 - [ ] **৫** `confirm` স্ট্যাম্প ব্যবহার করে "ডকুমেন্ট থেকে যা এসেছে" সারাংশ প্রোফাইলে দেখানো
+
+> নোট: পুরনো সার্ভার-কনভার্টার কার্ড (`#docScanner`) তখনই দেখা যায় যখন `CONVERTER_SERVICE_URL`
+> সেট থাকে; প্রোডাকশনে এখন শুধু ব্রাউজার কার্ডটাই দেখায়, তাই দুটো স্ক্যান বাটন একসাথে চোখে পড়ে না।
 
 ## ৬. যাচাই
 
 ```bash
-npm test                 # ৩৩৬+ টেস্ট
+npm test                 # ৩৪৪ টেস্ট
 npm run lint
 curl -s /api/ocr/status   # {"ok":true,"ready":true,"missing":[]}
 ```
