@@ -33,6 +33,30 @@ const ALLOWED_MIMES = new Set(['application/pdf', 'image/jpeg', 'image/png']);
 const MAX_FILES = 10;
 const MAX_BYTES = 5 * 1024 * 1024;
 
+const SLOT_KEY_RE = /^[a-z0-9_]{2,64}$/;
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** Best field confidence of one document, for the audit row. */
+function bestConfidence(fields) {
+  let best = null;
+  for (const entry of Object.values(fields || {})) {
+    const value = Number(entry && entry.confidence);
+    if (Number.isFinite(value) && value > 0 && (best === null || value > best)) best = value;
+  }
+  return best;
+}
+
+/** Slot key / upload id are optional, but a wrong one must not slip through. */
+function optionalSlotKey(value) {
+  const key = String(value || '').trim();
+  return SLOT_KEY_RE.test(key) ? key : '';
+}
+
+function optionalDocumentId(value) {
+  const id = String(value || '').trim();
+  return UUID_RE.test(id) ? id : '';
+}
+
 /** 5xx messages the customer must see (service not deployed / OCR missing). */
 function operatorHint(message, code) {
   const error = unavailable(message, code);
@@ -208,7 +232,13 @@ function createConverterRoutes({ client, config, auth, logger, fetchImpl }) {
         const text = String(doc?.text || '');
         totalChars += text.trim().length;
         if (text.length > 20000) throw badRequest(`"${filename}" থেকে পাওয়া টেক্সট অনেক বড়।`, 'text_too_long');
-        return { filename, text, mimeType: String(doc?.mimeType || 'image/*').slice(0, 60) };
+        return {
+          filename,
+          text,
+          mimeType: String(doc?.mimeType || 'image/*').slice(0, 60),
+          slotKey: optionalSlotKey(doc?.slotKey),
+          documentId: optionalDocumentId(doc?.documentId)
+        };
       });
       if (totalChars > 100000) throw badRequest('একবারে অনেক বেশি টেক্সট — কয়েকটি ফাইল দিয়ে চেষ্টা করুন।', 'text_too_long');
       if (totalChars === 0) throw badRequest('ডকুমেন্ট থেকে কোনো টেক্সট পাওয়া যায়নি — ছবি পরিষ্কার কিনা দেখুন।', 'no_text');
@@ -218,12 +248,18 @@ function createConverterRoutes({ client, config, auth, logger, fetchImpl }) {
       const draft = sanitizeDraft({ ...merged, parserVersion: merged.parserVersion || textParser.PARSER_VERSION });
 
       const profile = await getOrCreateProfile(client, req.user, logger);
+      const slotKeys = Array.from(new Set(cleaned.map((doc) => doc.slotKey).filter(Boolean)));
+      const clientDocumentIds = Array.from(new Set(cleaned.map((doc) => doc.documentId).filter(Boolean)));
+
       const { session, storage } = await store.createSession({
         userId: req.user.id,
         status: 'review_required',
         draft,
         documentCount: cleaned.length,
-        parserVersion: draft.parserVersion
+        parserVersion: draft.parserVersion,
+        source: 'browser_ocr',
+        slotKeys,
+        clientDocumentIds
       });
       await store.addExtractions({
         sessionId: session.id,
@@ -236,7 +272,10 @@ function createConverterRoutes({ client, config, auth, logger, fetchImpl }) {
           documentType: result.documentType,
           engine: 'browser-ocr',
           text: cleaned[index].text,
-          fields: result.fields
+          fields: result.fields,
+          slotKey: cleaned[index].slotKey,
+          documentId: cleaned[index].documentId,
+          confidence: bestConfidence(result.fields)
         }))
       });
 
@@ -245,6 +284,8 @@ function createConverterRoutes({ client, config, auth, logger, fetchImpl }) {
         files: cleaned.length,
         chars: totalChars,
         fields: Object.keys(draft.fields).length,
+        slots: slotKeys.length,
+        documents: clientDocumentIds.length,
         storage
       });
 
@@ -254,6 +295,8 @@ function createConverterRoutes({ client, config, auth, logger, fetchImpl }) {
         sessionId: session.id,
         status: 'review_required',
         storage,
+        slots: slotKeys,
+        documentIds: clientDocumentIds,
         draft,
         review: buildReviewView(draft, profile),
         files: results.map((result, index) => ({
@@ -261,6 +304,8 @@ function createConverterRoutes({ client, config, auth, logger, fetchImpl }) {
           documentType: result.documentType,
           examLevel: result.examLevel,
           engine: 'browser-ocr',
+          slotKey: cleaned[index].slotKey || null,
+          documentId: cleaned[index].documentId || null,
           textLength: result.textLength,
           warnings: result.warnings
         }))
@@ -375,6 +420,7 @@ function createConverterRoutes({ client, config, auth, logger, fetchImpl }) {
           status: 'confirmed',
           approved,
           applied_fields: merged.applied,
+          applied_keys: merged.applied,
           confirmed_at: new Date().toISOString()
         });
 

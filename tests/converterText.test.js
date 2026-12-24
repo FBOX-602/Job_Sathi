@@ -237,6 +237,74 @@ test('two documents with different names are flagged as a conflict', async () =>
   }
 });
 
+test('a scan can be tied to upload slots and uploaded documents', async () => {
+  const app = await boot();
+  try {
+    const documentId = '33333333-3333-4333-8333-333333333333';
+    const { status, body } = await app.scan('user-token', [
+      { filename: 'nid.jpg', text: NID_TEXT, slotKey: 'nid_birth_certificate', documentId },
+      { filename: 'ssc.jpg', text: SSC_TEXT, slotKey: 'educational_certificate' }
+    ]);
+    assert.equal(status, 201);
+    assert.deepEqual(body.slots.sort(), ['educational_certificate', 'nid_birth_certificate']);
+    assert.deepEqual(body.documentIds, [documentId]);
+    assert.equal(body.files[0].slotKey, 'nid_birth_certificate');
+    assert.equal(body.files[1].documentId, null);
+
+    const saved = app.client.__store.tables;
+    const session = saved.document_import_sessions[0];
+    assert.equal(session.source, 'browser_ocr');
+    assert.deepEqual([...session.slot_keys].sort(), ['educational_certificate', 'nid_birth_certificate']);
+    assert.deepEqual(session.client_document_ids, [documentId]);
+
+    const rows = saved.document_extractions;
+    assert.equal(rows[0].slot_key, 'nid_birth_certificate');
+    assert.equal(rows[0].client_document_id, documentId);
+    assert.equal(rows[0].source, 'browser_ocr');
+    assert.equal(rows[0].character_count, NID_TEXT.length);
+    assert.ok(Number(rows[0].confidence) > 0);
+  } finally {
+    await app.close();
+  }
+});
+
+test('a malformed slot key or upload id is dropped, not stored', async () => {
+  const app = await boot();
+  try {
+    const { body } = await app.scan('user-token', [
+      { filename: 'nid.jpg', text: NID_TEXT, slotKey: 'DROP TABLE', documentId: 'not-a-uuid' }
+    ]);
+    assert.deepEqual(body.slots, []);
+    assert.deepEqual(body.documentIds, []);
+    assert.equal(body.files[0].slotKey, null);
+    assert.equal(body.files[0].documentId, null);
+    const row = app.client.__store.tables.document_extractions[0];
+    assert.equal(row.slot_key, null);
+    assert.equal(row.client_document_id, null);
+  } finally {
+    await app.close();
+  }
+});
+
+test('confirming a scan stamps which fields were applied', async () => {
+  const app = await boot();
+  try {
+    const scan = await app.scan('user-token', [{ filename: 'nid.jpg', text: NID_TEXT }]);
+    const confirm = await app.call(`/api/converter/sessions/${scan.body.sessionId}/confirm`, {
+      token: 'user-token',
+      body: { approved: { nid: '1998234567', nameBn: 'মোঃ রহিম উদ্দিন' } }
+    });
+    assert.equal(confirm.status, 200);
+    assert.deepEqual(confirm.body.applied.sort(), ['nameBn', 'nid']);
+
+    const session = app.client.__store.tables.document_import_sessions[0];
+    assert.equal(session.status, 'confirmed');
+    assert.deepEqual([...session.applied_keys].sort(), ['nameBn', 'nid']);
+  } finally {
+    await app.close();
+  }
+});
+
 // ------------------------------------------------------------------ storage
 test('only text and fields are persisted — no image bytes', async () => {
   const app = await boot();

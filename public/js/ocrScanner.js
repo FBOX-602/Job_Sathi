@@ -20,9 +20,12 @@
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
   'use strict';
 
+  // Bumped whenever the scanner ships, so a support screenshot proves which
+  // build the customer's browser actually loaded (stale caches are common).
+  var VERSION = '20261227a';
   var BASE = '/js/ocr/';
   var LANGS = 'ben+eng';
-  var MAX_FILES = 6;
+  var MAX_FILES = 10; // matches the /api/converter/text cap
   var MAX_BYTES = 8 * 1024 * 1024;
   var MAX_SIDE = 1800;
 
@@ -40,6 +43,11 @@
   };
 
   var ERROR_TEXT = {
+    rate_limited: 'অনেকবার চেষ্টা হয়েছে — কিছুক্ষণ পরে আবার করুন।',
+    csrf_origin: 'নিরাপত্তার কারণে অনুরোধটি আটকে গেছে — পেজ রিফ্রেশ করে আবার চেষ্টা করুন।',
+    converter_disabled: 'ডকুমেন্ট স্ক্যান সার্ভারে বন্ধ আছে — অ্যাডমিনকে জানান।',
+    internal_error: 'সার্ভারে সমস্যা হয়েছে — একটু পরে আবার চেষ্টা করুন।',
+    ocr_recognize: 'ছবি থেকে লেখা পড়া যায়নি — ভালো আলোয় সোজা করে আবার তুলুন।',
     documents_missing: 'আগে অন্তত একটি ছবি দিন।',
     too_many_files: 'একবারে সর্বোচ্চ ' + MAX_FILES + 'টি ছবি দেওয়া যাবে।',
     file_too_large: 'ছবিটি অনেক বড় — ৮ MB-এর কম ছবি দিন।',
@@ -76,9 +84,9 @@
     return prefix + (hasSimd ? 'tesseract-core-simd-lstm.wasm.js' : 'tesseract-core-lstm.wasm.js');
   }
 
-  function workerOptions(base, hasSimd, onProgress, origin) {
+  function workerOptions(base, hasSimd, onProgress, origin, extra) {
     var prefix = absoluteBase(base, origin);
-    return {
+    var options = {
       workerPath: prefix + 'worker.min.js',
       corePath: prefix + (hasSimd ? 'tesseract-core-simd-lstm.wasm.js' : 'tesseract-core-lstm.wasm.js'),
       langPath: prefix.replace(/\/+$/, ''),
@@ -88,6 +96,27 @@
       cacheMethod: 'write',
       logger: typeof onProgress === 'function' ? onProgress : undefined
     };
+    return extra ? Object.assign(options, extra) : options;
+  }
+
+  var ASSET_HINTS = {
+    server: 'সার্ভারে OCR ইঞ্জিন ফাইল নেই — ডিপ্লয়ে অসম্পূর্ণ',
+    worker: 'OCR ইঞ্জিনের ফাইল (worker.min.js) সার্ভার থেকে আসছে না',
+    core: 'OCR ইঞ্জিনের WASM ফাইল আসছে না',
+    ben: 'বাংলা ভাষার ডেটা (ben) আসছে না',
+    eng: 'ইংরেজি ভাষার ডেটা (eng) আসছে না'
+  };
+
+  /** One Bangla sentence naming exactly which asset failed, plus its status. */
+  function summarizeFailures(checks) {
+    return (checks || [])
+      .filter(function (check) {
+        return check && !check.ok;
+      })
+      .map(function (check) {
+        return (ASSET_HINTS[check.id] || check.id) + ' [' + check.id + ' ' + (check.detail || '0') + ']';
+      })
+      .join(' · ');
   }
 
   function progressText(message, index, total) {
@@ -242,6 +271,7 @@
     var applyBtn = doc.getElementById('ocrScanApply');
     var resetBtn = doc.getElementById('ocrScanReset');
     var hintEl = doc.getElementById('ocrScanSaveHint');
+    var diagEl = doc.getElementById('ocrScanDiag');
     var form = doc.getElementById('profileForm');
     var engine = null;
     var busy = false;
@@ -293,7 +323,23 @@
         .then(function () {
           if (!win.Tesseract) throw buildError('ocr_unavailable', 'OCR engine missing');
           var hasSimd = simdSupported(win.WebAssembly);
-          return win.Tesseract.createWorker(LANGS, 1, workerOptions(baseUrl, hasSimd, onProgress, origin));
+          // Three attempts, cheapest difference first. A blocked blob worker or
+          // a half-deployed language pack must not kill the whole scan: English
+          // alone still reads names, numbers and dates.
+          var attempts = [
+            { langs: LANGS, extra: null },
+            { langs: LANGS, extra: { workerBlobURL: false } },
+            { langs: 'eng', extra: { workerBlobURL: false } }
+          ];
+          function attempt(index) {
+            var plan = attempts[index];
+            var options = workerOptions(baseUrl, hasSimd, onProgress, origin, plan.extra);
+            return win.Tesseract.createWorker(plan.langs, 1, options).catch(function (error) {
+              if (index + 1 >= attempts.length) throw error;
+              return attempt(index + 1);
+            });
+          }
+          return attempt(0);
         })
         .then(function (created) {
           engine = created;
@@ -342,6 +388,70 @@
       });
     }
 
+    // ----------------------------------------------------------- preflight
+    /** Every piece the scanner needs, probed before we ask for a photo. */
+    function probe(url) {
+      return win
+        .fetch(url, { method: 'HEAD', cache: 'no-store' })
+        .then(function (res) {
+          return { ok: res.ok, status: res.status };
+        })
+        .catch(function () {
+          return { ok: false, status: 0 };
+        });
+    }
+
+    function preflight() {
+      var hasSimd = simdSupported(win.WebAssembly);
+      var checks = [];
+      var server = win
+        .fetch('/api/ocr/status', { cache: 'no-store' })
+        .then(function (res) {
+          return res.ok ? res.json() : null;
+        })
+        .catch(function () {
+          return null;
+        });
+
+      return server
+        .then(function (info) {
+          if (info) {
+            checks.push({
+              id: 'server',
+              ok: info.ready !== false,
+              detail: (info.missing || []).length ? info.missing.join(' ') : 'ok'
+            });
+          }
+          var assets = [
+            ['worker', baseUrl + 'worker.min.js'],
+            ['core', corePathFor(baseUrl, hasSimd)],
+            ['ben', baseUrl + 'ben.traineddata.gz'],
+            ['eng', baseUrl + 'eng.traineddata.gz']
+          ];
+          return assets.reduce(function (chain, asset) {
+            return chain.then(function () {
+              return probe(asset[1]).then(function (result) {
+                checks.push({ id: asset[0], ok: result.ok, detail: String(result.status) });
+              });
+            });
+          }, Promise.resolve());
+        })
+        .then(function () {
+          return checks;
+        });
+    }
+
+    function writeDiag(checks, extra) {
+      if (!diagEl) return;
+      var lines = ['স্ক্যানার ' + VERSION + ' · ' + new Date().toISOString().slice(11, 19) + ' UTC'];
+      if (extra) lines.push(extra);
+      (checks || []).forEach(function (check) {
+        lines.push((check.ok ? '✓ ' : '✗ ') + check.id + ' ' + (check.detail || ''));
+      });
+      diagEl.textContent = lines.join('\n');
+      diagEl.hidden = lines.length === 0;
+    }
+
     function currentToken() {
       var session = win.authSession;
       return session && session.access_token ? session.access_token : '';
@@ -368,10 +478,12 @@
       if (reviewEl) reviewEl.hidden = true;
       if (applyBtn) applyBtn.disabled = true;
       if (pick) pick.disabled = true;
-      setBar(4);
+      setBar(2);
+      say('OCR প্রস্তুতি যাচাই হচ্ছে…');
 
       var documents = [];
       var index = 0;
+      var checks = [];
 
       function next() {
         if (index >= list.length) return Promise.resolve();
@@ -386,7 +498,9 @@
               var base = ((index - 1) + Math.min(1, message.progress || 0)) / list.length;
               setBar(5 + base * 85);
             }).then(function (worker) {
-              return worker.recognize(canvas);
+              return worker.recognize(canvas).catch(function (error) {
+                throw buildError('ocr_recognize', (error && error.message) || 'recognize failed');
+              });
             });
           })
           .then(function (result) {
@@ -396,7 +510,19 @@
           });
       }
 
-      next()
+      preflight()
+        .then(function (result) {
+          checks = result;
+          writeDiag(checks);
+          var failed = checks.filter(function (check) {
+            return !check.ok;
+          });
+          if (failed.length) {
+            throw buildError('ocr_assets_missing', summarizeFailures(checks));
+          }
+          setBar(4);
+          return next();
+        })
         .then(function () {
           setBar(92);
           say('লেখা পড়া শেষ — তথ্য আলাদা করা হচ্ছে…');
@@ -423,7 +549,13 @@
           var fallback = code === 'request_failed' && error.status === 401
             ? ERROR_TEXT.unauthorized
             : 'কিছু একটা সমস্যা হয়েছে — আবার চেষ্টা করুন।';
-          say(errorText(code, fallback, error && error.message), 'error');
+          var message = code === 'ocr_assets_missing'
+            ? 'স্ক্যান শুরু করা যাচ্ছে না — ' + error.message
+            : errorText(code, fallback, error && error.message);
+          if (code === 'request_failed' && error.status === 429) message = ERROR_TEXT.rate_limited;
+          if (code === 'request_failed' && error.status === 403) message = ERROR_TEXT.csrf_origin;
+          say(message, 'error');
+          writeDiag(checks, code === 'ocr_assets_missing' ? '' : 'কোড: ' + (code || 'unknown') + (error && error.status ? ' (HTTP ' + error.status + ')' : ''));
         })
         .then(function () {
           busy = false;
@@ -529,6 +661,21 @@
       if (result.filled.length) {
         form.dispatchEvent(new win.Event('change', { bubbles: true }));
         form.dispatchEvent(new win.Event('input', { bubbles: true }));
+        // The form lives in the profile tab, the scanner in the document vault:
+        // take the customer straight to what was filled in.
+        if (typeof win.switchDashboardTab === 'function') win.switchDashboardTab('my_profile');
+        var first = form.elements ? form.elements[result.filled[0]] : null;
+        var target = first && typeof first.scrollIntoView === 'function' ? first : form;
+        if (target && typeof target.scrollIntoView === 'function') {
+          target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+        if (first && typeof first.focus === 'function') {
+          try {
+            first.focus({ preventScroll: true });
+          } catch (_) {
+            first.focus();
+          }
+        }
       }
       say(
         result.filled.length
@@ -538,7 +685,10 @@
       );
       if (hintEl) hintEl.hidden = false;
       if (reviewEl) reviewEl.hidden = true;
-      if (typeof card.scrollIntoView === 'function') card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      // Nothing landed in the form: stay put so the review list can be edited.
+      if (!result.filled.length && typeof card.scrollIntoView === 'function') {
+        card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
     }
 
     function reset() {
@@ -601,7 +751,9 @@
     MAX_FILES: MAX_FILES,
     MAX_BYTES: MAX_BYTES,
     MAX_SIDE: MAX_SIDE,
+    VERSION: VERSION,
     absoluteBase: absoluteBase,
+    summarizeFailures: summarizeFailures,
     corePathFor: corePathFor,
     workerOptions: workerOptions,
     progressText: progressText,

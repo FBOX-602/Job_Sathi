@@ -85,6 +85,27 @@ test('the language path is an absolute URL with no trailing slash', () => {
   assert.ok(!options.langPath.endsWith('/'), 'tesseract.js appends the slash itself');
 });
 
+test('a blocked blob worker has a same-origin fallback', () => {
+  const fallback = OCR.workerOptions('/js/ocr/', true, null, 'https://job-sathi.test', { workerBlobURL: false });
+  assert.equal(fallback.workerBlobURL, false);
+  assert.equal(fallback.workerPath, 'https://job-sathi.test/js/ocr/worker.min.js');
+  const plain = OCR.workerOptions('/js/ocr/', true, null, 'https://job-sathi.test');
+  assert.equal(plain.workerBlobURL, undefined, 'tesseract.js default (blob) is used first');
+});
+
+test('preflight names the exact missing asset', () => {
+  const failures = OCR.summarizeFailures([
+    { id: 'worker', ok: true, detail: '200' },
+    { id: 'core', ok: false, detail: '404' },
+    { id: 'server', ok: false, detail: 'ben.traineddata.gz' }
+  ]);
+  assert.match(failures, /WASM/);
+  assert.match(failures, /core 404/);
+  assert.match(failures, /servert|সার্ভারে OCR ইঞ্জিন ফাইল নেই/);
+  assert.equal(OCR.summarizeFailures([{ id: 'worker', ok: true }]), '');
+  assert.match(OCR.VERSION, /^\d{8}[a-z]$/, 'a support screenshot must show the build');
+});
+
 test('engine failures are explained in Bangla, never as raw English', () => {
   assert.match(OCR.errorText(undefined, '', 'Error: Not found in cache'), /ভাষার ডেটা/);
   assert.match(OCR.errorText(undefined, '', 'Network error while fetching https://x/ben.traineddata.gz'), /ইন্টারনেট/);
@@ -184,7 +205,62 @@ test('the panel exists in profile.html and starts hidden', () => {
   assert.match(html, /ছবি কোথাও আপলোড বা সংরক্ষণ হয় না/);
 });
 
+test('the scanner sits inside the document vault, not on the profile form', () => {
+  const html = fs.readFileSync(path.join(PUBLIC_DIR, 'profile.html'), 'utf8');
+  const vaultStart = html.indexOf('id="documentsSection"');
+  const card = html.indexOf('id="ocrScanCard"');
+  const vaultEnd = html.indexOf('id="saved-jobs"');
+  assert.ok(vaultStart > -1 && card > -1 && vaultEnd > vaultStart, 'anchors present');
+  assert.ok(vaultStart < card && card < vaultEnd, 'scan card lives in the documents tab');
+  // The profile form must stay out of the vault panel: it is where the fields land.
+  const form = html.indexOf('id="profileForm"');
+  assert.ok(form > -1 && form < vaultStart, 'profile form stays in the profile section');
+});
+
+test('the scanner accepts as many documents as the server does', () => {
+  const routes = fs.readFileSync(path.join(__dirname, '..', 'routes', 'converterRoutes.js'), 'utf8');
+  const serverMax = Number((routes.match(/const MAX_FILES = (\d+);/) || [])[1]);
+  assert.equal(OCR.MAX_FILES, serverMax, 'client and server caps must agree');
+  assert.equal(OCR.MAX_FILES, 10);
+  // The copy in the card must not promise a different number than the code.
+  const html = fs.readFileSync(path.join(PUBLIC_DIR, 'profile.html'), 'utf8');
+  assert.match(html, /একসাথে ১০টি পর্যন্ত/);
+});
+
+test('applying the review jumps to the profile tab instead of dead-ending', () => {
+  // The scanner lives in the vault tab, the fields in the profile tab: without
+  // the switch the customer sees nothing happen.
+  assert.match(SOURCE, /switchDashboardTab\('my_profile'\)/);
+  assert.match(SOURCE, /filled\.length\s*\)\s*\{\s*form\.dispatchEvent/);
+});
+
 // ------------------------------------------------------------------ served
+test('/api/ocr/status answers before any scan', async () => {
+  const client = createFakeSupabase({ tables: {}, users: {} });
+  const config = loadConfig({
+    NODE_ENV: 'test',
+    SUPABASE_URL: 'https://test-project.supabase.co',
+    SUPABASE_ANON_KEY: 'anon-key',
+    RATE_LIMIT_ENABLED: 'false'
+  });
+  const app = createApp({ config, client, anonClient: client, logger: silentLogger });
+  const server = await new Promise((resolve) => {
+    const instance = app.listen(0, '127.0.0.1', () => resolve(instance));
+  });
+  const base = `http://127.0.0.1:${server.address().port}`;
+  try {
+    const res = await fetch(`${base}/api/ocr/status`);
+    const body = await res.json();
+    assert.equal(res.status, 200);
+    assert.equal(body.ok, true);
+    assert.equal(body.ready, true);
+    assert.deepEqual(body.missing, []);
+    assert.deepEqual(body.languages, ['ben', 'eng']);
+  } finally {
+    await new Promise((resolve) => server.close(resolve));
+  }
+});
+
 test('the static handler really serves the OCR files', async () => {
   const client = createFakeSupabase({ tables: {}, users: {} });
   const config = loadConfig({

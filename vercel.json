@@ -2,7 +2,7 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "functions": {
     "server.js": {
-      "includeFiles": "{public/**,node_modules/@supabase/supabase-js/dist/umd/**}"
+      "includeFiles": "{public/**,public/js/ocr/**,node_modules/@supabase/supabase-js/dist/umd/**}"
     }
   },
   "crons": [
