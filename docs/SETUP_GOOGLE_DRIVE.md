@@ -52,6 +52,9 @@
    (`GOOGLE_DRIVE_REDIRECT_URI` অন্য কিছু হলে সেটাই দিন)
 5. Create → **Client ID** ও **Client secret** কপি করুন
 
+> লোকাল PC-তে কিছু চালাতে না চাইলে (শুধু ব্রাউজার + Vercel): **`docs/DRIVE_TOKEN_WITHOUT_PC.md`**
+> — OAuth Playground দিয়ে একই টোকেন, কোনো `npm install` ছাড়াই।
+
 ## ধাপ ৫ — নতুন refresh token নিন (লোকাল মেশিনে)
 
 প্রজেক্ট ফোল্ডারের `.env`-এ বসান:
