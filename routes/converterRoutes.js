@@ -57,6 +57,22 @@ function optionalDocumentId(value) {
   return UUID_RE.test(id) ? id : '';
 }
 
+/**
+ * Give an unexpected failure a short fingerprint (`TypeError`, `db:23514 …`) so
+ * the scan card can show what broke without leaking a raw stack to the browser.
+ * Only errors the global handler reports as 5xx ever expose this.
+ */
+function attachDiagnostic(error) {
+  if (!error || typeof error !== 'object') return error;
+  if (Number(error.status) >= 400 && Number(error.status) < 500) return error;
+  if (error.diagnostic) return error;
+  const code = typeof error.code === 'string' && error.code.length <= 40 ? error.code : '';
+  const name = error.name || 'Error';
+  const message = String(error.message || '').slice(0, 120);
+  error.diagnostic = code && !/^[A-Z]/.test(code) ? `${name}: ${code}` : `${name}: ${message}`;
+  return error;
+}
+
 /** 5xx messages the customer must see (service not deployed / OCR missing). */
 function operatorHint(message, code) {
   const error = unavailable(message, code);
@@ -176,20 +192,23 @@ function createConverterRoutes({ client, config, auth, logger, fetchImpl }) {
         const draft = sanitizeDraft(payload.draft);
         const profile = await getOrCreateProfile(client, req.user, logger);
 
-        const { session, storage } = await store.createSession({
+        const { session, storage, warning: sessionWarning } = await store.createSession({
           userId: req.user.id,
           status: 'review_required',
           draft,
           documentCount: files.length,
           parserVersion: draft.parserVersion
         });
-        await store.addExtractions({ sessionId: session.id, userId: req.user.id, files: payload.files || [] });
+        const extracted = await store.addExtractions({ sessionId: session.id, userId: req.user.id, files: payload.files || [] });
+        const storageWarning = sessionWarning || extracted?.warning || '';
 
         logger.info?.('[converter] extraction complete', {
           userId: req.user.id,
           files: files.length,
           fields: Object.keys(draft.fields).length,
-          storage
+          storage,
+          storedExtractions: extracted?.inserted ?? 0,
+          ...(storageWarning ? { storageWarning } : {})
         });
 
         res.status(201).json({
@@ -197,6 +216,7 @@ function createConverterRoutes({ client, config, auth, logger, fetchImpl }) {
           sessionId: session.id,
           status: 'review_required',
           storage,
+          ...(storageWarning ? { storageWarning } : {}),
           draft,
           review: buildReviewView(draft, profile),
           files: (payload.files || []).map((file) => ({
@@ -251,7 +271,7 @@ function createConverterRoutes({ client, config, auth, logger, fetchImpl }) {
       const slotKeys = Array.from(new Set(cleaned.map((doc) => doc.slotKey).filter(Boolean)));
       const clientDocumentIds = Array.from(new Set(cleaned.map((doc) => doc.documentId).filter(Boolean)));
 
-      const { session, storage } = await store.createSession({
+      const { session, storage, warning: sessionWarning } = await store.createSession({
         userId: req.user.id,
         status: 'review_required',
         draft,
@@ -261,7 +281,7 @@ function createConverterRoutes({ client, config, auth, logger, fetchImpl }) {
         slotKeys,
         clientDocumentIds
       });
-      await store.addExtractions({
+      const extracted = await store.addExtractions({
         sessionId: session.id,
         userId: req.user.id,
         files: results.map((result, index) => ({
@@ -279,6 +299,7 @@ function createConverterRoutes({ client, config, auth, logger, fetchImpl }) {
         }))
       });
 
+      const storageWarning = sessionWarning || extracted?.warning || '';
       logger.info?.('[converter] browser OCR text parsed', {
         userId: req.user.id,
         files: cleaned.length,
@@ -286,7 +307,9 @@ function createConverterRoutes({ client, config, auth, logger, fetchImpl }) {
         fields: Object.keys(draft.fields).length,
         slots: slotKeys.length,
         documents: clientDocumentIds.length,
-        storage
+        storage,
+        storedExtractions: extracted?.inserted ?? 0,
+        ...(storageWarning ? { storageWarning } : {})
       });
 
       res.status(201).json({
@@ -295,6 +318,7 @@ function createConverterRoutes({ client, config, auth, logger, fetchImpl }) {
         sessionId: session.id,
         status: 'review_required',
         storage,
+        ...(storageWarning ? { storageWarning } : {}),
         slots: slotKeys,
         documentIds: clientDocumentIds,
         draft,
@@ -311,6 +335,7 @@ function createConverterRoutes({ client, config, auth, logger, fetchImpl }) {
         }))
       });
     } catch (error) {
+      attachDiagnostic(error);
       next(error);
     }
   });

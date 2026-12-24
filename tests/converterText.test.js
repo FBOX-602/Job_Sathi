@@ -73,8 +73,9 @@ function baseTables() {
   };
 }
 
-async function boot({ tables = baseTables() } = {}) {
-  const client = createFakeSupabase({ tables, users: USERS });
+async function boot({ tables = baseTables(), wrapClient } = {}) {
+  const fake = createFakeSupabase({ tables, users: USERS });
+  const client = wrapClient ? wrapClient(fake) : fake;
   const config = loadConfig({
     NODE_ENV: 'test',
     SUPABASE_URL: 'https://test-project.supabase.co',
@@ -329,4 +330,100 @@ test('only text and fields are persisted — no image bytes', async () => {
   } finally {
     await app.close();
   }
+});
+
+// ------------------------------------------------------------- resilience
+/**
+ * A schema mismatch or a failing constraint must never cost the customer their
+ * scan: the review is kept in memory and the reason is reported to the card.
+ */
+test('a database constraint error keeps the review instead of failing the scan', async () => {
+  const audio = (base) => ({
+    ...base,
+    from(table) {
+      if (table !== 'document_import_sessions') return base.from(table);
+      const refusal = {
+        data: null,
+        error: {
+          code: '23514',
+          message: 'new row violates check constraint "document_import_sessions_source_check"'
+        }
+      };
+      const chain = {
+        insert: () => chain,
+        select: () => chain,
+        single: async () => refusal,
+        then: (resolve) => resolve(refusal)
+      };
+      return chain;
+    }
+  });
+
+  const app = await boot({ wrapClient: audio });
+  try {
+    const { status, body } = await app.scan('user-token', [
+      { filename: 'nid.jpg', text: NID_TEXT, mimeType: 'image/jpeg' }
+    ]);
+    assert.equal(status, 201);
+    assert.equal(body.ok, true);
+    assert.equal(body.storage, 'memory');
+    assert.equal(body.storageWarning, '23514 document_import_sessions_source_check');
+    // The parsed fields still reach the review, which is the whole point.
+    assert.ok(Object.keys(body.draft.fields).length > 0);
+    assert.ok(Array.isArray(body.review) && body.review.length > 0);
+  } finally {
+    await app.close();
+  }
+});
+
+test('a broken parser cannot hide behind a generic 500', async () => {
+  const app = await boot();
+  const { errorHandler } = require('../lib/errors');
+  const header = {};
+  const res = {
+    headersSent: false,
+    setHeader: (key, value) => {
+      header[key] = value;
+    },
+    status(code) {
+      this.statusCode = code;
+      return this;
+    },
+    json(payload) {
+      this.payload = payload;
+      return this;
+    }
+  };
+  const failure = Object.assign(new Error('unexpected'), { diagnostic: 'db: 23503 sessions' });
+  errorHandler({ logger: silentLogger })(failure, { id: 'req-1', method: 'POST', originalUrl: '/api/converter/text' }, res, () => {});
+  assert.equal(res.statusCode, 500);
+  assert.equal(res.payload.code, 'internal_error');
+  assert.equal(res.payload.diagnostic, 'db: 23503 sessions');
+  // The raw message never reaches the browser.
+  assert.match(res.payload.error, /Something went wrong/);
+
+  // 4xx keeps its own message and gets no diagnostic.
+  const bad = Object.assign(new Error('আগে অন্তত একটি ডকুমেন্ট স্ক্যান করুন।'), {
+    status: 400,
+    code: 'documents_missing',
+    expose: true,
+    diagnostic: 'should not appear'
+  });
+  const res2 = {
+    headersSent: false,
+    setHeader: () => {},
+    status(code) {
+      this.statusCode = code;
+      return this;
+    },
+    json(payload) {
+      this.payload = payload;
+      return this;
+    }
+  };
+  errorHandler({ logger: silentLogger })(bad, { id: 'req-2', method: 'POST', originalUrl: '/api/converter/text' }, res2, () => {});
+  assert.equal(res2.statusCode, 400);
+  assert.equal(res2.payload.code, 'documents_missing');
+  assert.equal(res2.payload.diagnostic, undefined);
+  await app.close();
 });
