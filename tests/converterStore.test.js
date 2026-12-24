@@ -10,7 +10,7 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { createConverterStore, isMissingColumn, isMissingTable } = require('../lib/converterStore');
+const { createConverterStore, isMissingColumn, isMissingTable, describeDbError } = require('../lib/converterStore');
 
 const silentLogger = { debug() {}, info() {}, warn() {}, error() {}, child() { return silentLogger; } };
 
@@ -156,4 +156,37 @@ test('a confirmed scan keeps its applied keys on the full schema', async () => {
   assert.equal(updated.storage, 'database');
   assert.equal(state.session.status, 'confirmed');
   assert.deepEqual(state.session.applied_fields, ['nid']);
+});
+
+test('a failing constraint degrades to memory and names the constraint', async () => {
+  const refusal = {
+    data: null,
+    error: { code: '23514', message: 'new row violates check constraint "document_import_sessions_source_check"' }
+  };
+  const chain = {
+    insert: () => chain,
+    select: () => chain,
+    single: async () => refusal,
+    then: (resolve) => resolve(refusal)
+  };
+  const client = {
+    from: (table) => {
+      assert.equal(table, 'document_import_sessions');
+      return chain;
+    }
+  };
+
+  assert.equal(describeDbError(refusal.error), '23514 document_import_sessions_source_check');
+
+  const store = createConverterStore({ client, logger: silentLogger });
+  const { session, storage, warning } = await store.createSession({
+    userId: USER_ID,
+    status: 'review_required',
+    draft: { fields: { name: { value: 'মোঃ রহিম উদ্দিন' } } }
+  });
+
+  assert.equal(storage, 'memory');
+  assert.equal(warning, '23514 document_import_sessions_source_check');
+  assert.ok(session.id, 'the customer still gets a reviewable session');
+  assert.equal(session.draft.fields.name.value, 'মোঃ রহিম উদ্দিন');
 });

@@ -22,7 +22,7 @@
 
   // Bumped whenever the scanner ships, so a support screenshot proves which
   // build the customer's browser actually loaded (stale caches are common).
-  var VERSION = '20261227a';
+  var VERSION = '20261227b';
   var BASE = '/js/ocr/';
   var LANGS = 'ben+eng';
   var MAX_FILES = 10; // matches the /api/converter/text cap
@@ -238,10 +238,11 @@
     return '';
   }
 
-  function buildError(code, message, status) {
+  function buildError(code, message, status, diagnostic) {
     var error = new Error(message || code);
     error.code = code;
     error.status = status || 0;
+    error.diagnostic = diagnostic || '';
     return error;
   }
 
@@ -253,7 +254,7 @@
       } catch (error) {
         json = {};
       }
-      if (!res.ok) throw buildError(json.code || 'request_failed', json.error || '', res.status);
+      if (!res.ok) throw buildError(json.code || 'request_failed', json.error || '', res.status, json.diagnostic);
       return json;
     });
   }
@@ -540,6 +541,11 @@
           draft = payload;
           setBar(100);
           renderReview(payload);
+          // If the server could not keep the audit rows, say so instead of
+          // pretending the scan was stored.
+          if (payload && payload.storageWarning) {
+            writeDiag(checks, 'ডেটাবেসে সেভ হয়নি (' + payload.storageWarning + ') — রিভিউ ঠিকই কাজ করবে।');
+          }
         })
         .catch(function (error) {
           console.error('[ocr]', error && error.code, error && error.message);
@@ -555,7 +561,12 @@
           if (code === 'request_failed' && error.status === 429) message = ERROR_TEXT.rate_limited;
           if (code === 'request_failed' && error.status === 403) message = ERROR_TEXT.csrf_origin;
           say(message, 'error');
-          writeDiag(checks, code === 'ocr_assets_missing' ? '' : 'কোড: ' + (code || 'unknown') + (error && error.status ? ' (HTTP ' + error.status + ')' : ''));
+          var diagLine = code === 'ocr_assets_missing'
+            ? ''
+            : 'কোড: ' + (code || 'unknown') +
+              (error && error.status ? ' (HTTP ' + error.status + ')' : '') +
+              (error && error.diagnostic ? ' · ' + error.diagnostic : '');
+          writeDiag(checks, diagLine);
         })
         .then(function () {
           busy = false;
