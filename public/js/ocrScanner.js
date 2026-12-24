@@ -58,18 +58,30 @@
     }
   }
 
+  /**
+   * tesseract.js only downloads traineddata when `langPath` is an absolute
+   * http(s) URL — a relative path silently falls back to the IndexedDB cache
+   * and every scan dies with "Not found in cache". Always hand it a full URL.
+   */
+  function absoluteBase(base, origin) {
+    var prefix = String(base || BASE).replace(/^\/+|\/+$/g, '');
+    var host = origin ? String(origin).replace(/\/+$/, '') : '';
+    if (/^https?:/i.test(prefix)) return prefix + '/';
+    return (host ? host + '/' : '/') + prefix + '/';
+  }
+
   /** SIMD core is ~30% faster; the plain LSTM core is the fallback. */
   function corePathFor(base, hasSimd) {
-    var prefix = base || BASE;
+    var prefix = absoluteBase(base);
     return prefix + (hasSimd ? 'tesseract-core-simd-lstm.wasm.js' : 'tesseract-core-lstm.wasm.js');
   }
 
-  function workerOptions(base, hasSimd, onProgress) {
-    var prefix = base || BASE;
+  function workerOptions(base, hasSimd, onProgress, origin) {
+    var prefix = absoluteBase(base, origin);
     return {
       workerPath: prefix + 'worker.min.js',
-      corePath: corePathFor(prefix, hasSimd),
-      langPath: prefix,
+      corePath: prefix + (hasSimd ? 'tesseract-core-simd-lstm.wasm.js' : 'tesseract-core-lstm.wasm.js'),
+      langPath: prefix.replace(/\/+$/, ''),
       gzip: true,
       // Keep the language packs in IndexedDB: 4.3 MB on a slow phone is
       // expensive, and a second scan should not download them again.
@@ -86,8 +98,22 @@
     return label + where + (percent === null ? '' : ' — ' + percent + '%');
   }
 
-  function errorText(code, fallback) {
-    return ERROR_TEXT[code] || fallback || 'কিছু একটা সমস্যা হয়েছে — আবার চেষ্টা করুন।';
+  function errorText(code, fallback, raw) {
+    if (ERROR_TEXT[code]) return ERROR_TEXT[code];
+    var detail = String(raw || '');
+    if (/Network error while fetching/i.test(detail)) {
+      return 'OCR-এর ভাষার ডেটা নামানো যায়নি — ইন্টারনেট দেখে আবার চেষ্টা করুন।';
+    }
+    if (/Not found in cache/i.test(detail)) {
+      return 'OCR ভাষার ডেটা পাওয়া যায়নি — পেজ রিফ্রেশ করে আবার চেষ্টা করুন।';
+    }
+    if (/TesseractCore|importScripts|Worker|wasm|WebAssembly/i.test(detail)) {
+      return 'ব্রাউজার OCR ইঞ্জিন চালু করতে দেয়নি — Chrome-এ খুলে আবার চেষ্টা করুন।';
+    }
+    if (/Image could not be read/i.test(detail)) {
+      return 'ছবিটি পড়া যায়নি — JPG বা PNG ছবি দিন।';
+    }
+    return fallback || 'কিছু একটা সমস্যা হয়েছে — আবার চেষ্টা করুন।';
   }
 
   /** `<input type="date">` only accepts yyyy-mm-dd. */
@@ -220,6 +246,9 @@
     var engine = null;
     var busy = false;
     var draft = null;
+    var origin = (win.location && win.location.origin) || '';
+    var baseUrl = absoluteBase(BASE, origin);
+    var engineScript = null;
 
     function say(text, tone) {
       if (!statusEl) return;
@@ -254,15 +283,17 @@
       say('OCR প্রস্তুত হচ্ছে (প্রথমবার কিছুটা সময় লাগে)…');
       var start = win.Tesseract
         ? Promise.resolve()
-        : loadScript(BASE + 'tesseract.min.js').catch(function () {
-            throw buildError('ocr_unavailable', 'OCR engine failed to load');
-          });
+        : (engineScript = engineScript || loadScript(baseUrl + 'tesseract.min.js'))
+            .catch(function (error) {
+              engineScript = null;
+              throw error && error.code ? error : buildError('ocr_unavailable', 'OCR engine failed to load');
+            });
 
       return start
         .then(function () {
           if (!win.Tesseract) throw buildError('ocr_unavailable', 'OCR engine missing');
           var hasSimd = simdSupported(win.WebAssembly);
-          return win.Tesseract.createWorker(LANGS, 1, workerOptions(BASE, hasSimd, onProgress));
+          return win.Tesseract.createWorker(LANGS, 1, workerOptions(baseUrl, hasSimd, onProgress, origin));
         })
         .then(function (created) {
           engine = created;
@@ -389,12 +420,10 @@
           if (reviewEl) reviewEl.hidden = true;
           setBar(0);
           var code = error && error.code;
-          say(
-            errorText(code, code === 'request_failed' && error.status === 401
-              ? ERROR_TEXT.unauthorized
-              : 'কিছু একটা সমস্যা হয়েছে — আবার চেষ্টা করুন।'),
-            'error'
-          );
+          var fallback = code === 'request_failed' && error.status === 401
+            ? ERROR_TEXT.unauthorized
+            : 'কিছু একটা সমস্যা হয়েছে — আবার চেষ্টা করুন।';
+          say(errorText(code, fallback, error && error.message), 'error');
         })
         .then(function () {
           busy = false;
@@ -572,6 +601,7 @@
     MAX_FILES: MAX_FILES,
     MAX_BYTES: MAX_BYTES,
     MAX_SIDE: MAX_SIDE,
+    absoluteBase: absoluteBase,
     corePathFor: corePathFor,
     workerOptions: workerOptions,
     progressText: progressText,

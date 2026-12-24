@@ -71,8 +71,27 @@ test('the engine URLs point at the local folder', () => {
   assert.equal(OCR.corePathFor('/js/ocr/', false), '/js/ocr/tesseract-core-lstm.wasm.js');
   const options = OCR.workerOptions('/js/ocr/', true, () => {});
   assert.equal(options.workerPath, '/js/ocr/worker.min.js');
-  assert.equal(options.langPath, '/js/ocr/');
   assert.equal(options.gzip, true);
+});
+
+test('the language path is an absolute URL with no trailing slash', () => {
+  // tesseract.js only downloads traineddata for an http(s) langPath; a
+  // relative one silently reads the IndexedDB cache and fails the scan.
+  const options = OCR.workerOptions('/js/ocr/', true, () => {}, 'https://job-sathi.test');
+  assert.equal(options.langPath, 'https://job-sathi.test/js/ocr');
+  assert.equal(options.workerPath, 'https://job-sathi.test/js/ocr/worker.min.js');
+  assert.equal(options.corePath, 'https://job-sathi.test/js/ocr/tesseract-core-simd-lstm.wasm.js');
+  assert.match(options.langPath, /^https?:\/\/[^/]+\/js\/ocr$/);
+  assert.ok(!options.langPath.endsWith('/'), 'tesseract.js appends the slash itself');
+});
+
+test('engine failures are explained in Bangla, never as raw English', () => {
+  assert.match(OCR.errorText(undefined, '', 'Error: Not found in cache'), /ভাষার ডেটা/);
+  assert.match(OCR.errorText(undefined, '', 'Network error while fetching https://x/ben.traineddata.gz'), /ইন্টারনেট/);
+  assert.match(OCR.errorText(undefined, '', 'Failed to load TesseractCore'), /ব্রাউজার/);
+  const generic = OCR.errorText(undefined, '', 'boom');
+  assert.doesNotMatch(generic, /boom/);
+  assert.match(generic, /সমস্যা/);
 });
 
 // ------------------------------------------------------------------ helpers
