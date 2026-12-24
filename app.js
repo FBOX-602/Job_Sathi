@@ -46,6 +46,11 @@ const PUBLIC_FILES = new Set([
 
 const PUBLIC_JS_PREFIX = '/js/';
 
+// In-browser OCR assets (tesseract.js): worker + WASM cores + language data.
+// Served from the repo so the app never calls a CDN or a third-party OCR API.
+const OCR_PREFIX = '/js/ocr/';
+const OCR_ASSET_EXTENSIONS = /\.(js|wasm|gz)$/i;
+
 // Brand artwork (logo, favicons, preloader icon). Flat folder, image files only.
 const PUBLIC_ASSET_PREFIX = '/assets/brand/';
 const PUBLIC_ASSET_EXTENSIONS = /\.(png|ico|svg|webp)$/i;
@@ -55,6 +60,10 @@ function isAllowedPublicPath(requestPath) {
   if (requestPath.startsWith(PUBLIC_JS_PREFIX) && requestPath.endsWith('.js')) {
     // Block traversal and nested directories beyond one level.
     return !requestPath.includes('..') && requestPath.split('/').length <= 4;
+  }
+  if (requestPath.startsWith(OCR_PREFIX) && OCR_ASSET_EXTENSIONS.test(requestPath)) {
+    const rest = requestPath.slice(OCR_PREFIX.length);
+    return rest.length > 0 && !rest.includes('..') && !rest.includes('/');
   }
   if (requestPath.startsWith(PUBLIC_ASSET_PREFIX) && PUBLIC_ASSET_EXTENSIONS.test(requestPath)) {
     // Single flat folder: no traversal, no nested directories.
@@ -81,7 +90,10 @@ function buildContentSecurityPolicy(config) {
     objectSrc: ["'none'"],
     frameAncestors: ["'none'"],
     formAction: ["'self'"],
-    scriptSrc: ["'self'", 'https://cdnjs.cloudflare.com'], // jsPDF/html2canvas for invoice export
+    // 'wasm-unsafe-eval' lets the browser compile the local OCR engine.
+    scriptSrc: ["'self'", "'wasm-unsafe-eval'", 'https://cdnjs.cloudflare.com'], // jsPDF/html2canvas for invoice export
+    // tesseract.js runs inside a same-origin worker.
+    workerSrc: ["'self'", 'blob:'],
     styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
     fontSrc: ["'self'", 'https://fonts.gstatic.com'],
     // Product/Brand images: same origin, inline previews, and admin-supplied

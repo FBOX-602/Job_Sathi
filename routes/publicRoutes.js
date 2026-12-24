@@ -5,6 +5,7 @@
 const express = require('express');
 const { mapDbJobToFrontend, mapDbServiceToFrontend, mapPublicReview } = require('../lib/catalog');
 const { isCredentialCryptoConfigured } = require('../lib/credentialCrypto');
+const { ocrAssetStatus } = require('../lib/ocrAssets');
 
 /**
  * Publication rule, kept identical to the admin panel.
@@ -84,6 +85,8 @@ function createPublicRoutes({ client, anonClient, createAnonClient, config, driv
       maxItemsPerOrder: config.orders.maxItemsPerOrder,
       // The scanner UI only appears when a converter service is deployed.
       converterEnabled: Boolean(config.converter?.enabled),
+      // Browser OCR needs no server: only the vendored engine files.
+      documentScanEnabled: ocrAssetStatus().ready,
       converterMaxFiles: Math.min(10, Number(config.converter?.maxFiles) || 10)
     });
   });
@@ -94,7 +97,8 @@ function createPublicRoutes({ client, anonClient, createAnonClient, config, driv
       drive: drive?.isDriveConfigured?.(config) || false,
       sheets: sheets?.isSheetsConfigured?.(config) || false,
       credentialVault: isCredentialCryptoConfigured(config),
-      converter: Boolean(config.converter?.enabled)
+      converter: Boolean(config.converter?.enabled),
+      documentScan: ocrAssetStatus().ready
     };
 
     // Live probe of the self-hosted OCR service: one URL tells the operator
@@ -142,7 +146,8 @@ function createPublicRoutes({ client, anonClient, createAnonClient, config, driv
       checks,
       database: { readable: !databaseError, via: probe.via, probe: jobRows, error: databaseError },
       converter,
-      driveStatus
+      driveStatus,
+      documentScan: ocrAssetStatus()
     });
   });
 

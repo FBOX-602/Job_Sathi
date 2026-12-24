@@ -1,0 +1,264 @@
+'use strict';
+
+/**
+ * Browser-OCR path — `POST /api/converter/text`.
+ *
+ * The customer's phone reads the picture; the server only ever receives text.
+ * These tests lock that contract in:
+ *   - no token / no text / oversized text are rejected before any work
+ *   - the parser output is normalised (Bengali digits, ISO dates, GPA)
+ *   - conflicting documents are flagged instead of silently picked
+ *   - only catalogue fields survive, and no image bytes are stored
+ */
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { createApp } = require('../app');
+const { loadConfig } = require('../lib/config');
+const { createFakeSupabase } = require('./helpers/fakeSupabase');
+const { FIELD_GROUPS } = require('../lib/converter');
+
+const silentLogger = {
+  debug() {},
+  info() {},
+  warn() {},
+  error() {},
+  child() {
+    return silentLogger;
+  }
+};
+
+const USER_ID = '11111111-1111-4111-8111-111111111111';
+const USERS = { 'user-token': { id: USER_ID, email: 'user@example.com' } };
+
+const NID_TEXT = [
+  'জাতীয় পরিচয়পত্র',
+  'নাম: মোঃ রহিম উদ্দিন',
+  'পিতা: মোঃ করিম উদ্দিন',
+  'মাতা: মাছুমা বেগম',
+  'জন্ম তারিখ: ১৫/০৮/২০০২',
+  'জাতীয় পরিচয়পত্র নং: ১৯৯৮ ২৩৪৫ ৬৭'
+].join('\n');
+
+const SSC_TEXT = [
+  'Secondary School Certificate',
+  'Name: MD RAHIM UDDIN',
+  "Father's Name: MD KARIM UDDIN",
+  'Board: Dhaka',
+  'Roll No: 123456',
+  'GPA: ৪.৮৩',
+  'Passing Year: ২০১৮'
+].join('\n');
+
+function baseTables() {
+  return {
+    profiles: [
+      {
+        id: USER_ID,
+        full_name: '',
+        mobile_number: '',
+        date_of_birth: null,
+        nid_number: '',
+        gender: '',
+        application_data: { extraNotes: 'আগের নোট' }
+      }
+    ],
+    client_documents: [],
+    job_circulars: [],
+    service_packages: [],
+    payment_orders: [],
+    notifications: [],
+    admin_activity_logs: [],
+    admin_users: []
+  };
+}
+
+async function boot({ tables = baseTables() } = {}) {
+  const client = createFakeSupabase({ tables, users: USERS });
+  const config = loadConfig({
+    NODE_ENV: 'test',
+    SUPABASE_URL: 'https://test-project.supabase.co',
+    SUPABASE_ANON_KEY: 'anon-key',
+    SUPABASE_SERVICE_ROLE_KEY: 'service-role-key',
+    CREDENTIAL_ENCRYPTION_KEY: 'c'.repeat(64),
+    RATE_LIMIT_ENABLED: 'false',
+    CONVERTER_ENABLED: 'false'
+  });
+
+  // No converter service: the text path must never need one.
+  const app = createApp({
+    config,
+    client,
+    anonClient: client,
+    logger: silentLogger,
+    converterFetch: async () => {
+      throw new Error('the text path must not call the OCR service');
+    }
+  });
+
+  const server = await new Promise((resolve) => {
+    const instance = app.listen(0, '127.0.0.1', () => resolve(instance));
+  });
+  const base = `http://127.0.0.1:${server.address().port}`;
+
+  const call = async (path, { token, method = 'POST', body } = {}) => {
+    const response = await fetch(`${base}${path}`, {
+      method,
+      headers: {
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        ...(body ? { 'Content-Type': 'application/json' } : {})
+      },
+      body: body ? JSON.stringify(body) : undefined
+    });
+    const text = await response.text();
+    let json = null;
+    try {
+      json = text ? JSON.parse(text) : null;
+    } catch {
+      json = { raw: text };
+    }
+    return { status: response.status, body: json };
+  };
+
+  const scan = (token, documents) => call('/api/converter/text', { token, body: { documents } });
+
+  return { client, call, scan, close: () => new Promise((resolve) => server.close(resolve)) };
+}
+
+const CATALOGUE = new Set(FIELD_GROUPS.flatMap((group) => group.fields));
+
+// -------------------------------------------------------------------- guards
+test('text mode requires a signed-in customer', async () => {
+  const app = await boot();
+  try {
+    const { status, body } = await app.scan(null, [{ filename: 'nid.jpg', text: NID_TEXT }]);
+    assert.equal(status, 401);
+    assert.equal(body.code, 'invalid_token');
+  } finally {
+    await app.close();
+  }
+});
+
+test('empty text lists are rejected before parsing', async () => {
+  const app = await boot();
+  try {
+    const none = await app.scan('user-token', []);
+    assert.equal(none.status, 400);
+    assert.equal(none.body.code, 'documents_missing');
+
+    const blank = await app.scan('user-token', [{ filename: 'blank.jpg', text: '   ' }]);
+    assert.equal(blank.status, 400);
+    assert.equal(blank.body.code, 'no_text');
+  } finally {
+    await app.close();
+  }
+});
+
+test('oversized text is refused instead of being stored', async () => {
+  const app = await boot();
+  try {
+    const { status, body } = await app.scan('user-token', [
+      { filename: 'huge.jpg', text: 'ক'.repeat(20001) }
+    ]);
+    assert.equal(status, 400);
+    assert.equal(body.code, 'text_too_long');
+  } finally {
+    await app.close();
+  }
+});
+
+// -------------------------------------------------------------------- happy
+test('an NID photo becomes a review draft with normalised fields', async () => {
+  const app = await boot();
+  try {
+    const { status, body } = await app.scan('user-token', [{ filename: 'nid.jpg', text: NID_TEXT }]);
+    assert.equal(status, 201);
+    assert.equal(body.mode, 'browser-ocr');
+    assert.match(body.sessionId, /^[0-9a-f-]{36}$/);
+    assert.equal(body.status, 'review_required');
+
+    // Bengali digits and dates are normalised for the form inputs.
+    assert.equal(body.draft.fields.nid.value, '1998234567');
+    assert.equal(body.draft.fields.dob.value, '2002-08-15');
+    assert.equal(body.draft.fields.nameBn.value, 'মোঃ রহিম উদ্দিন');
+    assert.equal(body.draft.fields.fatherNameBn.value, 'মোঃ করিম উদ্দিন');
+
+    // Review view is grouped and labelled in Bangla for the UI.
+    const personal = body.review.find((group) => group.id === 'personal');
+    const nidRow = personal.fields.find((field) => field.key === 'nid');
+    assert.equal(nidRow.status, 'found');
+    assert.equal(nidRow.labelBn, 'জাতীয় পরিচয়পত্র নম্বর');
+    assert.equal(nidRow.suggested, '1998234567');
+
+    assert.equal(body.files.length, 1);
+    assert.equal(body.files[0].engine, 'browser-ocr');
+    assert.equal(body.files[0].documentType, 'nid');
+  } finally {
+    await app.close();
+  }
+});
+
+test('a certificate fills examination fields and drops unknown keys', async () => {
+  const app = await boot();
+  try {
+    const { body } = await app.scan('user-token', [{ filename: 'ssc.jpg', text: SSC_TEXT }]);
+    assert.equal(body.draft.fields.sscBoard.value, 'Dhaka');
+    assert.equal(body.draft.fields.sscYear.value, '2018');
+    assert.equal(body.draft.fields.sscResultOnly.value, '4.83');
+    assert.equal(body.draft.fields.name.value, 'MD RAHIM UDDIN');
+
+    for (const key of Object.keys(body.draft.fields)) {
+      assert.ok(CATALOGUE.has(key), `${key} must be a real profile field`);
+    }
+  } finally {
+    await app.close();
+  }
+});
+
+test('two documents with different names are flagged as a conflict', async () => {
+  const app = await boot();
+  try {
+    const { body } = await app.scan('user-token', [
+      { filename: 'ssc.jpg', text: SSC_TEXT },
+      { filename: 'cv.jpg', text: 'Curriculum Vitae\nName: MD KARIM UDDIN\nMobile: 01711223344' }
+    ]);
+    assert.equal(body.files.length, 2);
+    const { conflicts, fields } = body.draft;
+    assert.ok(fields.name, 'a conflicting value is still shown for review');
+    assert.equal(fields.name.status, 'conflict');
+    assert.ok(Array.isArray(conflicts.name));
+    assert.equal(conflicts.name.length, 2);
+    assert.deepEqual(
+      conflicts.name.map((item) => item.source).sort(),
+      ['cv.jpg', 'ssc.jpg']
+    );
+  } finally {
+    await app.close();
+  }
+});
+
+// ------------------------------------------------------------------ storage
+test('only text and fields are persisted — no image bytes', async () => {
+  const app = await boot();
+  try {
+    const { body } = await app.scan('user-token', [{ filename: 'nid.jpg', text: NID_TEXT }]);
+    const saved = app.client.__store.tables;
+    const sessions = saved.document_import_sessions || [];
+    const extractions = saved.document_extractions || [];
+    assert.equal(sessions.length, 1, 'a review session is kept for the audit trail');
+    assert.equal(sessions[0].status, 'review_required');
+    assert.equal(sessions[0].user_id, USER_ID);
+    assert.equal(sessions[0].id, body.sessionId);
+
+    assert.equal(extractions.length, 1);
+    assert.equal(extractions[0].engine, 'browser-ocr');
+    assert.equal(extractions[0].doc_type, 'nid');
+    assert.equal(extractions[0].extracted_text, NID_TEXT);
+    assert.equal(extractions[0].file_name, 'nid.jpg');
+    assert.equal(extractions[0].file_size, NID_TEXT.length, 'size records the text length, not a file');
+    assert.equal(extractions[0].mime_type, 'image/*');
+    assert.ok(!('file_path' in extractions[0]) && !('bytes' in extractions[0]), 'no image is stored');
+  } finally {
+    await app.close();
+  }
+});

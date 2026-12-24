@@ -94,8 +94,14 @@ test('scanner styles are themed with the site palette', () => {
   assert.match(css, /@media \(max-width: 620px\)/);
 });
 
-test('profile.html cache-busting points at the new script/style build', () => {
-  const version = "20261225b";
-  assert.match(html, new RegExp(`script\\.js\\?v=${version}`));
-  assert.match(html, new RegExp(`style\\.css\\?v=${version}`));
+test('every page points at the same script/style build', () => {
+  // One cache-bust value for the whole site: a half-bumped deploy leaves
+  // customers on a stale script.js next to a fresh style.css.
+  const versions = new Set();
+  for (const page of fs.readdirSync(PUBLIC_DIR).filter((file) => file.endsWith('.html'))) {
+    const text = fs.readFileSync(path.join(PUBLIC_DIR, page), 'utf8');
+    for (const match of text.matchAll(/(?:script\.js|style\.css)\?v=([0-9a-z]+)/g)) versions.add(match[1]);
+  }
+  assert.deepEqual([...versions], ['20261226a']);
+  assert.match(html, /script\.js\?v=20261226a/);
 });

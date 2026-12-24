@@ -52,10 +52,10 @@ TYPE_HINTS = {
 
 # Labels are listed most-specific first so "Father's Name" never matches "Name".
 LABELS = {
-    "fatherNameBn": ["পিতার নাম"],
-    "fatherName": ["father's name", "fathers name", "father name"],
-    "motherNameBn": ["মাতার নাম"],
-    "motherName": ["mother's name", "mothers name", "mother name"],
+    "fatherNameBn": ["পিতার নাম", "পিতা"],
+    "fatherName": ["father's name", "fathers name", "father name", "father"],
+    "motherNameBn": ["মাতার নাম", "মাতা"],
+    "motherName": ["mother's name", "mothers name", "mother name", "mother"],
     "spouseName": ["spouse's name", "spouse name", "স্বামীর নাম", "স্ত্রীর নাম"],
     "nameBn": ["নাম (বাংলা)", "বাংলায় নাম", "নাম"],
     "name": ["name in english", "applicant's name", "applicant name", "full name", "name"],
@@ -86,6 +86,7 @@ NAME_BLOCKERS = ["father", "mother", "spouse", "husband", "wife", "পিতা"
 
 DATE_RE = re.compile(r"(\d{1,2}[-/.]\d{1,2}[-/.]\d{4}|\d{4}[-/.]\d{1,2}[-/.]\d{1,2}|\d{1,2}\s+[A-Za-z\u0980-\u09FF]+\s*,?\s*\d{4})")
 NID_RE = re.compile(r"\b(\d{17}|\d{13}|\d{10})\b")
+BENGALI_RE = re.compile(r"[\u0980-\u09FF]")
 PHONE_RE = re.compile(r"(?:\+?88)?0?1[3-9]\d{8}")
 EMAIL_RE = re.compile(r"[\w.+-]+@[\w-]+\.[\w.-]+")
 
@@ -178,6 +179,14 @@ def parse_document(text: str, filename: str = "") -> Dict[str, object]:
     if mother_bn:
         fields["motherNameBn"] = _field(nz.clean_name(mother_bn), "found", 0.9, src)
 
+    # Bangladeshi documents print one name in one script. A Latin-script name
+    # belongs in the English field even when the label was the Bangla one.
+    for bn_key, en_key in (("nameBn", "name"), ("fatherNameBn", "fatherName"), ("motherNameBn", "motherName")):
+        bn_field = fields.get(bn_key)
+        if bn_field and en_key not in fields and not BENGALI_RE.search(str(bn_field["value"])):
+            fields[en_key] = {**bn_field, "confidence": round(min(float(bn_field["confidence"]), 0.85), 2)}
+            del fields[bn_key]
+
     # ------------------------------------------------------------- dates
     dob_raw, dob_src = _label_value(lines, LABELS["dob"], max_len=40)
     dob = nz.normalize_date(dob_raw) if dob_raw else None
@@ -208,6 +217,8 @@ def parse_document(text: str, filename: str = "") -> Dict[str, object]:
                     break
     if nid_value:
         fields["nid"] = _field(nid_value, "found", 0.9, src)
+    elif nid:
+        warnings.append("NID নম্বরটি ১০, ১৩ বা ১৭ সংখ্যার মনে হচ্ছে না — হাতে মিলিয়ে নিন।")
 
     birth_reg, src = _label_value(lines, LABELS["birthReg"], max_len=40)
     birth_reg_value = nz.normalize_nid(birth_reg) if birth_reg else ""
@@ -237,7 +248,10 @@ def parse_document(text: str, filename: str = "") -> Dict[str, object]:
     # ------------------------------------------------------- education
     institution = _extract_institution(lines)
     board_raw, board_src = _label_value(lines, LABELS["sscBoard"], max_len=40)
-    board = nz.normalize_board(board_raw) if board_raw else nz.normalize_board(flat)
+    board_labeled = nz.normalize_board(board_raw) if board_raw else ""
+    # Only trust a bare board name when the text really talks about a board,
+    # otherwise an NID would "find" a board in an unrelated line of text.
+    board = board_labeled or (nz.normalize_board(flat) if re.search(r"board|বোর্ড", flat, re.I) else "")
     gpa_raw, gpa_src = _label_value(lines, LABELS["sscResultOnly"], max_len=30)
     gpa = nz.normalize_gpa(gpa_raw) if gpa_raw else ""
     year_raw, year_src = _label_value(lines, LABELS["sscYear"], max_len=40)
@@ -285,7 +299,7 @@ def parse_document(text: str, filename: str = "") -> Dict[str, object]:
             fields["expOrganization"] = _field(organization, "found", 0.8, src)
 
     # --------------------------------------------------------- warnings
-    if not fields:
+    if not fields and not warnings:
         warnings.append("এই ডকুমেন্ট থেকে কোনো তথ্য পাওয়া যায়নি — টেক্সট পরিষ্কার কিনা দেখুন।")
     if doc_type == "other" and not level and not fields:
         warnings.append("ডকুমেন্টের ধরন শনাক্ত করা যায়নি।")

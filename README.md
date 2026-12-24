@@ -69,7 +69,15 @@ Every variable is documented in `.env.example`. The essentials:
 | `ENABLE_GOOGLE_SHEETS` + `GOOGLE_SHEET_ID` | optional | Admin Sheet mirror |
 | `CONVERTER_SERVICE_URL` + `CONVERTER_INTERNAL_SECRET` | optional | Self-hosted offline document scanner (see `docs/HANDOFF_DOC_CONVERTER.md`) |
 
-Uploads failing? Open `/api/healthz` and follow `docs/TROUBLESHOOTING_UPLOADS.md`.
+**Document → form autofill needs no configuration at all.** The scanner runs in the
+customer's browser (tesseract.js, `ben`+`eng`, served from `public/js/ocr/`), so the
+uploaded photo never leaves the device — only the recognised text is posted to
+`/api/converter/text`. See `docs/OCR_IN_BROWSER.md`; refresh the vendored engine with
+`npm run ocr:vendor`.
+
+`/api/healthz` reports `documentScan.ready` (browser OCR assets) and `driveStatus`.
+
+Uploads failing? Open `/api/healthz`, run `npm run drive-check`, and follow `docs/TROUBLESHOOTING_UPLOADS.md` (fresh OAuth setup: `docs/SETUP_GOOGLE_DRIVE.md`).
 
 Generate the encryption key:
 

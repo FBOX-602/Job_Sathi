@@ -61,6 +61,9 @@ npm run drive-check
 | `accessNotConfigured` | Google Cloud প্রজেক্টে **Drive API** চালু নেই | APIs & Services → Library → Google Drive API → Enable |
 | `ENOTFOUND` / `ETIMEDOUT` | নেটওয়ার্ক/ফায়ারওয়াল | হোস্ট থেকে `googleapis.com`-এ যাওয়া যায় কি না দেখুন |
 
+> সম্পূর্ণ নতুন OAuth client / নতুন Google Cloud project বানিয়ে সব কিছু আপডেট করতে চাইলে
+> ধাপে ধাপে গাইড: **`docs/SETUP_GOOGLE_DRIVE.md`**।
+
 ### `invalid_grant` কেন হঠাৎ হয়?
 Google Cloud → OAuth consent screen যদি **Testing** অবস্থায় থাকে, তাহলে refresh token
 **৭ দিন পরেই** মেয়াদ শেষ হয় — ঠিক এটাই “আগে কাজ করত, এখন আর করছে না”র সবচেয়ে বড় কারণ।

@@ -1,0 +1,139 @@
+'use strict';
+
+/**
+ * The JavaScript twin of services/doc-converter/app/parser.py.
+ * Same fixtures as the pytest suite, so browser OCR and the Python service
+ * produce the same profile values.
+ */
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const parser = require('../lib/textParser');
+
+const SSC_EN = `SECONDARY SCHOOL CERTIFICATE
+BOARD OF INTERMEDIATE AND SECONDARY EDUCATION, DHAKA
+Name: MD OMAR FARUK
+Father's Name: MD ABDUL KARIM
+Mother's Name: MST RAHIMA BEGUM
+Date of Birth: 12/05/2002
+Institute: Dhaka Collegiate School
+Roll No: 123456
+Group: Science
+GPA: 5.00
+Passing Year: 2018
+Board: Dhaka`;
+
+const NID_BN = `গণপ্রজাতন্ত্রী বাংলাদেশ সরকার
+জাতীয় পরিচয়পত্র
+নাম: মো. ওমর ফারুক
+পিতার নাম: মো. আব্দুল করিম
+মাতার নাম: মোছাঃ রহিমা বেগম
+জন্ম তারিখ: ১২ মে ২০০২
+জাতীয় পরিচয়পত্র নং: ১৯৯০ ১২৩৪ ৫৬৭৮৯
+লিঙ্গ: পুরুষ`;
+
+const CV_EN = `CURRICULUM VITAE
+Name: MD OMAR FARUK
+Email: omar@example.com
+Mobile No: 01712-345678
+Designation: Junior Officer
+Organization: ABC Limited`;
+
+test('normalisers: Bengali digits, dates, GPA, board, gender, phone, NID', () => {
+  assert.equal(parser.bnToEn('১২৩৪৫৬৭৮৯০'), '1234567890');
+  assert.equal(parser.normalizeDate('১২ মে ২০০২'), '2002-05-12');
+  assert.equal(parser.normalizeDate('12/05/2002'), '2002-05-12');
+  assert.equal(parser.normalizeDate('May 12, 1998'), '1998-05-12');
+  assert.equal(parser.normalizeDate('31/02/2000'), null, 'impossible date is rejected');
+  assert.equal(parser.normalizeGpa('GPA: ৫.০০'), '5.00');
+  assert.equal(parser.normalizeGpa('GPA 5'), '5.00');
+  assert.equal(parser.normalizeGpa('9.5'), null);
+  assert.equal(parser.normalizeBoard('Dhaka'), 'Dhaka');
+  assert.equal(parser.normalizeBoard('চট্টগ্রাম'), 'Chattogram');
+  assert.equal(parser.normalizeGender('পুরুষ'), 'Male');
+  assert.equal(parser.normalizeGender('female'), 'Female');
+  assert.equal(parser.normalizeMobile('+880 1712-345678'), '01712345678');
+  assert.equal(parser.normalizeNid('১৯৯০ ১২৩৪ ৫৬৭৮৯'), '1990123456789');
+  assert.equal(parser.normalizeNid('12345'), '');
+});
+
+test('SSC certificate: name, parents, exam details are found', () => {
+  const result = parser.parseDocument(SSC_EN, 'ssc.png');
+  const fields = result.fields;
+
+  assert.equal(fields.name.value, 'MD OMAR FARUK');
+  assert.equal(fields.fatherName.value, 'MD ABDUL KARIM');
+  assert.equal(fields.motherName.value, 'MST RAHIMA BEGUM');
+  assert.equal(fields.dob.value, '2002-05-12');
+  assert.equal(fields.sscYear.value, '2018');
+  assert.equal(fields.sscResultOnly.value, '5.00');
+  assert.equal(fields.sscBoard.value, 'Dhaka');
+  assert.equal(fields.sscGroup.value, 'Science');
+  assert.equal(fields.sscRoll.value, '123456');
+  assert.equal(fields.sscExam.value, 'SSC');
+  assert.match(fields.institutionNote.value, /^Dhaka Collegiate/);
+  for (const entry of Object.values(fields)) {
+    assert.ok(['found', 'review'].includes(entry.status));
+  }
+});
+
+test('NID: Bangla labels, Bangla digits, gender', () => {
+  const result = parser.parseDocument(NID_BN, 'nid.png');
+  assert.equal(result.documentType, 'nid');
+  assert.equal(result.fields.nameBn.value, 'মো. ওমর ফারুক');
+  assert.equal(result.fields.fatherNameBn.value, 'মো. আব্দুল করিম');
+  assert.equal(result.fields.motherNameBn.value, 'মোছাঃ রহিমা বেগম');
+  assert.equal(result.fields.dob.value, '2002-05-12');
+  assert.equal(result.fields.gender.value, 'Male');
+  assert.equal(result.fields.nid.value, '1990123456789');
+});
+
+test("applicant name is never taken from the father's line", () => {
+  const result = parser.parseDocument("Father's Name: MD ABDUL KARIM\nMother's Name: MST RAHIMA", 'x.png');
+  assert.equal(result.fields.name, undefined);
+  assert.equal(result.fields.fatherName.value, 'MD ABDUL KARIM');
+});
+
+test('CV: contact details and experience', () => {
+  const result = parser.parseDocument(CV_EN, 'cv.png');
+  assert.equal(result.documentType, 'cv');
+  assert.equal(result.fields.phone.value, '01712345678');
+  assert.equal(result.fields.email.value, 'omar@example.com');
+  assert.equal(result.fields.expDesignation.value, 'Junior Officer');
+  assert.equal(result.fields.expOrganization.value, 'ABC Limited');
+});
+
+test('two documents disagreeing on the date produce a conflict', () => {
+  const first = parser.parseDocument(SSC_EN, 'ssc.png');
+  const second = parser.parseDocument(NID_BN.replace('২০০২', '২০০১'), 'nid.png');
+  const merged = parser.mergeDocuments([first, second], ['ssc.png', 'nid.png']);
+
+  assert.equal(merged.fields.dob.status, 'conflict');
+  assert.ok(merged.conflicts.dob.length >= 2, 'both values are offered for review');
+  assert.ok(merged.fields.dob.value, 'a value is still suggested');
+  assert.equal(merged.fields.fatherNameBn.status, 'found');
+  assert.equal(merged.parserVersion, parser.PARSER_VERSION);
+});
+
+test('agreement between documents raises confidence instead of conflicting', () => {
+  const a = parser.parseDocument(SSC_EN, 'a.png');
+  const b = parser.parseDocument(SSC_EN, 'b.png');
+  const merged = parser.mergeDocuments([a, b], ['a.png', 'b.png']);
+  assert.equal(merged.fields.name.value, 'MD OMAR FARUK');
+  assert.ok(merged.fields.name.confidence > 0.95);
+  assert.deepEqual(merged.conflicts, {});
+});
+
+test('empty or unreadable text is honest about it', () => {
+  const result = parser.parseDocument('', 'blank.png');
+  assert.deepEqual(result.fields, {});
+  assert.ok(result.warnings.length > 0);
+  assert.equal(result.documentType, 'other');
+});
+
+test('parser does not invent fields from random words', () => {
+  const result = parser.parseDocument('আবহাওয়ার খবর\nআজ বৃষ্টি হবে', 'news.png');
+  assert.equal(result.fields.name, undefined);
+  assert.equal(result.fields.phone, undefined);
+  assert.equal(result.fields.dob, undefined);
+});

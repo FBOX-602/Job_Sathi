@@ -673,3 +673,24 @@ test('healthz reports an expired Drive token without breaking the site', async (
     await app.close();
   }
 });
+
+test('drive errors keep the machine-readable reason, not just the HTTP status', () => {
+  const { describeDriveError } = require('../lib/driveStorage');
+  const expired = Object.assign(new Error('invalid_grant'), {
+    code: 400,
+    response: { status: 400, data: { error: 'invalid_grant', error_description: 'Token has been expired or revoked.' } }
+  });
+  const detail = describeDriveError(expired);
+  assert.equal(detail.reason, 'invalid_grant');
+  assert.equal(detail.status, 400);
+  assert.equal(detail.description, 'Token has been expired or revoked.');
+  assert.match(detail.summary, /400 invalid_grant/);
+
+  const quota = Object.assign(new Error('quota'), {
+    code: 403,
+    response: { status: 403, data: { error: { message: 'The user has exceeded their Drive storage quota' } } }
+  });
+  assert.match(describeDriveError(quota).reason, /quota/i);
+
+  assert.equal(describeDriveError(new Error('socket hang up')).summary, 'socket hang up');
+});

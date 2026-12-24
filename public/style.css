@@ -5849,3 +5849,244 @@ footer {
     grid-template-columns: 1fr;
   }
 }
+
+/* ---------------------------------------------------------- document scan
+   In-browser OCR panel on the profile page: customer photos never leave the
+   device, so the card leans on the site's own palette (deep green + lime). */
+.ocr-scan-card {
+  background: #fff;
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 15px;
+  padding: 24px 27px;
+  box-shadow: 0 20px 55px #00180f30;
+}
+
+.ocr-scan-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px 26px;
+  align-items: flex-start;
+  justify-content: space-between;
+}
+
+.ocr-scan-head h3 {
+  margin: 8px 0 8px;
+  font-size: 23px;
+  color: var(--green);
+}
+
+.ocr-scan-head p {
+  margin: 0;
+  max-width: 620px;
+  font-size: 13.5px;
+  line-height: 1.75;
+  color: var(--muted);
+}
+
+.ocr-scan-head p b {
+  color: var(--green2);
+}
+
+.ocr-scan-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.ocr-scan-actions .btn {
+  padding: 11px 18px;
+  font-size: 13px;
+}
+
+.ocr-progress {
+  height: 6px;
+  margin-top: 18px;
+  border-radius: 999px;
+  background: #eef2ea;
+  overflow: hidden;
+}
+
+.ocr-progress span {
+  display: block;
+  height: 100%;
+  width: 0;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--green2), var(--lime));
+  transition: width .25s ease;
+}
+
+.ocr-status {
+  margin: 11px 0 0;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.ocr-status[data-tone="error"] {
+  color: #b43535;
+}
+
+.ocr-status[data-tone="warn"] {
+  color: #9a6b12;
+}
+
+.ocr-status[data-tone="ok"] {
+  color: var(--green2);
+  font-weight: 600;
+}
+
+.ocr-review {
+  margin-top: 18px;
+  border-top: 1px dashed var(--line);
+  padding-top: 16px;
+}
+
+.ocr-review-lead,
+.ocr-empty {
+  margin: 0 0 12px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.ocr-group {
+  margin-bottom: 14px;
+}
+
+.ocr-group h4 {
+  margin: 0 0 7px;
+  font-size: 12.5px;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  color: var(--green2);
+}
+
+.ocr-row {
+  display: grid;
+  grid-template-columns: 22px 1fr;
+  gap: 10px;
+  align-items: start;
+  padding: 9px 11px;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  margin-bottom: 7px;
+  cursor: pointer;
+}
+
+.ocr-row:hover {
+  border-color: #c9ef83;
+  background: #fbfdf5;
+}
+
+.ocr-row input[type="checkbox"] {
+  margin-top: 6px;
+  accent-color: var(--green);
+}
+
+.ocr-row-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  align-items: center;
+  font-size: 12.5px;
+}
+
+.ocr-badge {
+  font-style: normal;
+  font-size: 10.5px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #eef2ea;
+  color: var(--muted);
+}
+
+.ocr-badge-found {
+  background: #e7f6ec;
+  color: #1c7a44;
+}
+
+.ocr-badge-review {
+  background: #fdf3dc;
+  color: #96680f;
+}
+
+.ocr-badge-conflict {
+  background: #fde8e8;
+  color: #a92f2f;
+}
+
+.ocr-value {
+  width: 100%;
+  margin-top: 7px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  font-size: 13px;
+  font-family: inherit;
+  color: var(--ink);
+  background: #fcfdfa;
+}
+
+.ocr-alt {
+  display: block;
+  margin-top: 5px;
+  font-size: 11.5px;
+  line-height: 1.65;
+  color: var(--muted);
+}
+
+.ocr-warn {
+  margin: 10px 0 0;
+  padding: 10px 12px;
+  border-radius: 11px;
+  background: #fdf3dc;
+  color: #8a5f0d;
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+.ocr-privacy {
+  margin: 12px 0 0;
+  font-size: 11.5px;
+  color: var(--muted);
+}
+
+.ocr-review-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 14px;
+}
+
+.ocr-review-actions .btn {
+  padding: 11px 20px;
+  font-size: 13px;
+}
+
+.ocr-save-hint {
+  margin: 12px 0 0;
+  padding: 11px 14px;
+  border-radius: 11px;
+  background: #eef7dc;
+  color: var(--green);
+  font-size: 12.5px;
+}
+
+.ocr-filled {
+  border-color: #7bc47f !important;
+  background: #f4fbef !important;
+}
+
+@media (max-width: 640px) {
+  .ocr-scan-card {
+    padding: 19px;
+  }
+
+  .ocr-scan-actions,
+  .ocr-review-actions {
+    width: 100%;
+  }
+
+  .ocr-scan-actions .btn,
+  .ocr-review-actions .btn {
+    flex: 1;
+  }
+}

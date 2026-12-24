@@ -1,0 +1,586 @@
+/**
+ * In-browser document scanner: reads NID / birth certificate / certificate /
+ * CV photos with tesseract.js and fills the profile form.
+ *
+ * Everything (image, OCR engine, language data) stays on the customer's device —
+ * only the recognised text is posted to `/api/converter/text`, and the server
+ * keeps the extracted fields, never the picture.
+ *
+ * No build step, no CDN: the engine, its WASM core and the `ben`/`eng`
+ * language data are served from `/js/ocr/`.
+ *
+ * UMD so the pure helpers can be unit tested from Node.
+ */
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) {
+    module.exports = factory();
+  } else {
+    root.JobSathiOcr = factory();
+  }
+})(typeof globalThis !== 'undefined' ? globalThis : this, function () {
+  'use strict';
+
+  var BASE = '/js/ocr/';
+  var LANGS = 'ben+eng';
+  var MAX_FILES = 6;
+  var MAX_BYTES = 8 * 1024 * 1024;
+  var MAX_SIDE = 1800;
+
+  // wasm-feature-detect's SIMD probe: 1-byte module using v128 ops.
+  var SIMD_PROBE = [
+    0, 97, 115, 109, 1, 0, 0, 0, 1, 5, 1, 96, 0, 1, 123, 3, 2, 1, 0, 10, 10, 1, 8, 0, 65, 0, 253, 15, 253, 98, 11
+  ];
+
+  var STATUS_TEXT = {
+    'loading tesseract core': 'OCR ইঞ্জিন প্রস্তুত হচ্ছে',
+    'initializing tesseract': 'OCR ইঞ্জিন চালু হচ্ছে',
+    'loading language traineddata': 'বাংলা ও ইংরেজি ভাষা ডেটা লোড হচ্ছে',
+    'initializing api': 'ভাষা সেট করা হচ্ছে',
+    'recognizing text': 'টেক্সট পড়া হচ্ছে'
+  };
+
+  var ERROR_TEXT = {
+    documents_missing: 'আগে অন্তত একটি ছবি দিন।',
+    too_many_files: 'একবারে সর্বোচ্চ ' + MAX_FILES + 'টি ছবি দেওয়া যাবে।',
+    file_too_large: 'ছবিটি অনেক বড় — ৮ MB-এর কম ছবি দিন।',
+    text_too_long: 'খুব বেশি টেক্সট — কয়েকটি ছবি দিয়ে আবার চেষ্টা করুন।',
+    no_text: 'ছবি থেকে কোনো লেখা পাওয়া যায়নি — ভালো আলোয় সোজা করে আবার তুলুন।',
+    unauthorized: 'আগে Google দিয়ে সাইন-ইন করুন।',
+    ocr_unavailable: 'এই ব্রাউজারে OCR চালু করা যায়নি। Chrome বা নতুন ব্রাউজার দিয়ে চেষ্টা করুন।'
+  };
+
+  function simdSupported(wasm) {
+    try {
+      if (!wasm || typeof wasm.validate !== 'function') return false;
+      return Boolean(wasm.validate(new Uint8Array(SIMD_PROBE)));
+    } catch (error) {
+      return false;
+    }
+  }
+
+  /** SIMD core is ~30% faster; the plain LSTM core is the fallback. */
+  function corePathFor(base, hasSimd) {
+    var prefix = base || BASE;
+    return prefix + (hasSimd ? 'tesseract-core-simd-lstm.wasm.js' : 'tesseract-core-lstm.wasm.js');
+  }
+
+  function workerOptions(base, hasSimd, onProgress) {
+    var prefix = base || BASE;
+    return {
+      workerPath: prefix + 'worker.min.js',
+      corePath: corePathFor(prefix, hasSimd),
+      langPath: prefix,
+      gzip: true,
+      // Keep the language packs in IndexedDB: 4.3 MB on a slow phone is
+      // expensive, and a second scan should not download them again.
+      cacheMethod: 'write',
+      logger: typeof onProgress === 'function' ? onProgress : undefined
+    };
+  }
+
+  function progressText(message, index, total) {
+    var info = message || {};
+    var label = STATUS_TEXT[info.status] || 'ছবি প্রসেস হচ্ছে';
+    var percent = typeof info.progress === 'number' ? Math.round(info.progress * 100) : null;
+    var where = total > 1 && index ? ' (' + index + '/' + total + ')' : '';
+    return label + where + (percent === null ? '' : ' — ' + percent + '%');
+  }
+
+  function errorText(code, fallback) {
+    return ERROR_TEXT[code] || fallback || 'কিছু একটা সমস্যা হয়েছে — আবার চেষ্টা করুন।';
+  }
+
+  /** `<input type="date">` only accepts yyyy-mm-dd. */
+  function dateValue(value) {
+    var text = String(value || '').trim();
+    return /^\d{4}-\d{2}-\d{2}$/.test(text) ? text : '';
+  }
+
+  /**
+   * Write extracted fields into the real form.
+   * Only empty inputs are written: an answer the customer already typed is
+   * never overwritten, and blank values are never written.
+   */
+  function fillForm(form, fields) {
+    var result = { filled: [], kept: [], unknown: [] };
+    if (!form || !fields) return result;
+    Object.keys(fields).forEach(function (key) {
+      var entry = fields[key];
+      var value = entry && typeof entry === 'object' ? entry.value : entry;
+      value = value === undefined || value === null ? '' : String(value).trim();
+      var element = form.elements ? form.elements[key] : null;
+      // Radio groups come back as a collection; a <select> has a .length too.
+      var grouped = element && element.tagName !== 'SELECT' && element.length > 1;
+      if (!element || grouped) {
+        result.unknown.push(key);
+        return;
+      }
+      if (!value || element.disabled || element.type === 'hidden' || element.type === 'checkbox') return;
+
+      if (element.tagName === 'SELECT') {
+        var matched = '';
+        for (var i = 0; i < element.options.length; i += 1) {
+          var option = element.options[i];
+          var text = String(option.textContent || '').trim();
+          if (
+            option.value.toLowerCase() === value.toLowerCase() ||
+            text.toLowerCase() === value.toLowerCase() ||
+            text.toLowerCase().indexOf(value.toLowerCase()) === 0
+          ) {
+            matched = option.value;
+            break;
+          }
+        }
+        if (!matched) {
+          result.unknown.push(key);
+          return;
+        }
+        var currentSelect = String(element.value || '');
+        if (currentSelect && currentSelect !== matched) {
+          result.kept.push(key);
+          return;
+        }
+        element.value = matched;
+      } else if (element.type === 'date') {
+        var iso = dateValue(value);
+        if (!iso) {
+          result.unknown.push(key);
+          return;
+        }
+        if (element.value && element.value !== iso) {
+          result.kept.push(key);
+          return;
+        }
+        element.value = iso;
+      } else {
+        if (String(element.value || '').trim() && element.value.trim() !== value) {
+          result.kept.push(key);
+          return;
+        }
+        element.value = value;
+      }
+
+      element.setAttribute('data-ocr-filled', '1');
+      element.classList.add('ocr-filled');
+      result.filled.push(key);
+    });
+    return result;
+  }
+
+  function statusBadge(status) {
+    if (status === 'found') return { key: 'found', text: 'পাওয়া গেছে' };
+    if (status === 'conflict') return { key: 'conflict', text: 'দুই ডকুমেন্টে আলাদা' };
+    if (status === 'review') return { key: 'review', text: 'যাচাই করুন' };
+    return { key: 'missing', text: 'পাওয়া যায়নি' };
+  }
+
+  /** Only images we can decode in a canvas. */
+  function acceptFile(file) {
+    if (!file) return 'invalid_signature';
+    if (file.size > MAX_BYTES) return 'file_too_large';
+    var type = String(file.type || '');
+    if (type && !/^image\/(jpeg|jpg|png|webp|bmp)$/i.test(type)) return 'unsupported_type';
+    return '';
+  }
+
+  function buildError(code, message, status) {
+    var error = new Error(message || code);
+    error.code = code;
+    error.status = status || 0;
+    return error;
+  }
+
+  function parseJsonResponse(res) {
+    return res.text().then(function (body) {
+      var json = {};
+      try {
+        json = body ? JSON.parse(body) : {};
+      } catch (error) {
+        json = {};
+      }
+      if (!res.ok) throw buildError(json.code || 'request_failed', json.error || '', res.status);
+      return json;
+    });
+  }
+
+  /** Browser-only part: lazy engine load, image clean-up, OCR, POST, fill. */
+  function mount(win, doc) {
+    var card = doc.getElementById('ocrScanCard');
+    if (!card) return null;
+
+    var input = doc.getElementById('ocrScanInput');
+    var pick = doc.getElementById('ocrPickBtn');
+    var statusEl = doc.getElementById('ocrScanStatus');
+    var bar = doc.getElementById('ocrScanBar');
+    var reviewEl = doc.getElementById('ocrScanReview');
+    var applyBtn = doc.getElementById('ocrScanApply');
+    var resetBtn = doc.getElementById('ocrScanReset');
+    var hintEl = doc.getElementById('ocrScanSaveHint');
+    var form = doc.getElementById('profileForm');
+    var engine = null;
+    var busy = false;
+    var draft = null;
+
+    function say(text, tone) {
+      if (!statusEl) return;
+      statusEl.hidden = !text;
+      statusEl.textContent = text || '';
+      statusEl.setAttribute('data-tone', tone || '');
+    }
+
+    function setBar(percent) {
+      if (!bar) return;
+      bar.style.width = Math.max(0, Math.min(100, percent)) + '%';
+    }
+
+    function loadScript(src) {
+      return new Promise(function (resolve, reject) {
+        var tag = doc.createElement('script');
+        tag.src = src;
+        tag.async = true;
+        tag.onload = resolve;
+        tag.onerror = function () {
+          reject(buildError('ocr_unavailable', 'OCR engine failed to load'));
+        };
+        doc.head.appendChild(tag);
+      });
+    }
+
+    function ensureEngine(onProgress) {
+      if (engine) {
+        if (engine.setLogger) engine.setLogger(onProgress);
+        return Promise.resolve(engine);
+      }
+      say('OCR প্রস্তুত হচ্ছে (প্রথমবার কিছুটা সময় লাগে)…');
+      var start = win.Tesseract
+        ? Promise.resolve()
+        : loadScript(BASE + 'tesseract.min.js').catch(function () {
+            throw buildError('ocr_unavailable', 'OCR engine failed to load');
+          });
+
+      return start
+        .then(function () {
+          if (!win.Tesseract) throw buildError('ocr_unavailable', 'OCR engine missing');
+          var hasSimd = simdSupported(win.WebAssembly);
+          return win.Tesseract.createWorker(LANGS, 1, workerOptions(BASE, hasSimd, onProgress));
+        })
+        .then(function (created) {
+          engine = created;
+          return created;
+        })
+        .catch(function (error) {
+          engine = null;
+          if (error && error.code) throw error;
+          throw buildError('ocr_unavailable', (error && error.message) || 'OCR engine failed');
+        });
+    }
+
+    function preprocess(file) {
+      return new Promise(function (resolve, reject) {
+        var url = win.URL.createObjectURL(file);
+        var image = new win.Image();
+        image.onload = function () {
+          try {
+            var scale = Math.min(1, MAX_SIDE / Math.max(image.width, image.height));
+            var canvas = doc.createElement('canvas');
+            canvas.width = Math.max(1, Math.round(image.width * scale));
+            canvas.height = Math.max(1, Math.round(image.height * scale));
+            var ctx = canvas.getContext('2d');
+            ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
+            // Grayscale + contrast: phone photos of laminated cards are low contrast.
+            var pixels = ctx.getImageData(0, 0, canvas.width, canvas.height);
+            var data = pixels.data;
+            for (var i = 0; i < data.length; i += 4) {
+              var grey = 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
+              grey = (grey - 128) * 1.25 + 128;
+              data[i] = data[i + 1] = data[i + 2] = grey < 0 ? 0 : grey > 255 ? 255 : grey;
+            }
+            ctx.putImageData(pixels, 0, 0);
+            win.URL.revokeObjectURL(url);
+            resolve(canvas);
+          } catch (error) {
+            win.URL.revokeObjectURL(url);
+            reject(error);
+          }
+        };
+        image.onerror = function () {
+          win.URL.revokeObjectURL(url);
+          reject(buildError('unsupported_type', 'Image could not be read'));
+        };
+        image.src = url;
+      });
+    }
+
+    function currentToken() {
+      var session = win.authSession;
+      return session && session.access_token ? session.access_token : '';
+    }
+
+    function readFiles(files) {
+      var accepted = [];
+      for (var i = 0; i < files.length && accepted.length < MAX_FILES; i += 1) {
+        var problem = acceptFile(files[i]);
+        if (problem) {
+          say(errorText(problem), 'warn');
+          continue;
+        }
+        accepted.push(files[i]);
+      }
+      return accepted;
+    }
+
+    function scan(files) {
+      if (busy) return;
+      var list = readFiles(files);
+      if (!list.length) return;
+      busy = true;
+      if (reviewEl) reviewEl.hidden = true;
+      if (applyBtn) applyBtn.disabled = true;
+      if (pick) pick.disabled = true;
+      setBar(4);
+
+      var documents = [];
+      var index = 0;
+
+      function next() {
+        if (index >= list.length) return Promise.resolve();
+        var file = list[index];
+        index += 1;
+        var stage = 'ছবি প্রস্তুত হচ্ছে (' + index + '/' + list.length + ')';
+        say(stage);
+        return preprocess(file)
+          .then(function (canvas) {
+            return ensureEngine(function (message) {
+              say(progressText(message, index, list.length));
+              var base = ((index - 1) + Math.min(1, message.progress || 0)) / list.length;
+              setBar(5 + base * 85);
+            }).then(function (worker) {
+              return worker.recognize(canvas);
+            });
+          })
+          .then(function (result) {
+            var text = result && result.data ? String(result.data.text || '') : '';
+            documents.push({ filename: file.name || 'document-' + index + '.jpg', text: text, mimeType: file.type || 'image/jpeg' });
+            return next();
+          });
+      }
+
+      next()
+        .then(function () {
+          setBar(92);
+          say('লেখা পড়া শেষ — তথ্য আলাদা করা হচ্ছে…');
+          var token = currentToken();
+          if (!token) throw buildError('unauthorized', 'Not signed in', 401);
+          return win
+            .fetch('/api/converter/text', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
+              body: JSON.stringify({ documents: documents })
+            })
+            .then(parseJsonResponse);
+        })
+        .then(function (payload) {
+          draft = payload;
+          setBar(100);
+          renderReview(payload);
+        })
+        .catch(function (error) {
+          console.error('[ocr]', error && error.code, error && error.message);
+          if (reviewEl) reviewEl.hidden = true;
+          setBar(0);
+          var code = error && error.code;
+          say(
+            errorText(code, code === 'request_failed' && error.status === 401
+              ? ERROR_TEXT.unauthorized
+              : 'কিছু একটা সমস্যা হয়েছে — আবার চেষ্টা করুন।'),
+            'error'
+          );
+        })
+        .then(function () {
+          busy = false;
+          if (pick) pick.disabled = false;
+        });
+    }
+
+    function renderReview(payload) {
+      if (!reviewEl) return;
+      var fields = (payload && payload.draft && payload.draft.fields) || {};
+      var conflicts = (payload && payload.draft && payload.draft.conflicts) || {};
+      var groups = (payload && payload.review) || [];
+      var keys = Object.keys(fields);
+      var html = [];
+
+      if (!keys.length) {
+        reviewEl.innerHTML =
+          '<p class="ocr-empty">কোনো তথ্য পাওয়া যায়নি। ছবিটি ভালো আলোয়, সোজা করে, পুরো কার্ডসহ আবার তুলুন।</p>';
+        reviewEl.hidden = false;
+        return;
+      }
+
+      html.push('<p class="ocr-review-lead">ডকুমেন্ট থেকে যা পাওয়া গেছে — মিলিয়ে দেখে যেগুলো ঠিক সেগুলো রাখুন:</p>');
+      groups.forEach(function (group) {
+        var rows = (group.fields || []).filter(function (field) {
+          return field.status !== 'missing';
+        });
+        if (!rows.length) return;
+        html.push('<div class="ocr-group"><h4>' + escapeHtml(group.titleBn) + '</h4>');
+        rows.forEach(function (field) {
+          var badge = statusBadge(field.status);
+          var conflictsForKey = conflicts[field.key] || [];
+          var checked = field.status === 'found' ? ' checked' : '';
+          if (field.status === 'conflict') checked = '';
+          html.push('<label class="ocr-row" data-key="' + escapeHtml(field.key) + '">');
+          html.push('<input type="checkbox" data-ocr-field="' + escapeHtml(field.key) + '"' + checked + '>');
+          html.push('<span class="ocr-row-body">');
+          html.push(
+            '<span class="ocr-row-head"><b>' +
+              escapeHtml(field.labelBn) +
+              '</b><i class="ocr-badge ocr-badge-' +
+              badge.key +
+              '">' +
+              escapeHtml(badge.text) +
+              '</i></span>'
+          );
+          html.push('<input class="ocr-value" data-ocr-input="' + escapeHtml(field.key) + '" value="' + escapeHtml(field.suggested) + '">');
+          if (conflictsForKey.length > 1) {
+            html.push(
+              '<span class="ocr-alt">' +
+                conflictsForKey
+                  .map(function (item) {
+                    return escapeHtml(item.source || '?') + ': ' + escapeHtml(item.value);
+                  })
+                  .join('<br>') +
+                '</span>'
+            );
+          } else if (field.differs) {
+            html.push('<span class="ocr-alt">আপনার প্রোফাইলে এখন: ' + escapeHtml(field.currentValue) + '</span>');
+          }
+          html.push('</span></label>');
+        });
+        html.push('</div>');
+      });
+
+      var warnings = (payload && payload.files ? payload.files : []).reduce(function (all, file) {
+        return all.concat((file.warnings || []).map(function (warning) {
+          return (file.filename ? file.filename + ': ' : '') + warning;
+        }));
+      }, []);
+      if (warnings.length) {
+        html.push('<div class="ocr-warn">' + warnings.map(escapeHtml).join('<br>') + '</div>');
+      }
+      html.push('<p class="ocr-privacy">ছবিগুলো কোথাও আপলোড হয়নি — শুধু লেখাটুকু সার্ভারে গেছে।</p>');
+
+      reviewEl.innerHTML = html.join('');
+      reviewEl.hidden = false;
+      if (applyBtn) {
+        applyBtn.disabled = false;
+        applyBtn.textContent = '✅ বাছাই করা তথ্য ফর্মে বসান';
+      }
+    }
+
+    function collectChoices() {
+      var out = {};
+      if (!reviewEl) return out;
+      var boxes = reviewEl.querySelectorAll('[data-ocr-field]');
+      for (var i = 0; i < boxes.length; i += 1) {
+        var box = boxes[i];
+        if (!box.checked) continue;
+        var key = box.getAttribute('data-ocr-field');
+        var valueInput = reviewEl.querySelector('[data-ocr-input="' + key + '"]');
+        var value = valueInput ? String(valueInput.value || '').trim() : '';
+        if (value) out[key] = { value: value, status: 'found', confidence: 0.9, source: 'ocr' };
+      }
+      return out;
+    }
+
+    function apply() {
+      if (!form) return;
+      var picked = collectChoices();
+      var result = fillForm(form, picked);
+      if (result.filled.length) {
+        form.dispatchEvent(new win.Event('change', { bubbles: true }));
+        form.dispatchEvent(new win.Event('input', { bubbles: true }));
+      }
+      say(
+        result.filled.length
+          ? result.filled.length + ' টি ঘর পূরণ হয়েছে' + (result.kept.length ? ' — ' + result.kept.length + ' ঘরে আপনার আগের তথ্য রাখা হয়েছে' : '') + '।'
+          : 'নতুন কোনো ঘর পূরণ হয়নি — আগের তথ্যই রাখা হয়েছে।',
+        'ok'
+      );
+      if (hintEl) hintEl.hidden = false;
+      if (reviewEl) reviewEl.hidden = true;
+      if (typeof card.scrollIntoView === 'function') card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+
+    function reset() {
+      draft = null;
+      if (reviewEl) reviewEl.hidden = true;
+      if (hintEl) hintEl.hidden = true;
+      if (applyBtn) applyBtn.disabled = true;
+      if (input) input.value = '';
+      setBar(0);
+      say('');
+    }
+
+    function escapeHtml(value) {
+      return String(value === null || value === undefined ? '' : value)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    if (pick && input) {
+      pick.addEventListener('click', function () {
+        if (!busy) input.click();
+      });
+    }
+    if (input) {
+      input.addEventListener('change', function () {
+        var files = input.files ? Array.prototype.slice.call(input.files) : [];
+        if (files.length) scan(files);
+      });
+    }
+    if (applyBtn) applyBtn.addEventListener('click', apply);
+    if (resetBtn) resetBtn.addEventListener('click', reset);
+
+    return { scan: scan, apply: apply, reset: reset, getDraft: function () { return draft; } };
+  }
+
+  function autoMount() {
+    if (typeof document === 'undefined' || typeof window === 'undefined') return;
+    var start = function () {
+      try {
+        mount(window, document);
+      } catch (error) {
+        console.error('[ocr] mount failed', error);
+      }
+    };
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', start, { once: true });
+    } else {
+      start();
+    }
+  }
+
+  autoMount();
+
+  return {
+    BASE: BASE,
+    LANGS: LANGS,
+    MAX_FILES: MAX_FILES,
+    MAX_BYTES: MAX_BYTES,
+    MAX_SIDE: MAX_SIDE,
+    corePathFor: corePathFor,
+    workerOptions: workerOptions,
+    progressText: progressText,
+    statusBadge: statusBadge,
+    acceptFile: acceptFile,
+    dateValue: dateValue,
+    fillForm: fillForm,
+    errorText: errorText,
+    simdSupported: simdSupported,
+    mount: mount
+  };
+});

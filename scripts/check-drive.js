@@ -26,12 +26,23 @@ function human(bytes) {
   return `${value.toFixed(value >= 10 || unit === 0 ? 0 : 1)} ${units[unit]}`;
 }
 
+function maskClientId(value) {
+  const id = String(value || '');
+  if (!id) return '—';
+  return `${id.slice(0, 12)}…${id.slice(-24)}`;
+}
+
 (async () => {
   const result = await probeDrive();
 
   console.log('\nGoogle Drive check');
   console.log('──────────────────');
-  console.log('credentials :', result.configured ? 'present' : 'MISSING (GOOGLE_DRIVE_CLIENT_ID / SECRET / REFRESH_TOKEN)');
+  console.log('client id   :', maskClientId(process.env.GOOGLE_DRIVE_CLIENT_ID));
+  console.log('redirect    :', process.env.GOOGLE_DRIVE_REDIRECT_URI || 'http://localhost:3456/oauth2callback');
+  console.log(
+    'credentials :',
+    result.configured ? 'present' : 'MISSING (GOOGLE_DRIVE_CLIENT_ID / SECRET / REFRESH_TOKEN)'
+  );
 
   if (!result.configured) {
     console.log('\n→ ফাইল আপলোড কাজ করবে না। .env-এ তিনটি ভ্যারিয়েবল দিন, তারপর `npm run drive-auth`।\n');
@@ -42,6 +53,7 @@ function human(bytes) {
   if (!result.reachable) {
     console.log('token       : FAILED');
     console.log('reason      :', result.error);
+    if (result.description) console.log('details     :', result.description);
     console.log('\nসমাধান:');
     if (String(result.error).includes('invalid_grant')) {
       console.log('  • refresh token মেয়াদোত্তীর্ণ (Testing-mode OAuth হলে ৭ দিনে হয়)।');
@@ -64,7 +76,11 @@ function human(bytes) {
   console.log('token       : OK');
   console.log('account     :', result.account || '—');
   if (result.quota) {
-    console.log('free space  :', human(result.quota.free), result.quota.limit ? `(of ${human(result.quota.limit)})` : '');
+    console.log(
+      'free space  :',
+      human(result.quota.free),
+      result.quota.limit ? `(of ${human(result.quota.limit)})` : ''
+    );
   }
   console.log('\n→ ড্রাইভ সংযোগ ঠিক আছে। আপলোডের সমস্যা হলে ফাইলের সাইজ/টাইপ বা Vercel লগ দেখুন।\n');
 })().catch((error) => {
