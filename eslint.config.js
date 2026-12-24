@@ -79,7 +79,8 @@ const commonRules = {
 
 module.exports = [
   {
-    ignores: ['node_modules/**', 'package-lock.json', 'public/vendor/**', 'coverage/**']
+    // public/js/ocr holds the vendored tesseract.js engine (minified WASM glue).
+    ignores: ['node_modules/**', 'package-lock.json', 'public/vendor/**', 'public/js/ocr/**', 'coverage/**']
   },
   {
     files: ['**/*.js'],
@@ -95,7 +96,7 @@ module.exports = [
     languageOptions: {
       ecmaVersion: 2022,
       sourceType: 'script',
-      globals: { ...browserGlobals, JobSathiShared: 'readonly' }
+      globals: { ...browserGlobals, JobSathiShared: 'readonly', JobSathiOcr: 'readonly' }
     },
     rules: commonRules
   }

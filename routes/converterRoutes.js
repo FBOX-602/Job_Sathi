@@ -27,6 +27,7 @@ const { getOrCreateProfile } = require('../lib/profile');
 const { matchesMagicBytes } = require('../lib/uploads');
 const { buildReviewView, mergeApprovedProfile, sanitizeApproved, sanitizeDraft } = require('../lib/converter');
 const { createConverterStore } = require('../lib/converterStore');
+const textParser = require('../lib/textParser');
 
 const ALLOWED_MIMES = new Set(['application/pdf', 'image/jpeg', 'image/png']);
 const MAX_FILES = 10;
@@ -188,6 +189,86 @@ function createConverterRoutes({ client, config, auth, logger, fetchImpl }) {
       }
     }
   );
+
+  // --------------------------------------------------------------- text mode
+  /**
+   * Browser OCR mode: the customer's device reads the images (tesseract.js) and
+   * posts the text here. No file ever leaves the browser, no Drive, no Python
+   * service — just the parser and the database.
+   */
+  router.post('/api/converter/text', auth.requireAuth, auth.requireSameOrigin, extractLimiter, async (req, res, next) => {
+    try {
+      const documents = Array.isArray(req.body?.documents) ? req.body.documents : [];
+      if (documents.length === 0) throw badRequest('আগে অন্তত একটি ডকুমেন্ট স্ক্যান করুন।', 'documents_missing');
+      if (documents.length > MAX_FILES) throw badRequest(`একবারে সর্বোচ্চ ${MAX_FILES}টি ডকুমেন্ট।`, 'too_many_files');
+
+      let totalChars = 0;
+      const cleaned = documents.map((doc, index) => {
+        const filename = String(doc?.filename || `document-${index + 1}`).slice(0, 120);
+        const text = String(doc?.text || '');
+        totalChars += text.trim().length;
+        if (text.length > 20000) throw badRequest(`"${filename}" থেকে পাওয়া টেক্সট অনেক বড়।`, 'text_too_long');
+        return { filename, text, mimeType: String(doc?.mimeType || 'image/*').slice(0, 60) };
+      });
+      if (totalChars > 100000) throw badRequest('একবারে অনেক বেশি টেক্সট — কয়েকটি ফাইল দিয়ে চেষ্টা করুন।', 'text_too_long');
+      if (totalChars === 0) throw badRequest('ডকুমেন্ট থেকে কোনো টেক্সট পাওয়া যায়নি — ছবি পরিষ্কার কিনা দেখুন।', 'no_text');
+
+      const results = cleaned.map((doc) => textParser.parseDocument(doc.text, doc.filename));
+      const merged = textParser.mergeDocuments(results, cleaned.map((doc) => doc.filename));
+      const draft = sanitizeDraft({ ...merged, parserVersion: merged.parserVersion || textParser.PARSER_VERSION });
+
+      const profile = await getOrCreateProfile(client, req.user, logger);
+      const { session, storage } = await store.createSession({
+        userId: req.user.id,
+        status: 'review_required',
+        draft,
+        documentCount: cleaned.length,
+        parserVersion: draft.parserVersion
+      });
+      await store.addExtractions({
+        sessionId: session.id,
+        userId: req.user.id,
+        files: results.map((result, index) => ({
+          filename: cleaned[index].filename,
+          mimeType: cleaned[index].mimeType,
+          size: cleaned[index].text.length,
+          checksum: '',
+          documentType: result.documentType,
+          engine: 'browser-ocr',
+          text: cleaned[index].text,
+          fields: result.fields
+        }))
+      });
+
+      logger.info?.('[converter] browser OCR text parsed', {
+        userId: req.user.id,
+        files: cleaned.length,
+        chars: totalChars,
+        fields: Object.keys(draft.fields).length,
+        storage
+      });
+
+      res.status(201).json({
+        ok: true,
+        mode: 'browser-ocr',
+        sessionId: session.id,
+        status: 'review_required',
+        storage,
+        draft,
+        review: buildReviewView(draft, profile),
+        files: results.map((result, index) => ({
+          filename: cleaned[index].filename,
+          documentType: result.documentType,
+          examLevel: result.examLevel,
+          engine: 'browser-ocr',
+          textLength: result.textLength,
+          warnings: result.warnings
+        }))
+      });
+    } catch (error) {
+      next(error);
+    }
+  });
 
   // ----------------------------------------------------------------- session
   router.get('/api/converter/sessions/:id', auth.requireAuth, async (req, res, next) => {

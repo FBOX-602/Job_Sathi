@@ -3266,6 +3266,7 @@ async function loadCloudDashboard() {
   document.querySelector(".profile-layout")?.classList.add("is-authed");
   if ($("#authGatePanel")) $("#authGatePanel").hidden = true;
   if ($("#profileForm")) $("#profileForm").hidden = false;
+  if ($("#ocrScanCard")) $("#ocrScanCard").hidden = false;
   if ($("#profilePhotoBox")) $("#profilePhotoBox").hidden = false;
   if ($("#clientIdRow")) $("#clientIdRow").hidden = false;
   if ($("#documentsSection")) $("#documentsSection").hidden = false;
@@ -3302,6 +3303,7 @@ function showLoggedOutDashboard() {
   if ($("#authGatePanel")) {
     $("#authGatePanel").hidden = false;
     if ($("#profileForm")) $("#profileForm").hidden = true;
+    if ($("#ocrScanCard")) $("#ocrScanCard").hidden = true;
     if ($("#profilePhotoBox")) $("#profilePhotoBox").hidden = true;
     if ($("#clientIdRow")) $("#clientIdRow").hidden = true;
     if ($("#documentsSection")) $("#documentsSection").hidden = true;

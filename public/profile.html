@@ -12,7 +12,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=20261225b">
+  <link rel="stylesheet" href="style.css?v=20261226a">
 </head>
 <body>
   <div class="page-loader" id="pageLoader" role="status" aria-live="polite" aria-label="Loading">
@@ -289,6 +289,38 @@
           </div>
           <p id="authErrorMsg" style="color:#b43535;font-size:12px;margin:12px 0 0;" hidden></p>
         </div>
+
+        <section class="ocr-scan-card" id="ocrScanCard" hidden aria-labelledby="ocrScanTitle">
+          <div class="ocr-scan-head">
+            <div>
+              <div class="eyebrow"><span class="live-dot"></span><span>স্বয়ংক্রিয় ফর্ম পূরণ</span></div>
+              <h3 id="ocrScanTitle">📄 ডকুমেন্ট থেকে ফর্ম পূরণ</h3>
+              <p>
+                NID, জন্ম নিবন্ধন, সনদ বা CV-এর ছবি দিন। লেখা পড়া হয় <b>আপনার নিজের ফোনেই</b> —
+                ছবি কোথাও আপলোড বা সংরক্ষণ হয় না, শুধু টেক্সট থেকে পাওয়া তথ্য আপনার প্রোফাইলে যোগ হয়।
+              </p>
+            </div>
+            <div class="ocr-scan-actions">
+              <input type="file" id="ocrScanInput" accept="image/jpeg,image/png,image/webp" multiple hidden>
+              <button type="button" class="btn btn-light" id="ocrPickBtn">📷 ছবি বাছাই করুন</button>
+              <button type="button" class="btn btn-ghost" id="ocrScanReset">মুছে ফেলুন</button>
+            </div>
+          </div>
+
+          <div class="ocr-progress" id="ocrScanProgress" aria-hidden="true">
+            <span id="ocrScanBar"></span>
+          </div>
+          <p class="ocr-status" id="ocrScanStatus" hidden aria-live="polite"></p>
+
+          <div class="ocr-review" id="ocrScanReview" hidden></div>
+
+          <div class="ocr-review-actions">
+            <button type="button" class="btn btn-light" id="ocrScanApply" disabled>✅ বাছাই করা তথ্য ফর্মে বসান</button>
+          </div>
+          <p class="ocr-save-hint" id="ocrScanSaveHint" hidden>
+            ঘরগুলো পূরণ হয়েছে — একবার মিলিয়ে নিয়ে নিচের <b>প্রোফাইল সেভ করুন</b> বাটনে চাপুন।
+          </p>
+        </section>
 
         <form class="profile-form" id="profileForm" hidden>
           <div class="form-head">
@@ -771,7 +803,8 @@
 
   <script src="/vendor/supabase.js"></script>
   <script src="/js/shared.js"></script>
-  <script src="/js/errors.js?v=20261225b"></script>
-  <script src="script.js?v=20261225b"></script>
+  <script src="/js/errors.js?v=20261226a"></script>
+  <script src="/js/ocrScanner.js?v=20261226a"></script>
+  <script src="script.js?v=20261226a"></script>
 </body>
 </html>

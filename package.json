@@ -21,7 +21,8 @@
     "check": "npm run lint && npm run test",
     "test:dom": "node --test tests/homepage.dom.test.js",
     "export:teletalk": "node scripts/export-teletalk-sql.js",
-    "drive-check": "node scripts/check-drive.js"
+    "drive-check": "node scripts/check-drive.js",
+    "ocr:vendor": "node scripts/vendor-ocr.js"
   },
   "dependencies": {
     "@supabase/supabase-js": "2.120.0",
