@@ -3266,7 +3266,9 @@ async function loadCloudDashboard() {
   document.querySelector(".profile-layout")?.classList.add("is-authed");
   if ($("#authGatePanel")) $("#authGatePanel").hidden = true;
   if ($("#profileForm")) $("#profileForm").hidden = false;
-  if ($("#ocrScanCard")) $("#ocrScanCard").hidden = false;
+  // Browser OCR ships its engine as static files; without them the card would
+  // fail after the customer already picked a photo, so hide it up front.
+  if ($("#ocrScanCard")) $("#ocrScanCard").hidden = publicConfig?.documentScanEnabled === false;
   if ($("#profilePhotoBox")) $("#profilePhotoBox").hidden = false;
   if ($("#clientIdRow")) $("#clientIdRow").hidden = false;
   if ($("#documentsSection")) $("#documentsSection").hidden = false;
