@@ -91,6 +91,17 @@ function createPublicRoutes({ client, anonClient, createAnonClient, config, driv
     });
   });
 
+  /**
+   * Lightweight OCR asset check for the browser scanner's preflight. The engine
+   * files are public assets anyway, so this leaks nothing and stays fast enough
+   * to run before every scan (unlike /api/healthz, which probes Drive + DB).
+   */
+  router.get('/api/ocr/status', (req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    const status = ocrAssetStatus();
+    res.status(status.ready ? 200 : 503).json({ ok: status.ready, ...status });
+  });
+
   router.get('/api/healthz', async (req, res) => {
     const checks = {
       supabase: Boolean(client),

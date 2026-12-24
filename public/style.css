@@ -5930,6 +5930,20 @@ footer {
   color: #9a6b12;
 }
 
+.ocr-diag {
+  margin: 10px 0 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #f6f7f3;
+  border: 1px dashed var(--line);
+  color: var(--muted);
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  font-size: 11px;
+  line-height: 1.65;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
 .ocr-status[data-tone="ok"] {
   color: var(--green2);
   font-weight: 600;

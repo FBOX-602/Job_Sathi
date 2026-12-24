@@ -102,6 +102,6 @@ test('every page points at the same script/style build', () => {
     const text = fs.readFileSync(path.join(PUBLIC_DIR, page), 'utf8');
     for (const match of text.matchAll(/(?:script\.js|style\.css)\?v=([0-9a-z]+)/g)) versions.add(match[1]);
   }
-  assert.deepEqual([...versions], ['20261226b']);
-  assert.match(html, /script\.js\?v=20261226b/);
+  assert.deepEqual([...versions], ['20261226c']);
+  assert.match(html, /script\.js\?v=20261226c/);
 });
