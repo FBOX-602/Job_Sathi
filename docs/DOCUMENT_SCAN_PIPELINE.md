@@ -117,6 +117,18 @@ mastersUniversity, mastersResult, mastersYear, mastersDuration, expDesignation, 
 (বাংলা অঙ্ক `২০১৮` → `2018`), আর টেবিল/কলাম না থাকলে সেভ ব্যর্থ না হয়ে `uploadData.reason`-এ কারণ জানায়।
 দ্বিতীয়বার সেভ করলে প্রোফাইল রো আপডেট হয় ও চাকরির তালিকা replace হয় — ডুপ্লিকেট হয় না।
 
+### স্কিমা ড্রিফট নিজেই সারানো হয়
+
+Supabase পুরনো/অসম্পূর্ণ টেবিলে লেখার সময় `PGRST204` ("Could not find the 'approved'
+column …") ফেরায়। এখন স্টোর PostgREST-এর বলা কলামটাই বাদ দিয়ে আবার চেষ্টা করে — যে
+কলামগুলো ওই ডেটাবেসে সত্যিই আছে, সেগুলো দিয়েই রো সেভ হয়, আর ডায়াগনস্টিকে কোন কলাম
+বাদ পড়ল তা লগে ওঠে। ফলে পুরনো টেবিলেও স্ক্যান ডেটাবেসে জমা হয় (মেমরিতে হারায় না)।
+
+তা সত্ত্বেও মূল কারণটা একবারে ঠিক করতে `docs/sql/document_scan_setup.sql`-এ **৩b ধাপ**
+যোগ হয়েছে: `add column if not exists` দিয়ে সেশন ও এক্সট্রাকশন টেবিলের **সব** কলাম
+পূরণ করা হয় (পুরনো টেবিলে কোনো কলাম বাদ থাকলে এতে যোগ হয়ে যাবে, আবার চালালেও ক্ষতি নেই)।
+`tests/sqlScanSetup.test.js` কোড যে কলাম লেখে আর SQL-এ যা আছে — দুটো মিলিয়ে দেখে।
+
 ### ডেটাবেসে সেভ না হলেও স্ক্যান থামে না
 
 `POST /api/converter/text` এখন সেশন/এক্সট্রাকশন লেখা ব্যর্থ হলে (কলাম মিসিং, কনস্ট্রেইন্ট, পারমিশন —
@@ -131,7 +143,7 @@ mastersUniversity, mastersResult, mastersYear, mastersDuration, expDesignation, 
 ## ৬. যাচাই
 
 ```bash
-npm test                 # ৩৬৬ টেস্ট
+npm test                 # ৩৬৯ টেস্ট
 npm run lint
 curl -s /api/ocr/status   # {"ok":true,"ready":true,"missing":[]}
 ```

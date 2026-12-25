@@ -109,7 +109,10 @@ test('a session survives a database without the slot columns', async () => {
 
   assert.equal(storage, 'database');
   assert.equal(session.id, SESSION_ID);
-  assert.equal(calls.filter((call) => call.op === 'insert').length, 2, 'one retry without the new columns');
+  assert.ok(
+    calls.filter((call) => call.op === 'insert').length > 1,
+    'the row is retried without the columns this database does not have'
+  );
   assert.ok(!('slot_keys' in state.session), 'the older row shape is stored');
   assert.equal(state.session.document_count, 2);
 });
@@ -136,7 +139,7 @@ test('extractions fall back the same way, keeping the text', async () => {
   });
 
   assert.equal(result.storage, 'database');
-  assert.equal(calls.filter((call) => call.op === 'insert').length, 2);
+  assert.ok(calls.filter((call) => call.op === 'insert').length > 1);
   assert.equal(state.extraction.extracted_text, 'নাম: মোঃ রহিম উদ্দিন');
   assert.ok(!('slot_key' in state.extraction));
 });
@@ -189,4 +192,58 @@ test('a failing constraint degrades to memory and names the constraint', async (
   assert.equal(warning, '23514 document_import_sessions_source_check');
   assert.ok(session.id, 'the customer still gets a reviewable session');
   assert.equal(session.draft.fields.name.value, 'মোঃ রহিম উদ্দিন');
+});
+
+test('an older table without a base column still stores the session', async () => {
+  // The live project had document_import_sessions without `approved`, which
+  // PostgREST reports as PGRST204 — the old fixed "legacy row" retry kept the
+  // column and failed again, so the scan fell back to memory every time.
+  const calls = [];
+  let stored = null;
+  const missing = new Set(['approved', 'parser_version']);
+  const client = {
+    from(table) {
+      const builder = {
+        insert(payload) {
+          calls.push({ table, payload });
+          const found = [...missing].filter((column) => Object.prototype.hasOwnProperty.call(payload, column));
+          if (found.length) {
+            builder._error = {
+              code: 'PGRST204',
+              message: `Could not find the '${found[0]}' column of '${table}' in the schema cache`
+            };
+          } else {
+            stored = { id: SESSION_ID, ...payload };
+          }
+          return builder;
+        },
+        select: () => builder,
+        async single() {
+          return builder._error
+            ? { data: null, error: builder._error }
+            : { data: stored, error: null };
+        }
+      };
+      return builder;
+    }
+  };
+
+  const store = createConverterStore({ client, logger: silentLogger });
+  const { session, storage, warning } = await store.createSession({
+    userId: USER_ID,
+    status: 'review_required',
+    draft: { fields: {} },
+    documentCount: 1,
+    parserVersion: 'test'
+  });
+
+  assert.equal(storage, 'database', 'the row lands instead of falling back to memory');
+  assert.equal(warning, undefined);
+  assert.equal(stored.id, SESSION_ID);
+  assert.ok(!('approved' in stored), 'the missing column is dropped');
+  assert.ok(!('parser_version' in stored));
+  assert.equal(stored.document_count, 1);
+  assert.equal(session.id, SESSION_ID);
+  // one attempt per missing column + the successful one
+  assert.equal(calls.length, 3);
 });
