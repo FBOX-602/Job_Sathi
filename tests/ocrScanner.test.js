@@ -133,7 +133,8 @@ test('only ISO dates reach a date input', () => {
 test('files are rejected before any decoding work', () => {
   assert.equal(OCR.acceptFile({ size: 10, type: 'image/jpeg' }), '');
   assert.equal(OCR.acceptFile({ size: OCR.MAX_BYTES + 1, type: 'image/jpeg' }), 'file_too_large');
-  assert.equal(OCR.acceptFile({ size: 10, type: 'application/pdf' }), 'unsupported_type');
+  assert.equal(OCR.acceptFile({ size: 10, type: 'application/pdf' }), '', 'a PDF is accepted');
+  assert.equal(OCR.acceptFile({ size: 10, type: 'application/x-msdownload' }), 'unsupported_type');
   assert.equal(OCR.acceptFile(null), 'invalid_signature');
 });
 
@@ -200,9 +201,9 @@ test('blanks, unknown keys and unusable controls are skipped', () => {
 test('the panel exists in profile.html and starts hidden', () => {
   const html = fs.readFileSync(path.join(PUBLIC_DIR, 'profile.html'), 'utf8');
   assert.match(html, /id="ocrScanCard"[^>]*hidden/);
-  assert.match(html, /id="ocrScanInput"[^>]*accept="image\/jpeg,image\/png,image\/webp"[^>]*multiple/);
+  assert.match(html, /id="ocrScanInput"[^>]*accept="image\/jpeg,image\/png,image\/webp,application\/pdf"[^>]*multiple/);
   assert.match(html, /<script src="\/js\/ocrScanner\.js\?v=\d{8}[a-z]"><\/script>/);
-  assert.match(html, /ছবি কোথাও আপলোড বা সংরক্ষণ হয় না/);
+  assert.match(html, /কোথাও\s*\n?\s*আপলোড বা সংরক্ষণ হয় না/);
 });
 
 test('the scanner sits inside the document vault, not on the profile form', () => {

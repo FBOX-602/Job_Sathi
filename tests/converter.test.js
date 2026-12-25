@@ -304,14 +304,12 @@ test('extract forwards the file with the internal secret and returns a review dr
     assert.equal(forwarded.url, 'http://converter.internal/extract');
     assert.equal(forwarded.options.headers['X-Internal-Secret'], 'internal-secret');
 
-    // Draft is sanitised *and* restricted: only the applicant name and gender
-    // are offered, so unknown keys, invalid emails and a dob conflict never
-    // reach the UI.
+    // Draft is sanitised: unknown keys and invalid emails never reach the UI,
+    // while a real disagreement is kept as a conflict.
     assert.equal(body.draft.fields.name.value, 'MD OMAR FARUK');
     assert.equal(body.draft.fields.unknownField, undefined);
     assert.equal(body.draft.fields.email, undefined, 'invalid email is dropped');
-    assert.equal(body.draft.fields.dob, undefined, 'a scan no longer takes the dob');
-    assert.deepEqual(Object.keys(body.draft.conflicts), []);
+    assert.deepEqual(Object.keys(body.draft.conflicts), ['dob']);
 
     // Review view carries the customer's current values for comparison.
     const personal = body.review.find((group) => group.id === 'personal');
@@ -399,7 +397,6 @@ test('confirm merges approved fields and keeps every existing value', async () =
   const app = await boot();
   try {
     const { body } = await app.upload('user-token');
-    // Everything except name/gender is refused, even from a custom client.
     const approved = {
       name: 'MD OMAR FARUK',
       gender: 'Male',
@@ -418,17 +415,17 @@ test('confirm merges approved fields and keeps every existing value', async () =
 
     assert.equal(confirmed.status, 200);
     assert.equal(confirmed.body.idempotent, false);
-    assert.deepEqual(confirmed.body.applied.sort(), ['gender', 'name']);
+    assert.deepEqual(confirmed.body.applied.sort(), ['dob', 'fatherName', 'gender', 'name', 'sscResultOnly']);
 
     const profile = confirmed.body.profile;
     assert.equal(profile.full_name, 'MD OMAR FARUK');
     assert.equal(profile.gender, 'Male');
-    assert.equal(profile.date_of_birth, '1999-01-01', 'a refused dob never overwrites');
+    assert.equal(profile.date_of_birth, '2002-05-12');
     assert.equal(profile.mobile_number, '01700000000', 'untouched columns survive');
     assert.equal(profile.nid_number, '', 'no invented NID');
     assert.equal(profile.application_data.extraNotes, 'আগের নোট', 'blank input never erases data');
     assert.equal(profile.application_data.sscYear, '2015', 'old value kept when not re-approved');
-    assert.equal(profile.application_data.fatherName, undefined, 'a scan may not write the father name');
+    assert.equal(profile.application_data.fatherName, 'MD ABDUL KARIM');
     assert.equal(profile.application_data._docConverter.sessionId, body.sessionId);
   } finally {
     await app.close();
@@ -519,9 +516,7 @@ test('works in memory while the session tables do not exist yet', async () => {
     assert.equal(confirmed.body.storage, 'memory');
     assert.equal(confirmed.body.profile.full_name, 'MD OMAR FARUK');
     assert.equal(confirmed.body.profile.gender, 'Male');
-    // `sscYear` is outside the whitelist: the session kept it in memory, the
-    // profile did not change.
-    assert.equal(confirmed.body.profile.application_data.sscYear, '2015');
+    assert.equal(confirmed.body.profile.application_data.sscYear, '2018');
   } finally {
     await app.close();
   }

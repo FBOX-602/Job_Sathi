@@ -12,7 +12,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=20261227e">
+  <link rel="stylesheet" href="style.css?v=20261228a">
 </head>
 <body>
   <div class="page-loader" id="pageLoader" role="status" aria-live="polite" aria-label="Loading">
@@ -666,14 +666,13 @@
               <div class="eyebrow"><span class="live-dot"></span><span>স্বয়ংক্রিয় ফর্ম পূরণ</span></div>
               <h3 id="ocrScanTitle">📄 ডকুমেন্ট থেকে ফর্ম পূরণ</h3>
               <p>
-                NID, জন্ম নিবন্ধন, সনদ বা CV-এর ছবি দিন — <b>একসাথে ১০টি পর্যন্ত</b>। লেখা পড়া হয়
-                <b>আপনার নিজের ফোনেই</b>; ছবি কোথাও আপলোড বা সংরক্ষণ হয় না।
-                <b>আপাতত স্ক্যান থেকে শুধু আবেদনকারীর নাম ও লিঙ্গ</b> নেওয়া হয় — বাকি তথ্য আপনি নিজে
-                মিলিয়ে লিখবেন।
+                NID, জন্ম নিবন্ধন, সনদ বা CV-এর <b>ছবি বা PDF</b> দিন — <b>একসাথে ১০টি পর্যন্ত</b>,
+                PDF হলে <b>প্রতিটি পৃষ্ঠা</b> পড়া হয়। লেখা পড়া হয় <b>আপনার নিজের ফোনেই</b>; ফাইল কোথাও
+                আপলোড বা সংরক্ষণ হয় না। ডকুমেন্টে যা লেখা আছে, তার সবটুকুই মিলিয়ে দেখানো হয়।
               </p>
             </div>
             <div class="ocr-scan-actions">
-              <input type="file" id="ocrScanInput" accept="image/jpeg,image/png,image/webp" multiple hidden>
+              <input type="file" id="ocrScanInput" accept="image/jpeg,image/png,image/webp,application/pdf" multiple hidden>
               <button type="button" class="btn btn-light" id="ocrPickBtn">📷 ছবি বাছাই করুন</button>
               <button type="button" class="btn btn-ghost" id="ocrScanReset">মুছে ফেলুন</button>
             </div>
@@ -825,8 +824,8 @@
 
   <script src="/vendor/supabase.js"></script>
   <script src="/js/shared.js"></script>
-  <script src="/js/errors.js?v=20261227e"></script>
-  <script src="/js/ocrScanner.js?v=20261227e"></script>
-  <script src="script.js?v=20261227e"></script>
+  <script src="/js/errors.js?v=20261228a"></script>
+  <script src="/js/ocrScanner.js?v=20261228a"></script>
+  <script src="script.js?v=20261228a"></script>
 </body>
 </html>
