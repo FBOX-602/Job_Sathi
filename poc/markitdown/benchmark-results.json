@@ -1,0 +1,377 @@
+{
+  "generatedAt": "2026-12-25T13:24:02.830Z",
+  "documents": [
+    {
+      "file": "digital_cv_3jobs.pdf",
+      "engines": {
+        "pdf.js": {
+          "chars": 698,
+          "pages": 3,
+          "pagesWithText": 3,
+          "ms": 98.18,
+          "heapMB": 8,
+          "rssMB": null,
+          "markdownTables": 0,
+          "textRecall": {
+            "hit": 5,
+            "total": 5,
+            "missed": []
+          },
+          "fields": 15,
+          "fieldKeys": [
+            "name",
+            "dob",
+            "phone",
+            "email",
+            "nationality",
+            "religion",
+            "maritalStatus",
+            "computerSkill",
+            "gradExam",
+            "gradResult",
+            "gradYear",
+            "expOrganization",
+            "expDesignation",
+            "expFrom",
+            "expTo"
+          ],
+          "fieldScore": {
+            "matched": 4,
+            "total": 4,
+            "wrong": []
+          },
+          "experiences": 4,
+          "experienceList": [
+            {
+              "organization": "ABC Company",
+              "designation": "Manager",
+              "from": "2020-01-01",
+              "to": "2021-12-31"
+            },
+            {
+              "organization": "XYZ Limited",
+              "designation": "Senior Executive",
+              "from": "2022-01-01",
+              "to": "2024-06-30"
+            },
+            {
+              "organization": "DEF Organization",
+              "designation": "Officer",
+              "from": "2024-07-01",
+              "to": ""
+            },
+            {
+              "organization": "ABC Company",
+              "designation": "Head of Operations",
+              "from": "",
+              "to": ""
+            }
+          ]
+        },
+        "markitdown": {
+          "chars": 726,
+          "pages": 3,
+          "pagesWithText": null,
+          "ms": 71.03,
+          "heapMB": null,
+          "rssMB": 25.3,
+          "markdownTables": 0,
+          "textRecall": {
+            "hit": 5,
+            "total": 5,
+            "missed": []
+          },
+          "fields": 15,
+          "fieldKeys": [
+            "name",
+            "dob",
+            "phone",
+            "email",
+            "nationality",
+            "religion",
+            "maritalStatus",
+            "computerSkill",
+            "gradExam",
+            "gradResult",
+            "gradYear",
+            "expOrganization",
+            "expDesignation",
+            "expFrom",
+            "expTo"
+          ],
+          "fieldScore": {
+            "matched": 4,
+            "total": 4,
+            "wrong": []
+          },
+          "experiences": 4,
+          "experienceList": [
+            {
+              "organization": "ABC Company",
+              "designation": "Manager",
+              "from": "2020-01-01",
+              "to": "2021-12-31"
+            },
+            {
+              "organization": "XYZ Limited",
+              "designation": "Senior Executive",
+              "from": "2022-01-01",
+              "to": "2024-06-30"
+            },
+            {
+              "organization": "DEF Organization",
+              "designation": "Officer",
+              "from": "2024-07-01",
+              "to": ""
+            },
+            {
+              "organization": "ABC Company",
+              "designation": "Head of Operations",
+              "from": "",
+              "to": ""
+            }
+          ]
+        }
+      }
+    },
+    {
+      "file": "digital_nid_bn.pdf",
+      "engines": {
+        "pdf.js": {
+          "chars": 335,
+          "pages": 1,
+          "pagesWithText": 1,
+          "ms": 23,
+          "heapMB": 1.4,
+          "rssMB": null,
+          "markdownTables": 0,
+          "textRecall": {
+            "hit": 8,
+            "total": 8,
+            "missed": []
+          },
+          "fields": 12,
+          "fieldKeys": [
+            "name",
+            "nameBn",
+            "fatherNameBn",
+            "motherNameBn",
+            "dob",
+            "nid",
+            "phone",
+            "gender",
+            "bloodGroup",
+            "presentVillage",
+            "presentPostOffice",
+            "district"
+          ],
+          "fieldScore": {
+            "matched": 8,
+            "total": 8,
+            "wrong": []
+          },
+          "experiences": 0,
+          "experienceList": []
+        },
+        "markitdown": {
+          "chars": 343,
+          "pages": 1,
+          "pagesWithText": null,
+          "ms": 56.28,
+          "heapMB": null,
+          "rssMB": 25.1,
+          "markdownTables": 0,
+          "textRecall": {
+            "hit": 8,
+            "total": 8,
+            "missed": []
+          },
+          "fields": 12,
+          "fieldKeys": [
+            "name",
+            "nameBn",
+            "fatherNameBn",
+            "motherNameBn",
+            "dob",
+            "nid",
+            "phone",
+            "gender",
+            "bloodGroup",
+            "presentVillage",
+            "presentPostOffice",
+            "district"
+          ],
+          "fieldScore": {
+            "matched": 8,
+            "total": 8,
+            "wrong": []
+          },
+          "experiences": 0,
+          "experienceList": []
+        }
+      }
+    },
+    {
+      "file": "digital_ssc_marksheet.pdf",
+      "engines": {
+        "pdf.js": {
+          "chars": 418,
+          "pages": 2,
+          "pagesWithText": 2,
+          "ms": 14.67,
+          "heapMB": null,
+          "rssMB": null,
+          "markdownTables": 0,
+          "textRecall": {
+            "hit": 6,
+            "total": 6,
+            "missed": []
+          },
+          "fields": 8,
+          "fieldKeys": [
+            "nameBn",
+            "sscExam",
+            "sscBoard",
+            "sscResultOnly",
+            "sscYear",
+            "sscGroup",
+            "institutionNote",
+            "expOrganization"
+          ],
+          "fieldScore": {
+            "matched": 4,
+            "total": 5,
+            "wrong": [
+              {
+                "key": "sscYear2",
+                "actual": null
+              }
+            ]
+          },
+          "experiences": 1,
+          "experienceList": [
+            {
+              "organization": "র নাম: মিরপুর উচ্চ বিদ্যালয়",
+              "designation": "",
+              "from": "",
+              "to": ""
+            }
+          ]
+        },
+        "markitdown": {
+          "chars": 618,
+          "pages": 1,
+          "pagesWithText": null,
+          "ms": 53.05,
+          "heapMB": null,
+          "rssMB": 25.1,
+          "markdownTables": 4,
+          "textRecall": {
+            "hit": 6,
+            "total": 6,
+            "missed": []
+          },
+          "fields": 8,
+          "fieldKeys": [
+            "nameBn",
+            "sscExam",
+            "sscBoard",
+            "sscResultOnly",
+            "sscYear",
+            "sscGroup",
+            "institutionNote",
+            "expOrganization"
+          ],
+          "fieldScore": {
+            "matched": 4,
+            "total": 5,
+            "wrong": [
+              {
+                "key": "sscYear2",
+                "actual": null
+              }
+            ]
+          },
+          "experiences": 1,
+          "experienceList": [
+            {
+              "organization": "র নাম: মিরপুর উচ্চ বিদ্যালয়",
+              "designation": "",
+              "from": "",
+              "to": ""
+            }
+          ]
+        }
+      }
+    },
+    {
+      "file": "sample_marksheet.xlsx",
+      "engines": {
+        "pdf.js": {
+          "skipped": "not a PDF"
+        },
+        "markitdown": {
+          "chars": 179,
+          "pages": 1,
+          "pagesWithText": null,
+          "ms": 41.55,
+          "heapMB": null,
+          "rssMB": 24.8,
+          "markdownTables": 4,
+          "textRecall": {
+            "hit": 4,
+            "total": 4,
+            "missed": []
+          },
+          "fields": 0,
+          "fieldKeys": [],
+          "fieldScore": {
+            "matched": 0,
+            "total": 0,
+            "wrong": []
+          },
+          "experiences": 0,
+          "experienceList": []
+        }
+      }
+    },
+    {
+      "file": "sample_nid.docx",
+      "engines": {
+        "pdf.js": {
+          "skipped": "not a PDF"
+        },
+        "markitdown": {
+          "chars": 218,
+          "pages": 1,
+          "pagesWithText": null,
+          "ms": 252.38,
+          "heapMB": null,
+          "rssMB": 40.4,
+          "markdownTables": 0,
+          "textRecall": {
+            "hit": 4,
+            "total": 4,
+            "missed": []
+          },
+          "fields": 6,
+          "fieldKeys": [
+            "name",
+            "nameBn",
+            "fatherNameBn",
+            "dob",
+            "nid",
+            "bloodGroup"
+          ],
+          "fieldScore": {
+            "matched": 1,
+            "total": 1,
+            "wrong": []
+          },
+          "experiences": 0,
+          "experienceList": []
+        }
+      }
+    }
+  ]
+}
