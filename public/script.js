@@ -2760,21 +2760,12 @@ if ($("#profileForm")) {
         const gradSummary = formatSummaryLine([data.gradExam, data.gradSubject, data.gradUniversity, data.gradResult, data.gradYear]);
         const addrSummary = formatSummaryLine([data.presentVillage, data.presentUpazila, data.presentPostOffice, data.district, data.presentPostCode]);
 
+        const workExperiencesPayload = collectWorkExperiences();
         const profilePayload = {
-          full_name: data.name || "",
-          mobile_number: data.phone || "",
-          date_of_birth: data.dob || null,
-          nid_number: data.nid || "",
-          gender: data.gender || "",
-          highest_education: data.education || "",
-          district: data.district || "",
-          ssc_result_board: sscSummary,
-          hsc_result_board: hscSummary,
-          graduation_details: gradSummary,
-          full_address: addrSummary,
-          application_data: data,
+          ...data,
+          work_experiences: workExperiencesPayload,
           consent: Boolean(e.target.elements.consent?.checked),
-          consent_policy_version: window.PRIVACY_POLICY_VERSION || "2026-12-18"
+          declaration_accepted: Boolean(e.target.elements.consent?.checked)
         };
         if (publicConfig?.backendReady) {
           const res = await apiFetch("/api/profile", {
@@ -2783,11 +2774,82 @@ if ($("#profileForm")) {
             body: JSON.stringify(profilePayload)
           });
           currentProfile = res.profile;
+          if (Array.isArray(res.workExperiences)) {
+            renderWorkExperiences(res.workExperiences);
+          }
+          if (!res.verified) {
+            throw new Error("Profile save could not be verified from the database.");
+          }
         } else {
+          const directRow = {
+            user_id: authSession.user.id,
+            full_name: data.name || "",
+            full_name_bn: data.nameBn || "",
+            date_of_birth: data.dob || null,
+            father_name_en: data.fatherName || "",
+            father_name_bn: data.fatherNameBn || "",
+            mother_name_en: data.motherName || "",
+            mother_name_bn: data.motherNameBn || "",
+            nationality: data.nationality || "Bangladeshi",
+            religion: data.religion || "",
+            gender: data.gender || "",
+            nid_number: data.nid || "",
+            birth_registration_number: data.birthReg || "",
+            passport_number: data.passport || "",
+            marital_status: data.maritalStatus || "",
+            spouse_name: data.spouseName || "",
+            mobile_number: data.phone || "",
+            alternative_mobile_number: data.confirmPhone || "",
+            email: data.email || authSession.user.email || "",
+            departmental_status: data.deptStatus || "",
+            present_care_of: data.presentCareOf || "",
+            present_district: data.district || "",
+            present_village: data.presentVillage || "",
+            present_upazila: data.presentUpazila || "",
+            present_post_office: data.presentPostOffice || "",
+            present_post_code: data.presentPostCode || "",
+            same_as_present_address: Boolean(data.sameAsPresent),
+            permanent_care_of: data.permCareOf || "",
+            permanent_district: data.permDistrict || "",
+            permanent_village: data.permVillage || "",
+            permanent_upazila: data.permUpazila || "",
+            permanent_post_office: data.permPostOffice || "",
+            permanent_post_code: data.permPostCode || "",
+            ssc_examination: data.sscExam || "",
+            ssc_board: data.sscBoard || "",
+            ssc_roll_number: data.sscRoll || "",
+            ssc_result: data.sscResultOnly || "",
+            ssc_group_subject: data.sscGroup || "",
+            ssc_passing_year: data.sscYear ? Number(String(data.sscYear).replace(/\D+/g, "")) || null : null,
+            hsc_examination: data.hscExam || "",
+            hsc_board: data.hscBoard || "",
+            hsc_roll_number: data.hscRoll || "",
+            hsc_result: data.hscResultOnly || "",
+            hsc_group_subject: data.hscGroup || "",
+            hsc_passing_year: data.hscYear ? Number(String(data.hscYear).replace(/\D+/g, "")) || null : null,
+            graduation_examination: data.gradExam || "",
+            graduation_subject_degree: data.gradSubject || "",
+            graduation_university: data.gradUniversity || "",
+            graduation_result: data.gradResult || "",
+            graduation_passing_year: data.gradYear ? Number(String(data.gradYear).replace(/\D+/g, "")) || null : null,
+            graduation_course_duration: data.gradDuration || "",
+            masters_applicable: Boolean(data.mastersApplicable),
+            masters_examination: data.mastersExam || "",
+            masters_subject_degree: data.mastersSubject || "",
+            masters_university: data.mastersUniversity || "",
+            masters_result: data.mastersResult || "",
+            masters_passing_year: data.mastersYear ? Number(String(data.mastersYear).replace(/\D+/g, "")) || null : null,
+            masters_course_duration: data.mastersDuration || "",
+            experience_applicable: workExperiencesPayload.length > 0 || Boolean(data.expApplicable),
+            computer_technical_skills: data.computerSkill || "",
+            additional_qualifications: data.extraNotes || "",
+            declaration_accepted: Boolean(e.target.elements.consent?.checked),
+            declaration_accepted_at: e.target.elements.consent?.checked ? new Date().toISOString() : null,
+            profile_status: "submitted"
+          };
           const { data: updated, error: updErr } = await supabaseClient
-            .from("profiles")
-            .update(profilePayload)
-            .eq("id", authSession.user.id)
+            .from("profile_upload_data")
+            .upsert(directRow, { onConflict: "user_id" })
             .select("*")
             .single();
           if (updErr) throw new Error(updErr.message);
@@ -3000,7 +3062,108 @@ function renderDocumentSlots() {
     .join("");
 }
 
-function populateProfileFormFromCloud(profile) {
+let currentWorkExperiences = [];
+
+function renderWorkExperiences(list) {
+  const container = $("#workExperiencesList");
+  if (!container) return;
+  const rows = Array.isArray(list) ? list : [];
+  currentWorkExperiences = rows.map(r => ({ ...r }));
+
+  if (rows.length === 0) {
+    container.innerHTML = "";
+    return;
+  }
+
+  container.innerHTML = rows.map((exp, idx) => `
+    <div class="work-exp-row" data-exp-idx="${idx}" style="border:1px solid #d5e2db;border-radius:12px;padding:14px;background:#f8fbf9;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <b style="font-size:13px;color:#0b3b2e;">অভিজ্ঞতা #${idx + 1}</b>
+        <button type="button" class="btn btn-danger-ghost" data-remove-exp="${idx}" style="padding:4px 10px;font-size:12px;">মুছুন ×</button>
+      </div>
+      <div class="form-grid three-col">
+        <label><span>Employed On</span><input data-exp-field="employed_on" value="${escText(exp.employed_on || "")}" placeholder="Govt / Private / Autonomous"></label>
+        <label><span>Organization *</span><input data-exp-field="organization_name" value="${escText(exp.organization_name || "")}" placeholder="Organization Name"></label>
+        <label><span>Designation / Rank *</span><input data-exp-field="designation_rank" value="${escText(exp.designation_rank || "")}" placeholder="Designation"></label>
+        <label><span>Office Address</span><input data-exp-field="office_address" value="${escText(exp.office_address || "")}" placeholder="Office Address"></label>
+        <label><span>From Date</span><input data-exp-field="from_date" type="date" value="${escText((exp.from_date || "").slice(0, 10))}"></label>
+        <label><span>To Date</span><input data-exp-field="to_date" type="date" value="${escText((exp.to_date || "").slice(0, 10))}" ${exp.is_currently_working ? "disabled" : ""}></label>
+        <label style="display:flex;align-items:center;gap:8px;flex-direction:row;margin-top:6px;">
+          <input type="checkbox" data-exp-field="is_currently_working" ${exp.is_currently_working ? "checked" : ""}>
+          <span>বর্তমানে কর্মরত (Currently Working)</span>
+        </label>
+        <label class="full"><span>Job Description / Responsibilities</span><textarea data-exp-field="job_description" rows="2" placeholder="Responsibilities...">${escText(exp.job_description || exp.responsibilities || "")}</textarea></label>
+      </div>
+    </div>
+  `).join("");
+
+  container.querySelectorAll("[data-remove-exp]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const updated = collectWorkExperiences();
+      updated.splice(Number(btn.dataset.removeExp), 1);
+      renderWorkExperiences(updated);
+    });
+  });
+
+  container.querySelectorAll('[data-exp-field="is_currently_working"]').forEach(chk => {
+    chk.addEventListener("change", () => {
+      const row = chk.closest(".work-exp-row");
+      const toInput = row?.querySelector('[data-exp-field="to_date"]');
+      if (toInput) {
+        toInput.disabled = chk.checked;
+        if (chk.checked) toInput.value = "";
+      }
+    });
+  });
+}
+
+function collectWorkExperiences() {
+  const container = $("#workExperiencesList");
+  if (!container) return [];
+  const rows = [];
+  container.querySelectorAll(".work-exp-row").forEach((el, idx) => {
+    const val = (f) => {
+      const inp = el.querySelector(`[data-exp-field="${f}"]`);
+      if (!inp) return "";
+      return inp.type === "checkbox" ? inp.checked : String(inp.value || "").trim();
+    };
+    const org = val("organization_name");
+    const des = val("designation_rank");
+    if (!org && !des) return;
+    rows.push({
+      employed_on: val("employed_on"),
+      organization_name: org,
+      designation_rank: des,
+      office_address: val("office_address"),
+      from_date: val("from_date") || null,
+      to_date: val("is_currently_working") ? null : (val("to_date") || null),
+      is_currently_working: Boolean(val("is_currently_working")),
+      job_description: val("job_description"),
+      display_order: idx
+    });
+  });
+  return rows;
+}
+
+document.addEventListener("click", (e) => {
+  if (e.target && e.target.id === "addWorkExpBtn") {
+    const list = collectWorkExperiences();
+    list.push({
+      employed_on: "",
+      organization_name: "",
+      designation_rank: "",
+      office_address: "",
+      from_date: "",
+      to_date: "",
+      is_currently_working: false,
+      job_description: ""
+    });
+    if ($("#expApplicableChk")) $("#expApplicableChk").checked = true;
+    renderWorkExperiences(list);
+  }
+});
+
+function populateProfileFormFromCloud(profile, workExperiences) {
   const form = $("#profileForm");
   if (!form || !profile) return;
 
@@ -3008,20 +3171,76 @@ function populateProfileFormFromCloud(profile) {
     ? profile.application_data
     : {};
 
+  // Map public.profile_upload_data columns (with legacy fallback) to the existing form inputs
   const mapped = {
     ...app,
     name: profile.full_name || app.name || "",
-    phone: profile.mobile_number || app.phone || "",
-    email: profile.email || app.email || "",
+    nameBn: profile.full_name_bn || app.nameBn || "",
     dob: profile.date_of_birth || app.dob || "",
-    nid: profile.nid_number || app.nid || "",
+    fatherName: profile.father_name_en || app.fatherName || "",
+    fatherNameBn: profile.father_name_bn || app.fatherNameBn || "",
+    motherName: profile.mother_name_en || app.motherName || "",
+    motherNameBn: profile.mother_name_bn || app.motherNameBn || "",
+    nationality: profile.nationality || app.nationality || "Bangladeshi",
+    religion: profile.religion || app.religion || "",
     gender: profile.gender || app.gender || "",
-    education: profile.highest_education || app.education || "",
-    district: profile.district || app.district || "",
-    sscResultOnly: app.sscResultOnly || profile.ssc_result_board || "",
-    hscResultOnly: app.hscResultOnly || profile.hsc_result_board || "",
-    gradSubject: app.gradSubject || profile.graduation_details || "",
-    presentVillage: app.presentVillage || profile.full_address || ""
+    nid: profile.nid_number || app.nid || "",
+    birthReg: profile.birth_registration_number || app.birthReg || "",
+    passport: profile.passport_number || app.passport || "",
+    maritalStatus: profile.marital_status || app.maritalStatus || "",
+    spouseName: profile.spouse_name || app.spouseName || "",
+    phone: profile.mobile_number || app.phone || "",
+    confirmPhone: profile.alternative_mobile_number || app.confirmPhone || "",
+    email: profile.email || app.email || "",
+    deptStatus: profile.departmental_status || app.deptStatus || "",
+    // Present address
+    presentCareOf: profile.present_care_of || app.presentCareOf || "",
+    district: profile.present_district || profile.district || app.district || "",
+    presentVillage: profile.present_village || app.presentVillage || profile.full_address || "",
+    presentUpazila: profile.present_upazila || app.presentUpazila || "",
+    presentPostOffice: profile.present_post_office || app.presentPostOffice || "",
+    presentPostCode: profile.present_post_code || app.presentPostCode || "",
+    // Permanent address
+    sameAsPresent: Boolean(profile.same_as_present_address ?? app.sameAsPresent),
+    permCareOf: profile.permanent_care_of || app.permCareOf || "",
+    permDistrict: profile.permanent_district || app.permDistrict || "",
+    permVillage: profile.permanent_village || app.permVillage || "",
+    permUpazila: profile.permanent_upazila || app.permUpazila || "",
+    permPostOffice: profile.permanent_post_office || app.permPostOffice || "",
+    permPostCode: profile.permanent_post_code || app.permPostCode || "",
+    // SSC
+    sscExam: profile.ssc_examination || app.sscExam || "",
+    sscBoard: profile.ssc_board || app.sscBoard || "",
+    sscRoll: profile.ssc_roll_number || app.sscRoll || "",
+    sscResultOnly: profile.ssc_result || app.sscResultOnly || profile.ssc_result_board || "",
+    sscGroup: profile.ssc_group_subject || app.sscGroup || "",
+    sscYear: profile.ssc_passing_year || app.sscYear || "",
+    // HSC
+    hscExam: profile.hsc_examination || app.hscExam || "",
+    hscBoard: profile.hsc_board || app.hscBoard || "",
+    hscRoll: profile.hsc_roll_number || app.hscRoll || "",
+    hscResultOnly: profile.hsc_result || app.hscResultOnly || profile.hsc_result_board || "",
+    hscGroup: profile.hsc_group_subject || app.hscGroup || "",
+    hscYear: profile.hsc_passing_year || app.hscYear || "",
+    // Graduation
+    gradExam: profile.graduation_examination || app.gradExam || "",
+    gradSubject: profile.graduation_subject_degree || app.gradSubject || profile.graduation_details || "",
+    gradUniversity: profile.graduation_university || app.gradUniversity || "",
+    gradResult: profile.graduation_result || app.gradResult || "",
+    gradYear: profile.graduation_passing_year || app.gradYear || "",
+    gradDuration: profile.graduation_course_duration || app.gradDuration || "",
+    // Masters
+    mastersApplicable: Boolean(profile.masters_applicable ?? (profile.masters_examination || profile.masters_university || app.mastersApplicable)),
+    mastersExam: profile.masters_examination || app.mastersExam || "",
+    mastersSubject: profile.masters_subject_degree || app.mastersSubject || "",
+    mastersUniversity: profile.masters_university || app.mastersUniversity || "",
+    mastersResult: profile.masters_result || app.mastersResult || "",
+    mastersYear: profile.masters_passing_year || app.mastersYear || "",
+    mastersDuration: profile.masters_course_duration || app.mastersDuration || "",
+    // Experience & skills
+    expApplicable: Boolean(profile.experience_applicable ?? (Array.isArray(workExperiences) && workExperiences.length > 0)),
+    computerSkill: profile.computer_technical_skills || app.computerSkill || "",
+    extraNotes: profile.additional_qualifications || app.extraNotes || ""
   };
 
   Object.entries(mapped).forEach(([k, v]) => {
@@ -3031,8 +3250,12 @@ function populateProfileFormFromCloud(profile) {
     else el.value = v ?? "";
   });
 
+  if (Array.isArray(workExperiences)) {
+    renderWorkExperiences(workExperiences);
+  }
+
   const consentBox = form.elements.consent;
-  if (consentBox) consentBox.checked = Boolean(profile.consent_at);
+  if (consentBox) consentBox.checked = Boolean(profile.declaration_accepted || profile.consent_at);
 
   syncProfileConditionalPanels();
   saveLocalProfileDraft(mapped);
@@ -3213,21 +3436,32 @@ async function loadCloudDashboard() {
   if (publicConfig?.backendReady) {
     const data = await apiFetch("/api/me");
     currentProfile = data.profile;
+    currentWorkExperiences = Array.isArray(data.workExperiences) ? data.workExperiences : [];
     currentDocuments = data.documents || [];
     currentDocumentSlots = Array.isArray(data.documentSlots) ? data.documentSlots : [];
   } else {
     const { data: prof, error: profErr } = await supabaseClient
-      .from("profiles")
+      .from("profile_upload_data")
       .select("*")
-      .eq("id", authSession.user.id)
-      .single();
+      .eq("user_id", authSession.user.id)
+      .maybeSingle();
     if (profErr) throw new Error(profErr.message);
+    let exps = [];
+    if (prof?.id) {
+      const { data: expRows } = await supabaseClient
+        .from("profile_work_experiences")
+        .select("*")
+        .eq("profile_id", prof.id)
+        .order("display_order", { ascending: true });
+      exps = Array.isArray(expRows) ? expRows : [];
+    }
     const { data: docs } = await supabaseClient
       .from("client_documents")
       .select("id, doc_type, file_name, mime_type, file_size, created_at, updated_at")
       .eq("user_id", authSession.user.id)
       .order("created_at", { ascending: false });
-    currentProfile = prof;
+    currentProfile = prof || { email: authSession.user.email || "" };
+    currentWorkExperiences = exps;
     currentDocuments = docs || [];
     currentDocumentSlots = [];
     if ($("#docActionStatus") && !publicConfig?.driveConfigured) {
@@ -3250,7 +3484,7 @@ async function loadCloudDashboard() {
   if ($("#dashPanelsWrap")) $("#dashPanelsWrap").hidden = false;
   if ($("#accountDangerZone")) $("#accountDangerZone").hidden = false;
 
-  populateProfileFormFromCloud(currentProfile);
+  populateProfileFormFromCloud(currentProfile, currentWorkExperiences);
   renderDocumentSlots();
   renderDocuments();
   await Promise.all([refreshAvatarPreview(), loadCloudOrders(), loadDashboardSummary()]);
@@ -4957,7 +5191,12 @@ function initSmartDocConverter() {
 
     try {
       const res = await apiFetch("/api/converter/extract", { method: "POST", body: fd });
-      setStatus("স্ক্যান সম্পন্ন হয়েছে! নিচের তথ্যগুলো যাচাই করে নিশ্চিত করুন।");
+      if (res.profile) {
+        currentProfile = res.profile;
+        currentWorkExperiences = Array.isArray(res.workExperiences) ? res.workExperiences : currentWorkExperiences;
+        populateProfileFormFromCloud(res.profile, currentWorkExperiences);
+      }
+      setStatus("✓ ডকুমেন্ট স্ক্যান ও ডাটাবেজে সেভ সম্পন্ন হয়েছে! আপনার প্রোফাইল ফর্ম স্বয়ংক্রিয়ভাবে পূরণ করা হয়েছে — যাচাই ও এডিট করে Save করুন।");
       renderReview(res);
     } catch (err) {
       setStatus(err.message || "ডকুমেন্ট স্ক্যান ব্যর্থ হয়েছে।", true);
@@ -4988,11 +5227,11 @@ function initSmartDocConverter() {
       const res = await apiFetch(`/api/converter/sessions/${encodeURIComponent(activeSession.sessionId)}/confirm`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ fields: approved })
+        body: JSON.stringify({ fields: approved, work_experiences: collectWorkExperiences() })
       });
       if (res.profile) {
         currentProfile = res.profile;
-        populateProfileFormFromCloud(res.profile);
+        populateProfileFormFromCloud(res.profile, Array.isArray(res.workExperiences) ? res.workExperiences : currentWorkExperiences);
       }
       setStep("done");
       setStatus("✓ অনুমোদিত তথ্য আপনার প্রোফাইলে নিরাপদে সেভ হয়েছে!");

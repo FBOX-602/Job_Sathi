@@ -11,6 +11,11 @@ const {
   isAllowedDocType
 } = require('../lib/uploads');
 const { getOrCreateProfile, checkDocumentQuota } = require('../lib/profile');
+const {
+  getOrCreateProfileUploadData,
+  getWorkExperiences,
+  saveAndVerifyProfileUploadData
+} = require('../lib/profileUploadData');
 const { serializeNotifications, countUnread } = require('../lib/notifications');
 const { summarizeApplications } = require('../lib/orders');
 const { createRateLimiter } = require('../lib/rateLimit');
@@ -39,7 +44,21 @@ function createAccountRoutes({ client, config, auth, logger, drive }) {
   // ------------------------------------------------------------------ me
   router.get('/api/me', auth.requireAuth, async (req, res) => {
     res.setHeader('Cache-Control', 'private, no-store');
-    const profile = await getOrCreateProfile(client, req.user, logger);
+    const legacyProfile = await getOrCreateProfile(client, req.user, logger);
+    let profile = legacyProfile;
+    let workExperiences = [];
+    try {
+      const uploadProfile = await getOrCreateProfileUploadData(client, req.user, logger);
+      workExperiences = await getWorkExperiences(client, uploadProfile.id);
+      profile = {
+        ...uploadProfile,
+        client_code: legacyProfile?.client_code || '',
+        profile_photo_file_id: legacyProfile?.profile_photo_file_id || null,
+        consent_at: uploadProfile.declaration_accepted_at || legacyProfile?.consent_at || null
+      };
+    } catch (err) {
+      logger.warn?.('[profile] fallback to legacy profile read', { errorMessage: err.message });
+    }
 
     let documents = [];
     const docsPrimary = await client
@@ -74,6 +93,7 @@ function createAccountRoutes({ client, config, auth, logger, drive }) {
     res.json({
       user: { id: req.user.id, email: req.user.email },
       profile,
+      workExperiences,
       documents,
       documentSlots,
       consent: { policyVersion: config.privacy.policyVersion, acceptedAt: profile.consent_at || null },
@@ -85,49 +105,44 @@ function createAccountRoutes({ client, config, auth, logger, drive }) {
   });
 
   // ------------------------------------------------------------- profile
+  router.get('/api/profile', auth.requireAuth, async (req, res) => {
+    res.setHeader('Cache-Control', 'private, no-store');
+    const legacyProfile = await getOrCreateProfile(client, req.user, logger);
+    const uploadProfile = await getOrCreateProfileUploadData(client, req.user, logger);
+    const workExperiences = await getWorkExperiences(client, uploadProfile.id);
+    res.json({
+      profile: {
+        ...uploadProfile,
+        client_code: legacyProfile?.client_code || '',
+        consent_at: uploadProfile.declaration_accepted_at || null
+      },
+      workExperiences
+    });
+  });
+
   router.put('/api/profile', auth.requireAuth, auth.requireSameOrigin, async (req, res) => {
-    const profile = await getOrCreateProfile(client, req.user, logger);
     const body = req.body || {};
+    const legacyProfile = await getOrCreateProfile(client, req.user, logger);
+    const incomingExps = Array.isArray(body.work_experiences)
+      ? body.work_experiences
+      : (Array.isArray(body.workExperiences) ? body.workExperiences : undefined);
 
-    const text = (key, max) => asString(body[key] ?? profile[key] ?? '', max);
+    const saved = await saveAndVerifyProfileUploadData(client, req.user, body, incomingExps, {
+      onlyNonEmpty: false,
+      profileStatus: body.profile_status || 'submitted',
+      logger
+    });
 
-    const payload = {
-      full_name: text('full_name', 140),
-      mobile_number: text('mobile_number', 32),
-      date_of_birth: body.date_of_birth ? String(body.date_of_birth).slice(0, 10) : null,
-      nid_number: text('nid_number', 60),
-      gender: text('gender', 24),
-      highest_education: text('highest_education', 60),
-      district: text('district', 80),
-      ssc_result_board: text('ssc_result_board', 140),
-      hsc_result_board: text('hsc_result_board', 140),
-      graduation_details: text('graduation_details', 200),
-      full_address: text('full_address', 400)
-    };
-
-    if (isPlainObject(body.application_data)) {
-      const serialized = JSON.stringify(body.application_data);
-      if (serialized.length > 65536) throw badRequest('Profile data is too large.', 'payload_too_large');
-      payload.application_data = body.application_data;
-    }
-
-    if (body.consent === true) payload.consent_at = new Date().toISOString();
-    if (body.consent_policy_version) {
-      payload.consent_policy_version = asString(body.consent_policy_version, 40);
-    }
-
-    let { data, error } = await client.from('profiles').update(payload).eq('id', req.user.id).select('*').single();
-
-    if (error && /application_data|consent/i.test(error.message)) {
-      const { application_data: _ad, consent_at: _ca, consent_policy_version: _cp, ...reduced } = payload;
-      const retry = await client.from('profiles').update(reduced).eq('id', req.user.id).select('*').single();
-      if (retry.error) throw new Error(retry.error.message);
-      data = retry.data;
-      error = null;
-    }
-
-    if (error) throw new Error(error.message);
-    res.json({ profile: data });
+    res.json({
+      ok: true,
+      verified: saved.verified,
+      profile: {
+        ...saved.profile,
+        client_code: legacyProfile?.client_code || '',
+        consent_at: saved.profile.declaration_accepted_at || null
+      },
+      workExperiences: saved.workExperiences
+    });
   });
 
   // ----------------------------------------------------------- documents

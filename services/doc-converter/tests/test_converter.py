@@ -1,177 +1,187 @@
-from __future__ import annotations
+﻿from __future__ import annotations
 
 import io
-import os
-import sys
-from pathlib import Path
+import zipfile
 
 import fitz
-import pytest
 from fastapi.testclient import TestClient
-from PIL import Image, ImageDraw, ImageFont
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-
-from app.main import app  # noqa: E402
-from app.normalizer import bn_to_en_digits, normalize_board, normalize_date, normalize_mobile, normalize_year  # noqa: E402
-from app.parser import merge_extracted_documents, parse_single_document  # noqa: E402
+from app.document_processor import PageText
+from app.main import app
+from app.profile_extractor import extract_fields_from_pages, merge_extracted_documents
+from app.security import matches_magic_bytes
 
 client = TestClient(app)
 
 
-def make_digital_pdf(lines: list[str]) -> bytes:
+def _make_multipage_pdf(pages_text: list[str]) -> bytes:
     doc = fitz.open()
-    page = doc.new_page()
-    y = 60
-    for line in lines:
-        page.insert_text((50, y), line, fontsize=12)
-        y += 22
-    buf = doc.tobytes()
+    for text in pages_text:
+        page = doc.new_page()
+        page.insert_text((50, 72), text, fontsize=11)
+    raw = doc.tobytes()
     doc.close()
-    return buf
+    return raw
 
 
-def make_image_bytes(lines: list[str], fmt: str = "PNG", rotate_deg: float = 0.0) -> bytes:
-    img = Image.new("RGB", (1100, 650), color="white")
-    draw = ImageDraw.Draw(img)
-    try:
-        font = ImageFont.truetype("arial.ttf", 28)
-    except Exception:
-        font = ImageFont.load_default()
-    y = 50
-    for line in lines:
-        draw.text((50, y), line, fill="black", font=font)
-        y += 48
-    if rotate_deg:
-        img = img.rotate(rotate_deg, expand=True, fillcolor="white")
-    out = io.BytesIO()
-    img.save(out, format=fmt)
-    return out.getvalue()
+def _make_minimal_docx(paragraphs: list[str]) -> bytes:
+    """Create a minimal valid DOCX ZIP containing document.xml paragraphs."""
+    body_xml = "".join(
+        f"<w:p><w:r><w:t>{p}</w:t></w:r></w:p>" for p in paragraphs
+    )
+    doc_xml = (
+        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+        '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">'
+        f"<w:body>{body_xml}</w:body></w:document>"
+    )
+    content_types = (
+        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+        '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
+        '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>'
+        '<Default Extension="xml" ContentType="application/xml"/>'
+        '<Override PartName="/word/document.xml" '
+        'ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>'
+        "</Types>"
+    )
+    rels = (
+        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+        '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+        '<Relationship Id="rId1" '
+        'Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" '
+        'Target="word/document.xml"/>'
+        "</Relationships>"
+    )
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as zf:
+        zf.writestr("[Content_Types].xml", content_types)
+        zf.writestr("_rels/.rels", rels)
+        zf.writestr("word/document.xml", doc_xml)
+    return buf.getvalue()
 
 
-def test_health_endpoint():
+def test_health_v2():
     res = client.get("/health")
     assert res.status_code == 200
     body = res.json()
     assert body["ok"] is True
-    assert "ben" in body["ocr_languages"]
-    assert "eng" in body["ocr_languages"]
+    assert body["parser_version"] == "2.0.0"
+    assert ".docx" in body["supported_extensions"]
 
 
-def test_normalizers():
-    assert bn_to_en_digits("০১৫৮১৫০৩৫২২") == "01581503522"
-    assert normalize_date("15/08/1999") == "1999-08-15"
-    assert normalize_date("১৫-০৮-১৯৯৯") == "1999-08-15"
-    assert normalize_date("10 Dec 2001") == "2001-12-10"
-    assert normalize_board("ঢাকা বোর্ড") == "Dhaka"
-    assert normalize_board("Comilla") == "Cumilla"
-    assert normalize_year("২০১৮") == "2018"
-    assert normalize_mobile("+8801712-345678") == "01712345678"
+def test_magic_bytes_validation():
+    assert matches_magic_bytes(".pdf", b"%PDF-1.7 test") is True
+    assert matches_magic_bytes(".docx", b"PK\x03\x04fake") is True
+    assert matches_magic_bytes(".png", b"\x89PNG\r\n\x1a\n") is True
+    assert matches_magic_bytes(".jpg", b"\xff\xd8\xff\xe0") is True
+    assert matches_magic_bytes(".pdf", b"NOT_A_PDF") is False
 
 
-def test_digital_pdf_ssc_extraction():
-    pdf_bytes = make_digital_pdf([
-        "SECONDARY SCHOOL CERTIFICATE EXAMINATION",
-        "Board: Dhaka",
-        "Name: MD OMAR FARUK",
-        "Father's Name: MD ABDUL KARIM",
-        "Mother's Name: MRS FATEMA BEGUM",
-        "Date of Birth: 15/08/1999",
-        "Roll No: 123456",
-        "Registration No: 1510987654",
-        "Group: Science",
-        "Passing Year: 2016",
-        "GPA: 5.00",
+def test_multipage_pdf_extract_and_provenance():
+    pdf_bytes = _make_multipage_pdf([
+        "Name: Rahim Ahmed\n"
+        "Father's Name: Karim Ahmed\n"
+        "Mother's Name: Salma Begum\n"
+        "Date of Birth: 15 May 1998\n"
+        "NID Number: 1234567890\n"
+        "Mobile: 01712345678\n"
+        "Email: rahim@example.com\n"
+        "Present District: Dhaka\n"
+        "Upazila: Mirpur\n"
+        "Post Code: 1216\n",
+        "Secondary School Certificate (SSC)\n"
+        "Board: Dhaka\n"
+        "Roll: 123456\n"
+        "Group: Science\n"
+        "Result: GPA 5.00\n"
+        "Passing Year: 2016\n"
+        "Work Experience\n"
+        "Organization: TechSoft BD\n"
+        "Designation: Junior Developer\n"
+        "From Date: 2021-01-01\n"
+        "To Date: 2022-12-31\n"
+        "Organization: National Data Lab\n"
+        "Designation: Software Engineer\n"
+        "From Date: 2023-01-15\n"
+        "To Date: Present\n",
     ])
     res = client.post(
         "/extract",
-        files=[("files", ("ssc_cert.pdf", pdf_bytes, "application/pdf"))],
+        files=[("files", ("candidate_cv.pdf", pdf_bytes, "application/pdf"))],
     )
     assert res.status_code == 200
-    data = res.json()
-    doc = data["documents"][0]
-    assert doc["extraction_method"] == "digital_pdf"
-    assert doc["detected_category"] == "ssc_certificate"
-    fields = data["merged_fields"]
-    assert fields["name"]["value"] == "MD OMAR FARUK"
-    assert fields["fatherName"]["value"] == "MD ABDUL KARIM"
-    assert fields["motherName"]["value"] == "MRS FATEMA BEGUM"
-    assert fields["dob"]["value"] == "1999-08-15"
-    assert fields["sscBoard"]["value"] == "Dhaka"
-    assert fields["sscRoll"]["value"] == "123456"
-    assert fields["sscGroup"]["value"] == "Science"
-    assert fields["sscYear"]["value"] == "2016"
-    assert fields["sscResultOnly"]["value"] == "GPA 5.00"
+    body = res.json()
+    assert body["ok"] is True
+    assert "DOCUMENT 1 — PAGE 1" in body["unified_text"]
+    assert "DOCUMENT 1 — PAGE 2" in body["unified_text"]
+    assert body["profile_data"]["full_name"] == "Rahim Ahmed"
+    assert body["profile_data"]["father_name_en"] == "Karim Ahmed"
+    assert body["profile_data"]["date_of_birth"] == "1998-05-15"
+    assert body["profile_data"]["nid_number"] == "1234567890"
+    assert body["profile_data"]["ssc_board"] == "Dhaka"
+    assert body["profile_data"]["ssc_passing_year"] == 2016
+    assert body["merged_fields"]["full_name"]["source_document"] == "candidate_cv.pdf"
+    assert body["merged_fields"]["full_name"]["source_page"] == 1
+    assert body["merged_fields"]["ssc_board"]["source_page"] == 2
+    assert len(body["work_experiences"]) == 2
+    assert body["work_experiences"][0]["organization_name"] == "TechSoft BD"
+    assert body["work_experiences"][1]["is_currently_working"] is True
 
 
-def test_image_ocr_nid_extraction_and_cache():
-    img_bytes = make_image_bytes([
-        "National ID Card",
-        "Name: NUSRAT JAHAN",
-        "Father Name: KAMAL UDDIN",
-        "Mother Name: SALMA AKTER",
-        "Date of Birth: 20/05/2000",
-        "NID No: 1998765432",
-    ], fmt="PNG")
-
-    res1 = client.post("/extract", files=[("files", ("nid.png", img_bytes, "image/png"))])
-    assert res1.status_code == 200
-    d1 = res1.json()["documents"][0]
-    assert d1["extraction_method"] == "image_ocr"
-    assert d1["cached"] is False
-    assert d1["detected_category"] == "nid"
-    mf = res1.json()["merged_fields"]
-    assert mf["dob"]["value"] == "2000-05-20"
-    assert mf["nid"]["value"] == "1998765432"
-
-    # Second identical upload hits checksum cache
-    res2 = client.post("/extract", files=[("files", ("nid.png", img_bytes, "image/png"))])
-    assert res2.status_code == 200
-    assert res2.json()["documents"][0]["cached"] is True
-
-
-def test_rotated_jpeg_ocr():
-    jpg_bytes = make_image_bytes([
-        "HIGHER SECONDARY CERTIFICATE",
-        "Board: Rajshahi",
-        "Name: ARIF HOSSAIN",
-        "Roll No: 654321",
-        "Passing Year: 2020",
-        "GPA: 4.83",
-    ], fmt="JPEG", rotate_deg=3.0)
-
-    res = client.post("/extract", files=[("files", ("hsc.jpg", jpg_bytes, "image/jpeg"))])
+def test_docx_extraction_via_markitdown():
+    docx_bytes = _make_minimal_docx([
+        "Name: Nusrat Jahan",
+        "Father's Name: Kamal Uddin",
+        "Email: nusrat@example.com",
+        "Computer Skills: MS Word, Excel, PowerPoint",
+    ])
+    res = client.post(
+        "/extract",
+        files=[("files", ("profile.docx", docx_bytes, "application/vnd.openxmlformats-officedocument.wordprocessingml.document"))],
+    )
     assert res.status_code == 200
-    mf = res.json()["merged_fields"]
-    assert mf["hscBoard"]["value"] == "Rajshahi"
-    assert mf["hscYear"]["value"] == "2020"
+    body = res.json()
+    assert body["documents"][0]["extraction_method"] == "markitdown_docx"
+    assert body["profile_data"]["full_name"] == "Nusrat Jahan"
+    assert body["profile_data"]["computer_technical_skills"] == "MS Word, Excel, PowerPoint"
 
 
-def test_bangla_mixed_parser_and_conflicts():
-    doc1 = parse_single_document(
-        "জাতীয় পরিচয়পত্র\nনাম: মো. ওমর ফারুক\nপিতার নাম: মো. আব্দুল করিম\nজন্ম তারিখ: ১৫/০৮/১৯৯৯\nএনআইডি: ১২৩৪৫৬৭৮৯০",
-        source_name="nid.jpg",
+def test_bengali_labels_and_digits():
+    pages = [
+        PageText(
+            page_number=1,
+            method="image_ocr",
+            raw_text="",
+            normalized_text=(
+                "নাম: মো. ওমর ফারুক\n"
+                "পিতার নাম: আব্দুল করিম\n"
+                "মাতার নাম: ফাতেমা বেগম\n"
+                "জন্ম তারিখ: ১৫/০৮/১৯৯৮\n"
+                "জাতীয় পরিচয়পত্র নম্বর: ১২৩৪৫৬৭৮৯০\n"
+                "জেলা: ঢাকা\n"
+                "পোস্ট কোড: ১২১৬\n"
+            ),
+        )
+    ]
+    parsed = extract_fields_from_pages(pages, source_name="nid_bn.png")
+    merged = merge_extracted_documents([parsed])
+    pd = merged["profile_data"]
+    assert pd["full_name_bn"] == "মো. ওমর ফারুক"
+    assert pd["father_name_bn"] == "আব্দুল করিম"
+    assert pd["date_of_birth"] == "1998-08-15"
+    assert pd["nid_number"] == "1234567890"
+    assert pd["present_post_code"] == "1216"
+
+
+def test_conflict_detection_across_documents():
+    d1 = extract_fields_from_pages(
+        [PageText(1, "digital_pdf", "", "Name: Hasan Ali\nNID Number: 1234567890")],
+        source_name="doc1.pdf",
     )
-    doc2 = parse_single_document(
-        "SECONDARY SCHOOL CERTIFICATE\nBoard: Cumilla\nName: MD OMAR FARUK\nDate of Birth: 16/08/1999\nPassing Year: 2016\nGPA: 4.90",
-        source_name="ssc.pdf",
+    d2 = extract_fields_from_pages(
+        [PageText(1, "digital_pdf", "", "Name: Hasan Ali Khan\nNID Number: 1234567890")],
+        source_name="doc2.pdf",
     )
-    assert doc1["fields"]["nameBn"]["value"] == "মো. ওমর ফারুক"
-    assert doc1["fields"]["nid"]["value"] == "1234567890"
-    merged = merge_extracted_documents([doc1, doc2])
-    assert merged["fields"]["dob"]["status"] == "conflict"
+    merged = merge_extracted_documents([d1, d2])
     assert len(merged["conflicts"]) == 1
-
-
-def test_security_rejects_bad_signatures_and_unsupported_files():
-    # Fake PDF magic bytes
-    res1 = client.post("/extract", files=[("files", ("evil.pdf", b"NOT_A_PDF_FILE", "application/pdf"))])
-    assert res1.status_code == 400
-
-    # Disallowed extension
-    res2 = client.post("/extract", files=[("files", ("script.exe", b"MZ\x90\x00", "application/octet-stream"))])
-    assert res2.status_code == 400
-
-    # Corrupted PNG
-    res3 = client.post("/extract", files=[("files", ("bad.png", b"\x89PNG\r\n\x1a\nCORRUPT", "image/png"))])
-    assert res3.status_code == 400
+    assert merged["conflicts"][0]["key"] == "full_name"
+    assert merged["fields"]["full_name"]["validation_status"] == "conflict"

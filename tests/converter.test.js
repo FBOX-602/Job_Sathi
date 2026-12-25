@@ -1,4 +1,4 @@
-'use strict';
+﻿'use strict';
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -6,7 +6,12 @@ const http = require('node:http');
 
 const { createApp } = require('../app');
 const { loadConfig } = require('../lib/config');
-const { buildProfileUpdateFromApprovedFields } = require('../routes/converterRoutes');
+const {
+  normalizeToProfileUploadColumns,
+  buildNonDestructiveOcrMerge,
+  normalizeWorkExperiences
+} = require('../lib/profileUploadData');
+const { validateConverterFile } = require('../routes/converterRoutes');
 const { createFakeSupabase } = require('./helpers/fakeSupabase');
 
 function baseConfig(overrides = {}) {
@@ -24,64 +29,117 @@ function baseConfig(overrides = {}) {
   };
 }
 
-test('buildProfileUpdateFromApprovedFields merges approved fields without wiping existing values', () => {
-  const existing = {
-    full_name: 'EXISTING NAME',
-    mobile_number: '01711111111',
-    date_of_birth: '1998-01-01',
-    nid_number: '1234567890',
-    district: 'Dhaka',
-    application_data: {
-      name: 'EXISTING NAME',
-      fatherName: 'OLD FATHER',
-      typingSpeed: 'EN 30 WPM'
-    }
-  };
-
-  const approved = {
-    name: 'MD OMAR FARUK',
+test('normalizeToProfileUploadColumns maps form aliases and DB columns cleanly', () => {
+  const mapped = normalizeToProfileUploadColumns({
+    name: 'Rahim Ahmed',
+    fatherName: 'Karim Ahmed',
+    dob: '1998-05-15',
+    phone: '01712345678',
     sscBoard: 'Dhaka',
     sscYear: '2016',
     sscResultOnly: 'GPA 5.00',
-    fatherName: '' // empty should not overwrite OLD FATHER
-  };
+    mastersExam: 'M.Sc',
+    consent: true
+  });
 
-  const out = buildProfileUpdateFromApprovedFields(approved, existing);
-  assert.equal(out.full_name, 'MD OMAR FARUK');
-  assert.equal(out.mobile_number, '01711111111');
-  assert.equal(out.nid_number, '1234567890');
-  assert.equal(out.application_data.fatherName, 'OLD FATHER');
-  assert.equal(out.application_data.typingSpeed, 'EN 30 WPM');
-  assert.equal(out.ssc_result_board, 'Dhaka • 2016 • GPA 5.00');
-  assert.equal(out.highest_education, 'SSC');
+  assert.equal(mapped.full_name, 'Rahim Ahmed');
+  assert.equal(mapped.father_name_en, 'Karim Ahmed');
+  assert.equal(mapped.date_of_birth, '1998-05-15');
+  assert.equal(mapped.mobile_number, '01712345678');
+  assert.equal(mapped.ssc_board, 'Dhaka');
+  assert.equal(mapped.ssc_passing_year, 2016);
+  assert.equal(mapped.ssc_result, 'GPA 5.00');
+  assert.equal(mapped.masters_applicable, true);
+  assert.equal(mapped.declaration_accepted, true);
 });
 
-test('converter endpoints enforce auth, cross-user isolation, and idempotent confirm', async () => {
-  // Start a tiny local stub mimicking the Python FastAPI /extract service
+test('buildNonDestructiveOcrMerge never overwrites existing non-empty customer values', () => {
+  const existing = {
+    full_name: 'EXISTING CUSTOMER NAME',
+    mobile_number: '01711111111',
+    ssc_board: ''
+  };
+  const ocrIncoming = {
+    full_name: 'NOISY OCR NAME',
+    mobile_number: '01899999999',
+    ssc_board: 'Dhaka',
+    ssc_passing_year: 2016
+  };
+  const patch = buildNonDestructiveOcrMerge(existing, ocrIncoming);
+  assert.equal(patch.full_name, undefined);
+  assert.equal(patch.mobile_number, undefined);
+  assert.equal(patch.ssc_board, 'Dhaka');
+  assert.equal(patch.ssc_passing_year, 2016);
+});
+
+test('normalizeWorkExperiences cleans multiple rows', () => {
+  const rows = normalizeWorkExperiences([
+    { organization_name: 'Org A', designation_rank: 'Dev', from_date: '2021-01-01', to_date: '2022-12-31' },
+    { organization_name: 'Org B', designation_rank: 'Senior Dev', from_date: '2023-01-01', is_currently_working: true },
+    { organization_name: '', designation_rank: '' } // dropped
+  ]);
+  assert.equal(rows.length, 2);
+  assert.equal(rows[0].display_order, 0);
+  assert.equal(rows[1].is_currently_working, true);
+  assert.equal(rows[1].to_date, null);
+});
+
+test('validateConverterFile accepts PDF, JPG, PNG, DOCX and rejects spoofed bytes', () => {
+  assert.equal(
+    validateConverterFile({ originalname: 'a.pdf', mimetype: 'application/pdf', buffer: Buffer.from('%PDF-1.7') }),
+    null
+  );
+  assert.equal(
+    validateConverterFile({
+      originalname: 'cv.docx',
+      mimetype: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+      buffer: Buffer.from([0x50, 0x4b, 0x03, 0x04, 0x00, 0x00])
+    }),
+    null
+  );
+  assert.ok(
+    validateConverterFile({ originalname: 'fake.pdf', mimetype: 'application/pdf', buffer: Buffer.from('NOTPDF') })
+  );
+  assert.ok(
+    validateConverterFile({ originalname: 'bad.exe', mimetype: 'application/octet-stream', buffer: Buffer.from('MZ\x90\x00') })
+  );
+});
+
+test('v2 converter + profile endpoints save to profile_upload_data and profile_work_experiences with read-back', async () => {
   const stubPy = http.createServer((req, res) => {
     if (req.url === '/extract' && req.method === 'POST') {
       res.writeHead(200, { 'Content-Type': 'application/json' });
       res.end(
         JSON.stringify({
           ok: true,
-          parser_version: '1.0.0',
+          parser_version: '2.0.0',
+          unified_text: 'DOCUMENT 1 — PAGE 1\n\nName: Rahim Ahmed\nBoard: Dhaka',
           documents: [
             {
-              file_name: 'ssc.pdf',
+              doc_index: 1,
+              file_name: 'cv.pdf',
               checksum: 'abc123',
               extraction_method: 'digital_pdf',
-              detected_category: 'ssc_certificate',
-              extracted_text: 'Board: Dhaka\nPassing Year: 2016\nGPA: 5.00',
+              detected_category: 'cv_resume',
+              raw_text: 'Name: Rahim Ahmed\nBoard: Dhaka',
+              unified_text: 'DOCUMENT 1 — PAGE 1\n\nName: Rahim Ahmed\nBoard: Dhaka',
               fields: {
-                sscBoard: { key: 'sscBoard', label: 'SSC Board', value: 'Dhaka', status: 'extracted' },
-                sscYear: { key: 'sscYear', label: 'SSC Year', value: '2016', status: 'extracted' }
+                full_name: { key: 'full_name', value: 'Rahim Ahmed', source_document: 'cv.pdf', source_page: 1, validation_status: 'valid' }
               }
             }
           ],
           merged_fields: {
-            sscBoard: { key: 'sscBoard', label: 'SSC Board', value: 'Dhaka', status: 'extracted' },
-            sscYear: { key: 'sscYear', label: 'SSC Year', value: '2016', status: 'extracted' }
+            full_name: { key: 'full_name', value: 'Rahim Ahmed', source_document: 'cv.pdf', source_page: 1, validation_status: 'valid' }
           },
+          profile_data: {
+            full_name: 'Rahim Ahmed',
+            ssc_board: 'Dhaka',
+            ssc_passing_year: 2016
+          },
+          work_experiences: [
+            { organization_name: 'TechSoft BD', designation_rank: 'Junior Dev', from_date: '2021-01-01', to_date: '2022-12-31' },
+            { organization_name: 'DataLab BD', designation_rank: 'Engineer', from_date: '2023-01-01', is_currently_working: true }
+          ],
           conflicts: []
         })
       );
@@ -101,9 +159,11 @@ test('converter endpoints enforce auth, cross-user isolation, and idempotent con
     users: { 'token-a': userA, 'token-b': userB },
     tables: {
       profiles: [
-        { id: userA.id, client_code: 'CLIENT-0001', full_name: 'User A', email: 'a@example.com', application_data: {} },
-        { id: userB.id, client_code: 'CLIENT-0002', full_name: 'User B', email: 'b@example.com', application_data: {} }
+        { id: userA.id, client_code: 'CLIENT-0001', full_name: '', email: 'a@example.com', application_data: {} },
+        { id: userB.id, client_code: 'CLIENT-0002', full_name: '', email: 'b@example.com', application_data: {} }
       ],
+      profile_upload_data: [],
+      profile_work_experiences: [],
       document_import_sessions: [],
       document_extractions: []
     }
@@ -118,11 +178,11 @@ test('converter endpoints enforce auth, cross-user isolation, and idempotent con
   const baseUrl = `http://127.0.0.1:${srv.address().port}`;
 
   try {
-    // 1. Unauthorized upload rejected
+    // 1. Unauthorized rejected
     const unauth = await fetch(`${baseUrl}/api/converter/extract`, { method: 'POST' });
     assert.equal(unauth.status, 401);
 
-    // 2. Bad magic bytes rejected
+    // 2. Spoofed PDF rejected
     const badForm = new FormData();
     badForm.append('files', new Blob(['NOT_A_PDF'], { type: 'application/pdf' }), 'fake.pdf');
     const badRes = await fetch(`${baseUrl}/api/converter/extract`, {
@@ -132,9 +192,9 @@ test('converter endpoints enforce auth, cross-user isolation, and idempotent con
     });
     assert.equal(badRes.status, 400);
 
-    // 3. Valid PDF extract as User A
+    // 3. Valid PDF extract saves directly to profile_upload_data + profile_work_experiences
     const goodForm = new FormData();
-    goodForm.append('files', new Blob(['%PDF-1.4\n1 0 obj\n%%EOF'], { type: 'application/pdf' }), 'ssc.pdf');
+    goodForm.append('files', new Blob(['%PDF-1.4\n%%EOF'], { type: 'application/pdf' }), 'cv.pdf');
     const okRes = await fetch(`${baseUrl}/api/converter/extract`, {
       method: 'POST',
       headers: { Authorization: 'Bearer token-a' },
@@ -142,8 +202,13 @@ test('converter endpoints enforce auth, cross-user isolation, and idempotent con
     });
     assert.equal(okRes.status, 200);
     const extracted = await okRes.json();
-    assert.ok(extracted.sessionId);
-    assert.equal(extracted.status, 'review_required');
+    assert.equal(extracted.ok, true);
+    assert.equal(extracted.status, 'saved_to_database');
+    assert.equal(extracted.verified, true);
+    assert.equal(extracted.profile.full_name, 'Rahim Ahmed');
+    assert.equal(extracted.profile.ssc_board, 'Dhaka');
+    assert.equal(extracted.workExperiences.length, 2);
+    assert.ok(extracted.unified_text.includes('DOCUMENT 1 — PAGE 1'));
 
     // 4. Cross-user isolation: User B cannot read User A's session
     const crossRes = await fetch(`${baseUrl}/api/converter/sessions/${extracted.sessionId}`, {
@@ -151,26 +216,37 @@ test('converter endpoints enforce auth, cross-user isolation, and idempotent con
     });
     assert.equal(crossRes.status, 404);
 
-    // 5. User A confirms edited values
-    const confirm1 = await fetch(`${baseUrl}/api/converter/sessions/${extracted.sessionId}/confirm`, {
-      method: 'POST',
+    // 5. Customer edits profile & clicks Save (PUT /api/profile) with edited work experiences
+    const saveRes = await fetch(`${baseUrl}/api/profile`, {
+      method: 'PUT',
       headers: { Authorization: 'Bearer token-a', 'Content-Type': 'application/json' },
-      body: JSON.stringify({ fields: { sscBoard: 'Dhaka', sscYear: '2016', sscResultOnly: 'GPA 5.00' } })
+      body: JSON.stringify({
+        name: 'Rahim Ahmed Edited',
+        sscBoard: 'Rajshahi',
+        sscYear: '2016',
+        work_experiences: [
+          { organization_name: 'Edited Org', designation_rank: 'Lead Dev', from_date: '2024-01-01', is_currently_working: true }
+        ],
+        consent: true
+      })
     });
-    assert.equal(confirm1.status, 200);
-    const c1Body = await confirm1.json();
-    assert.equal(c1Body.ok, true);
-    assert.equal(c1Body.profile.highest_education, 'SSC');
+    assert.equal(saveRes.status, 200);
+    const savedBody = await saveRes.json();
+    assert.equal(savedBody.ok, true);
+    assert.equal(savedBody.verified, true);
+    assert.equal(savedBody.profile.full_name, 'Rahim Ahmed Edited');
+    assert.equal(savedBody.profile.ssc_board, 'Rajshahi');
+    assert.equal(savedBody.workExperiences.length, 1);
+    assert.equal(savedBody.workExperiences[0].organization_name, 'Edited Org');
 
-    // 6. Idempotent repeat confirm
-    const confirm2 = await fetch(`${baseUrl}/api/converter/sessions/${extracted.sessionId}/confirm`, {
-      method: 'POST',
-      headers: { Authorization: 'Bearer token-a', 'Content-Type': 'application/json' },
-      body: JSON.stringify({ fields: { sscBoard: 'Dhaka' } })
+    // 6. GET /api/profile confirms persistence after page refresh
+    const reloadRes = await fetch(`${baseUrl}/api/profile`, {
+      headers: { Authorization: 'Bearer token-a' }
     });
-    assert.equal(confirm2.status, 200);
-    const c2Body = await confirm2.json();
-    assert.equal(c2Body.alreadyConfirmed, true);
+    assert.equal(reloadRes.status, 200);
+    const reloaded = await reloadRes.json();
+    assert.equal(reloaded.profile.full_name, 'Rahim Ahmed Edited');
+    assert.equal(reloaded.workExperiences.length, 1);
   } finally {
     srv.closeAllConnections?.();
     stubPy.closeAllConnections?.();

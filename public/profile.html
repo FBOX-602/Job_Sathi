@@ -516,6 +516,10 @@
                 <span>অভিজ্ঞতা থাকলে টিক দিন (If Applicable)</span>
               </label>
             </div>
+            <div id="workExperiencesWrap" style="margin-bottom:14px;">
+              <div id="workExperiencesList" style="display:flex;flex-direction:column;gap:12px;margin-bottom:10px;"></div>
+              <button type="button" class="btn btn-outline" id="addWorkExpBtn" style="padding:7px 14px;font-size:13px;">+ আরও অভিজ্ঞতা যোগ করুন (Add Work Experience)</button>
+            </div>
             <div class="form-grid three-col" id="expFieldsWrap" hidden style="margin-bottom:14px;">
               <label><span>Employed On</span><input name="expEmployedOn" placeholder="Govt / Private / Autonomous"></label>
               <label><span>Organization</span><input name="expOrganization" placeholder="Organization Name"></label>
@@ -625,10 +629,10 @@
           </div>
 
           <div class="converter-dropzone" id="convDropzone" tabindex="0" role="button" aria-label="Upload documents for offline OCR">
-            <input type="file" id="convFileInput" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" multiple hidden>
+            <input type="file" id="convFileInput" accept=".pdf,.jpg,.jpeg,.png,.docx,application/pdf,image/jpeg,image/png,application/vnd.openxmlformats-officedocument.wordprocessingml.document" multiple hidden>
             <div class="conv-drop-icon">📄</div>
-            <strong data-i18n="convDropTitle">এখানে PDF, JPG, JPEG বা PNG ফাইল টেনে আনুন অথবা ক্লিক করে বাছাই করুন</strong>
-            <small data-i18n="convDropHint">সর্বোচ্চ ১০টি ফাইল • প্রতিটি ফাইল সর্বোচ্চ ৫ এমবি • আপনার নিজস্ব সার্ভারেই নিরাপদে প্রসেস হয়</small>
+            <strong data-i18n="convDropTitle">এখানে PDF, JPG, JPEG, PNG বা DOCX ফাইল টেনে আনুন অথবা ক্লিক করে বাছাই করুন</strong>
+            <small data-i18n="convDropHint">সর্বোচ্চ ১০টি ফাইল • প্রতিটি ফাইল সর্বোচ্চ ১০ এমবি • MarkItDown + Tesseract (ben+eng) অফলাইনে প্রসেস হয়</small>
           </div>
 
           <div class="converter-file-queue" id="convFileQueue" hidden></div>
@@ -789,6 +793,6 @@
 
   <script src="/vendor/supabase.js"></script>
   <script src="/js/shared.js"></script>
-  <script src="script.js?v=20261224b"></script>
+  <script src="script.js?v=20261225v2"></script>
 </body>
 </html>

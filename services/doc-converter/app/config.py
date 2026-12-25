@@ -1,4 +1,4 @@
-from __future__ import annotations
+﻿from __future__ import annotations
 
 import os
 from pathlib import Path
@@ -35,7 +35,7 @@ TESSERACT_CMD = resolve_tesseract_cmd()
 TESSDATA_PREFIX = resolve_tessdata_prefix()
 OCR_LANGUAGES = os.getenv("OCR_LANGUAGES", "ben+eng").strip() or "ben+eng"
 OCR_DPI = max(150, min(400, int(os.getenv("OCR_DPI", "300"))))
-MAX_FILE_BYTES = max(1024 * 1024, int(os.getenv("CONVERTER_MAX_FILE_BYTES", str(5 * 1024 * 1024))))
-MAX_PDF_PAGES = max(1, min(30, int(os.getenv("CONVERTER_MAX_PDF_PAGES", "15"))))
+MAX_FILE_BYTES = max(1024 * 1024, int(os.getenv("CONVERTER_MAX_FILE_BYTES", str(10 * 1024 * 1024))))
+MAX_PDF_PAGES = max(1, min(50, int(os.getenv("CONVERTER_MAX_PDF_PAGES", "25"))))
 CONVERTER_INTERNAL_SECRET = os.getenv("CONVERTER_INTERNAL_SECRET", "").strip()
 CACHE_MAX_ENTRIES = max(16, int(os.getenv("CONVERTER_CACHE_SIZE", "128")))

@@ -1,145 +1,75 @@
-'use strict';
+﻿'use strict';
 
 const crypto = require('crypto');
 const express = require('express');
 const multer = require('multer');
 const { badRequest, notFound, unavailable } = require('../lib/errors');
 const { asString, isPlainObject, isUuid } = require('../lib/validation');
-const { validateUploadedFile } = require('../lib/uploads');
-const { getOrCreateProfile } = require('../lib/profile');
 const { createRateLimiter } = require('../lib/rateLimit');
+const {
+  getOrCreateProfileUploadData,
+  getWorkExperiences,
+  saveAndVerifyProfileUploadData
+} = require('../lib/profileUploadData');
 
-const CONVERTER_RULE = {
-  maxBytes: 5 * 1024 * 1024,
-  mimes: ['image/jpeg', 'image/png', 'application/pdf'],
-  exts: ['.jpg', '.jpeg', '.png', '.pdf'],
-  folder: 'docs'
-};
+const ALLOWED_EXTS = new Set(['.pdf', '.jpg', '.jpeg', '.png', '.docx']);
+const ALLOWED_MIMES = new Set([
+  'application/pdf',
+  'image/jpeg',
+  'image/png',
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  'application/octet-stream'
+]);
+const MAX_CONVERTER_BYTES = 10 * 1024 * 1024;
 
-// In-memory session store used when the optional SQL migration has not yet been applied.
-const memorySessions = new Map();
-
-function buildProfileUpdateFromApprovedFields(approved, existingProfile) {
-  const existingApp = isPlainObject(existingProfile?.application_data) ? { ...existingProfile.application_data } : {};
-  const clean = (k, max = 200) => {
-    const val = approved[k];
-    if (val === undefined || val === null) return undefined;
-    const s = asString(val, max);
-    return s || undefined;
-  };
-
-  const appKeys = [
-    'name',
-    'nameBn',
-    'fatherName',
-    'fatherNameBn',
-    'motherName',
-    'motherNameBn',
-    'dob',
-    'gender',
-    'nationality',
-    'nid',
-    'birthReg',
-    'passport',
-    'phone',
-    'email',
-    'district',
-    'presentVillage',
-    'presentUpazila',
-    'presentPostOffice',
-    'presentPostCode',
-    'permDistrict',
-    'permVillage',
-    'permUpazila',
-    'permPostOffice',
-    'permPostCode',
-    'sscExam',
-    'sscBoard',
-    'sscRoll',
-    'sscResultOnly',
-    'sscGroup',
-    'sscYear',
-    'hscExam',
-    'hscBoard',
-    'hscRoll',
-    'hscResultOnly',
-    'hscGroup',
-    'hscYear',
-    'gradExam',
-    'gradSubject',
-    'gradUniversity',
-    'gradResult',
-    'gradYear',
-    'gradDuration',
-    'mastersExam',
-    'mastersSubject',
-    'mastersUniversity',
-    'mastersResult',
-    'mastersYear',
-    'expOrganization',
-    'expDesignation',
-    'expFrom',
-    'expTo',
-    'computerSkill'
-  ];
-
-  for (const key of appKeys) {
-    const v = clean(key, 240);
-    if (v !== undefined) existingApp[key] = v;
+function validateConverterFile(file) {
+  if (!file || !file.buffer || file.buffer.length === 0) {
+    return 'Uploaded file is empty.';
   }
-
-  if (existingApp.mastersExam || existingApp.mastersYear || existingApp.mastersUniversity) {
-    existingApp.mastersApplicable = true;
+  if (file.buffer.length > MAX_CONVERTER_BYTES) {
+    return 'File exceeds the 10 MB limit.';
   }
-  if (existingApp.expOrganization || existingApp.expDesignation) {
-    existingApp.expApplicable = true;
+  const name = String(file.originalname || '');
+  const dot = name.lastIndexOf('.');
+  const ext = dot >= 0 ? name.slice(dot).toLowerCase() : '';
+  if (!ALLOWED_EXTS.has(ext)) {
+    return `Unsupported file type '${ext || 'unknown'}'. Allowed: PDF, JPG, JPEG, PNG, DOCX.`;
   }
-
-  const sscSummary = [existingApp.sscBoard, existingApp.sscYear, existingApp.sscResultOnly].filter(Boolean).join(' • ');
-  const hscSummary = [existingApp.hscBoard, existingApp.hscYear, existingApp.hscResultOnly].filter(Boolean).join(' • ');
-  const gradSummary = [existingApp.gradExam, existingApp.gradSubject, existingApp.gradUniversity, existingApp.gradResult]
-    .filter(Boolean)
-    .join(' • ');
-
-  let highestEdu = clean('highest_education', 60);
-  if (!highestEdu) {
-    if (existingApp.mastersExam || existingApp.mastersYear) highestEdu = 'Masters';
-    else if (existingApp.gradExam || existingApp.gradYear) highestEdu = 'Honours';
-    else if (existingApp.hscExam || existingApp.hscYear) highestEdu = 'HSC';
-    else if (existingApp.sscExam || existingApp.sscYear) highestEdu = 'SSC';
+  const mime = String(file.mimetype || '').split(';')[0].trim().toLowerCase();
+  if (mime && !ALLOWED_MIMES.has(mime)) {
+    return `Unsupported MIME type: ${mime}`;
   }
-
-  const pickOrKeep = (incoming, current, max) => {
-    const v = asString(incoming, max);
-    return v || asString(current, max);
-  };
-
-  const rawDob = clean('dob', 10);
-  const validDob = rawDob && /^\d{4}-\d{2}-\d{2}$/.test(rawDob) ? rawDob : existingProfile?.date_of_birth || null;
-
-  return {
-    full_name: pickOrKeep(existingApp.name || existingApp.nameBn, existingProfile?.full_name, 140),
-    mobile_number: pickOrKeep(existingApp.phone, existingProfile?.mobile_number, 32),
-    date_of_birth: validDob,
-    nid_number: pickOrKeep(existingApp.nid, existingProfile?.nid_number, 60),
-    gender: pickOrKeep(existingApp.gender, existingProfile?.gender, 24),
-    highest_education: pickOrKeep(highestEdu, existingProfile?.highest_education, 60),
-    district: pickOrKeep(existingApp.district, existingProfile?.district, 80),
-    ssc_result_board: pickOrKeep(sscSummary, existingProfile?.ssc_result_board, 140),
-    hsc_result_board: pickOrKeep(hscSummary, existingProfile?.hsc_result_board, 140),
-    graduation_details: pickOrKeep(gradSummary, existingProfile?.graduation_details, 200),
-    full_address: pickOrKeep(existingApp.presentVillage, existingProfile?.full_address, 400),
-    application_data: existingApp
-  };
+  // Magic-byte signature check
+  const buf = file.buffer;
+  if (buf.length < 4) return 'Uploaded file is corrupted.';
+  if (ext === '.pdf' && buf.subarray(0, 4).toString('ascii') !== '%PDF') {
+    return 'File content does not match the declared file type (PDF).';
+  }
+  if ((ext === '.jpg' || ext === '.jpeg') && !(buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff)) {
+    return 'File content does not match the declared file type (JPEG).';
+  }
+  if (ext === '.png' && !(buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4e && buf[3] === 0x47)) {
+    return 'File content does not match the declared file type (PNG).';
+  }
+  if (ext === '.docx' && !(buf[0] === 0x50 && buf[1] === 0x4b && buf[2] === 0x03 && buf[3] === 0x04)) {
+    return 'File content does not match the declared file type (DOCX).';
+  }
+  return null;
 }
 
 /**
- * Offline Smart Document Converter & Automatic User Profile Builder routes.
- * Sends validated documents strictly to the self-hosted Python FastAPI service.
+ * Clean Document Processing Pipeline Routes (v2):
+ * UPLOAD -> SCAN (FastAPI: MarkItDown + PyMuPDF + Tesseract ben+eng)
+ *        -> UNIFIED TEXT -> STRUCTURED EXTRACTION
+ *        -> SAVE TO public.profile_upload_data & public.profile_work_experiences
+ *        -> RETURN VERIFIED DB DATA TO POPULATE THE EXISTING PROFILE FORM.
  */
 function createConverterRoutes({ client, config, auth, logger }) {
   const router = express.Router();
-  const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 5 * 1024 * 1024, files: 10 } });
+  const upload = multer({
+    storage: multer.memoryStorage(),
+    limits: { fileSize: MAX_CONVERTER_BYTES, files: 10 }
+  });
 
   const extractLimiter = createRateLimiter({
     name: 'converter-extract',
@@ -149,31 +79,24 @@ function createConverterRoutes({ client, config, auth, logger }) {
     keyGenerator: (req) => `converter:user:${req.user?.id || 'anonymous'}`
   });
 
-  async function persistSessionAndExtractions(userId, docType, extractorRes) {
+  async function persistImportAudit(userId, docType, extractorRes) {
     const sessionId = crypto.randomUUID();
-    const record = {
-      id: sessionId,
-      user_id: userId,
-      status: 'review_required',
-      source_doc_count: extractorRes.documents.length,
-      conflicts: extractorRes.conflicts || [],
-      merged_fields: extractorRes.merged_fields || {},
-      documents: extractorRes.documents || [],
-      approved_data: {},
-      created_at: new Date().toISOString()
-    };
-
+    const docs = Array.isArray(extractorRes.documents) ? extractorRes.documents : [];
     try {
       const { error: sessErr } = await client.from('document_import_sessions').insert({
         id: sessionId,
         user_id: userId,
         status: 'review_required',
-        source_doc_count: extractorRes.documents.length,
-        conflicts: extractorRes.conflicts || []
+        source: 'doc_processor_v2',
+        source_doc_count: docs.length,
+        document_count: docs.length,
+        parser_version: asString(extractorRes.parser_version, 24) || '2.0.0',
+        conflicts: extractorRes.conflicts || [],
+        draft: extractorRes.profile_data || {}
       });
 
-      if (!sessErr) {
-        const rows = (extractorRes.documents || []).map((doc) => ({
+      if (!sessErr && docs.length > 0) {
+        const rows = docs.map((doc) => ({
           session_id: sessionId,
           user_id: userId,
           file_name: asString(doc.file_name, 200),
@@ -181,66 +104,23 @@ function createConverterRoutes({ client, config, auth, logger }) {
           detected_category: asString(doc.detected_category, 64) || 'other',
           checksum: asString(doc.checksum, 128),
           extraction_method: asString(doc.extraction_method, 64),
-          extracted_text: String(doc.extracted_text || '').slice(0, 60000),
+          engine: 'markitdown+pymupdf+tesseract',
+          status: 'extracted',
+          extracted_text: String(doc.unified_text || doc.extracted_text || '').slice(0, 120000),
+          character_count: String(doc.raw_text || doc.extracted_text || '').length,
           extracted_data: doc.fields || {},
-          approved_data: extractorRes.merged_fields || {},
-          parser_version: asString(extractorRes.parser_version, 24) || '1.0.0'
+          approved_data: extractorRes.profile_data || {},
+          parser_version: asString(extractorRes.parser_version, 24) || '2.0.0'
         }));
-
-        if (rows.length > 0) {
-          await client.from('document_extractions').insert(rows);
-        }
+        await client.from('document_extractions').insert(rows);
       }
     } catch (err) {
-      logger.warn?.('[converter] DB persistence fallback to memory', { errorMessage: err.message });
+      logger.warn?.('[converter] Audit table write skipped', { errorMessage: err.message });
     }
-
-    memorySessions.set(sessionId, record);
-    return record;
+    return sessionId;
   }
 
-  async function loadOwnedSession(sessionId, userId) {
-    if (!isUuid(sessionId)) throw badRequest('Invalid converter session ID.', 'invalid_session_id');
-    const mem = memorySessions.get(sessionId);
-    if (mem) {
-      if (mem.user_id !== userId) throw notFound('Import session not found.');
-      return mem;
-    }
-
-    const { data: sess, error } = await client
-      .from('document_import_sessions')
-      .select('*')
-      .eq('id', sessionId)
-      .eq('user_id', userId)
-      .maybeSingle();
-
-    if (error || !sess) throw notFound('Import session not found.');
-
-    const { data: exts } = await client
-      .from('document_extractions')
-      .select('*')
-      .eq('session_id', sessionId)
-      .eq('user_id', userId)
-      .order('created_at', { ascending: true });
-
-    const merged = {};
-    for (const row of exts || []) {
-      Object.assign(merged, row.approved_data && Object.keys(row.approved_data).length ? row.approved_data : row.extracted_data || {});
-    }
-
-    return {
-      ...sess,
-      documents: (exts || []).map((e) => ({
-        file_name: e.file_name,
-        detected_category: e.detected_category,
-        extraction_method: e.extraction_method,
-        extracted_text: e.extracted_text,
-        fields: e.extracted_data
-      })),
-      merged_fields: merged
-    };
-  }
-
+  // POST /api/converter/extract
   router.post(
     '/api/converter/extract',
     auth.requireAuth,
@@ -250,11 +130,11 @@ function createConverterRoutes({ client, config, auth, logger }) {
     async (req, res) => {
       const files = Array.isArray(req.files) ? req.files : [];
       if (files.length === 0) {
-        throw badRequest('Please upload at least one PDF, JPG, JPEG, or PNG document.');
+        throw badRequest('Please upload at least one PDF, JPG, JPEG, PNG, or DOCX document.');
       }
 
       for (const file of files) {
-        const validationErr = validateUploadedFile('converter', file, CONVERTER_RULE);
+        const validationErr = validateConverterFile(file);
         if (validationErr) throw badRequest(validationErr, 'invalid_document');
       }
 
@@ -262,7 +142,7 @@ function createConverterRoutes({ client, config, auth, logger }) {
       const form = new FormData();
       if (docType) form.append('doc_type', docType);
       for (const file of files) {
-        const blob = new Blob([file.buffer], { type: file.mimetype });
+        const blob = new Blob([file.buffer], { type: file.mimetype || 'application/octet-stream' });
         form.append('files', blob, file.originalname || 'document');
       }
 
@@ -272,7 +152,7 @@ function createConverterRoutes({ client, config, auth, logger }) {
       }
 
       const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), config.converter?.timeoutMs || 45000);
+      const timer = setTimeout(() => controller.abort(), config.converter?.timeoutMs || 60000);
 
       let extractorRes;
       try {
@@ -285,111 +165,127 @@ function createConverterRoutes({ client, config, auth, logger }) {
         });
         const body = await resp.json().catch(() => ({}));
         if (!resp.ok) {
-          throw badRequest(body.detail || 'Offline document processing failed.', 'extraction_failed');
+          throw badRequest(body.detail || 'Document processing failed.', 'extraction_failed');
         }
         extractorRes = body;
       } catch (err) {
         if (err.statusCode) throw err;
-        logger.error?.('[converter] Python OCR service unavailable', { errorMessage: err.message });
+        logger.error?.('[converter] Python processing service unavailable', { errorMessage: err.message });
         throw unavailable(
-          'Offline OCR service is not running. Start the local Python doc-converter service and retry.',
+          'Document processing service is currently unavailable. Please ensure the Python doc-processor service is running.',
           'converter_unavailable'
         );
       } finally {
         clearTimeout(timer);
       }
 
-      const session = await persistSessionAndExtractions(req.user.id, docType, extractorRes);
+      // 1. Save full raw/unified text and field provenance in audit tables
+      const sessionId = await persistImportAudit(req.user.id, docType, extractorRes);
+
+      // 2. Non-destructively save extracted structured data into public.profile_upload_data
+      //    and append any new extracted rows into public.profile_work_experiences.
+      let savedResult = null;
+      try {
+        const extractedProfile = isPlainObject(extractorRes.profile_data) ? extractorRes.profile_data : {};
+        const extractedExps = Array.isArray(extractorRes.work_experiences) ? extractorRes.work_experiences : [];
+        savedResult = await saveAndVerifyProfileUploadData(
+          client,
+          req.user,
+          extractedProfile,
+          extractedExps.length > 0 ? extractedExps : undefined,
+          {
+            onlyNonEmpty: true,
+            appendWorkExperiences: true,
+            profileStatus: 'draft',
+            logger
+          }
+        );
+      } catch (err) {
+        logger.warn?.('[converter] Failed to persist extracted profile into profile_upload_data', {
+          errorMessage: err.message
+        });
+        // Fallback: still attempt to return current DB profile
+        const existingProfile = await getOrCreateProfileUploadData(client, req.user, logger).catch(() => null);
+        const existingExps = existingProfile ? await getWorkExperiences(client, existingProfile.id).catch(() => []) : [];
+        savedResult = { profile: existingProfile, workExperiences: existingExps, verified: false };
+      }
 
       res.status(200).json({
-        sessionId: session.id,
-        status: session.status,
-        parserVersion: extractorRes.parser_version || '1.0.0',
-        documents: session.documents,
-        merged_fields: session.merged_fields,
-        conflicts: session.conflicts
+        ok: true,
+        sessionId,
+        status: 'saved_to_database',
+        parserVersion: extractorRes.parser_version || '2.0.0',
+        unified_text: extractorRes.unified_text || '',
+        documents: extractorRes.documents || [],
+        merged_fields: extractorRes.merged_fields || {},
+        profile_data: extractorRes.profile_data || {},
+        conflicts: extractorRes.conflicts || [],
+        profile: savedResult?.profile || null,
+        workExperiences: savedResult?.workExperiences || [],
+        verified: Boolean(savedResult?.verified)
       });
     }
   );
 
+  // GET /api/converter/sessions/:id
   router.get('/api/converter/sessions/:id', auth.requireAuth, async (req, res) => {
-    const session = await loadOwnedSession(req.params.id, req.user.id);
-    res.json({ session });
-  });
+    const sessionId = req.params.id;
+    if (!isUuid(sessionId)) throw badRequest('Invalid session ID.', 'invalid_session_id');
 
-  router.put('/api/converter/sessions/:id/preview', auth.requireAuth, auth.requireSameOrigin, async (req, res) => {
-    const session = await loadOwnedSession(req.params.id, req.user.id);
-    if (!isPlainObject(req.body?.fields)) {
-      throw badRequest('Preview fields object is required.');
-    }
-    session.approved_data = req.body.fields;
-    try {
-      await client
-        .from('document_extractions')
-        .update({ approved_data: req.body.fields })
-        .eq('session_id', session.id)
-        .eq('user_id', req.user.id);
-    } catch (_) {
-      /* optional migration */
-    }
-    res.json({ ok: true, sessionId: session.id, approved_data: session.approved_data });
-  });
-
-  router.post('/api/converter/sessions/:id/confirm', auth.requireAuth, auth.requireSameOrigin, async (req, res) => {
-    const session = await loadOwnedSession(req.params.id, req.user.id);
-
-    // Idempotent confirmation: repeated confirms return current profile without duplicate writes.
-    if (session.status === 'completed' || session.status === 'confirmed') {
-      const currentProfile = await getOrCreateProfile(client, req.user, logger);
-      return res.json({ ok: true, alreadyConfirmed: true, status: session.status, profile: currentProfile });
-    }
-
-    const rawFields = isPlainObject(req.body?.fields) ? req.body.fields : session.approved_data || {};
-    const existingProfile = await getOrCreateProfile(client, req.user, logger);
-    const updatePayload = buildProfileUpdateFromApprovedFields(rawFields, existingProfile);
-
-    let { data: updatedProfile, error } = await client
-      .from('profiles')
-      .update(updatePayload)
-      .eq('id', req.user.id)
+    const { data: sess, error } = await client
+      .from('document_import_sessions')
       .select('*')
-      .single();
+      .eq('id', sessionId)
+      .eq('user_id', req.user.id)
+      .maybeSingle();
 
-    if (error && /application_data/i.test(error.message)) {
-      const { application_data: _ignored, ...reduced } = updatePayload;
-      const retry = await client.from('profiles').update(reduced).eq('id', req.user.id).select('*').single();
-      if (retry.error) throw new Error(retry.error.message);
-      updatedProfile = retry.data;
-      error = null;
-    }
+    if (error || !sess) throw notFound('Import session not found.');
 
-    if (error) throw new Error(error.message);
+    const { data: exts } = await client
+      .from('document_extractions')
+      .select('*')
+      .eq('session_id', sessionId)
+      .eq('user_id', req.user.id)
+      .order('created_at', { ascending: true });
 
-    session.status = 'completed';
-    session.approved_data = rawFields;
+    res.json({ session: sess, extractions: exts || [] });
+  });
+
+  // POST /api/converter/sessions/:id/confirm (save customer-edited values into profile_upload_data)
+  router.post('/api/converter/sessions/:id/confirm', auth.requireAuth, auth.requireSameOrigin, async (req, res) => {
+    const sessionId = req.params.id;
+    if (!isUuid(sessionId)) throw badRequest('Invalid session ID.', 'invalid_session_id');
+
+    const fields = isPlainObject(req.body?.fields) ? req.body.fields : {};
+    const workExperiences = Array.isArray(req.body?.work_experiences) ? req.body.work_experiences : undefined;
+
+    const saved = await saveAndVerifyProfileUploadData(client, req.user, fields, workExperiences, {
+      onlyNonEmpty: false,
+      profileStatus: 'submitted',
+      logger
+    });
+
     try {
       await client
         .from('document_import_sessions')
-        .update({ status: 'completed', confirmed_at: new Date().toISOString() })
-        .eq('id', session.id)
-        .eq('user_id', req.user.id);
-      await client
-        .from('document_extractions')
-        .update({ approved_data: rawFields })
-        .eq('session_id', session.id)
+        .update({ status: 'completed', confirmed_at: new Date().toISOString(), approved: fields })
+        .eq('id', sessionId)
         .eq('user_id', req.user.id);
     } catch (_) {
-      /* optional migration */
+      /* non-fatal */
     }
 
-    return res.json({
+    res.json({
       ok: true,
       status: 'completed',
-      profile: updatedProfile
+      verified: saved.verified,
+      profile: saved.profile,
+      workExperiences: saved.workExperiences
     });
   });
 
   return router;
 }
 
-module.exports = { createConverterRoutes, buildProfileUpdateFromApprovedFields };
+module.exports = { createConverterRoutes, validateConverterFile };
+

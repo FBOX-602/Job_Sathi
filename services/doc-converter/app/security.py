@@ -1,4 +1,4 @@
-from __future__ import annotations
+﻿from __future__ import annotations
 
 import hashlib
 import hmac
@@ -9,11 +9,13 @@ from fastapi import Header, HTTPException
 
 from .config import CONVERTER_INTERNAL_SECRET, MAX_FILE_BYTES
 
-ALLOWED_EXTENSIONS = {".pdf", ".jpg", ".jpeg", ".png"}
+ALLOWED_EXTENSIONS = {".pdf", ".jpg", ".jpeg", ".png", ".docx"}
 ALLOWED_MIMES = {
     "application/pdf",
     "image/jpeg",
     "image/png",
+    "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    "application/octet-stream",
 }
 
 
@@ -33,6 +35,9 @@ def matches_magic_bytes(ext: str, data: bytes) -> bool:
         return data[:3] == b"\xff\xd8\xff"
     if ext == ".png":
         return data[:4] == b"\x89PNG"
+    if ext == ".docx":
+        # DOCX files are ZIP archives starting with PK\x03\x04
+        return data[:4] == b"PK\x03\x04"
     return False
 
 
@@ -42,7 +47,7 @@ def validate_document_bytes(filename: str, content_type: str | None, data: bytes
     if ext not in ALLOWED_EXTENSIONS:
         raise HTTPException(
             status_code=400,
-            detail=f"Unsupported file extension '{ext}'. Allowed: PDF, JPG, JPEG, PNG.",
+            detail=f"Unsupported file extension '{ext}'. Allowed: PDF, JPG, JPEG, PNG, DOCX.",
         )
 
     if not data or len(data) == 0:
@@ -53,7 +58,7 @@ def validate_document_bytes(filename: str, content_type: str | None, data: bytes
         raise HTTPException(status_code=400, detail=f"File exceeds the {mb} MB limit.")
 
     mime = (content_type or "").split(";")[0].strip().lower()
-    if mime and mime not in ALLOWED_MIMES and mime != "application/octet-stream":
+    if mime and mime not in ALLOWED_MIMES:
         raise HTTPException(status_code=400, detail=f"Unsupported MIME type: {mime}")
 
     if not matches_magic_bytes(ext, data):
