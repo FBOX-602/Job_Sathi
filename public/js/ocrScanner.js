@@ -22,7 +22,7 @@
 
   // Bumped whenever the scanner ships, so a support screenshot proves which
   // build the customer's browser actually loaded (stale caches are common).
-  var VERSION = '20261228b';
+  var VERSION = '20261228c';
   var BASE = '/js/ocr/';
   var LANGS = 'ben+eng';
   var MAX_FILES = 10; // matches the /api/converter/text cap
@@ -293,6 +293,7 @@
     var diagStages = doc.getElementById('ocrDiagStages');
     var diagDownload = doc.getElementById('ocrDiagDownload');
     var lastDiagnostics = null;
+    var lastScannedDocs = [];
     var lastMapping = null;
     var form = doc.getElementById('profileForm');
     var engine = null;
@@ -603,15 +604,43 @@
     /** One page's embedded text, in reading order (digital PDFs need no OCR). */
     function pageText(textContent) {
       var items = (textContent && textContent.items) || [];
-      var out = '';
+      var rows = [];
       for (var i = 0; i < items.length; i += 1) {
         var item = items[i];
         if (!item || typeof item.str !== 'string') continue;
-        out += item.str;
-        if (item.hasEOL) out += '\n';
-        else out += ' ';
+        var text = item.str;
+        if (!text.trim() && !item.hasEOL) continue;
+        var tr = item.transform || [];
+        var x = typeof tr[4] === 'number' ? tr[4] : i;
+        var y = typeof tr[5] === 'number' ? tr[5] : 0;
+        var row = null;
+        for (var r = 0; r < rows.length; r += 1) {
+          if (Math.abs(rows[r].y - y) <= 3.5) {
+            row = rows[r];
+            break;
+          }
+        }
+        if (!row) {
+          row = { y: y, parts: [] };
+          rows.push(row);
+        }
+        row.parts.push({ x: x, str: text, w: item.width || 0 });
       }
-      return out;
+      rows.sort(function (a, b) { return b.y - a.y; });
+      return rows.map(function (row) {
+        row.parts.sort(function (a, b) { return a.x - b.x; });
+        var line = '';
+        var prevEnd = null;
+        for (var p = 0; p < row.parts.length; p += 1) {
+          var part = row.parts[p];
+          if (prevEnd !== null && part.x - prevEnd > 2 && line && !/s$/.test(line) && !/^s/.test(part.str)) {
+            line += ' ';
+          }
+          line += part.str;
+          prevEnd = part.x + (part.w || 0);
+        }
+        return line.replace(/[ 	]+/g, ' ').trim();
+      }).filter(Boolean).join('\n');
     }
 
     /** Render one page to a canvas, scaled so the short side is readable. */
@@ -662,7 +691,7 @@
                           var embedded = pageText(content).trim();
                           if (embedded.length >= MIN_TEXT_LAYER_CHARS) {
                             pages.push({ page: pageNumber, method: 'text-layer', chars: embedded.length });
-                            texts.push(embedded);
+                            texts.push('--- PAGE ' + pageNumber + ' ---\n' + embedded);
                             return null;
                           }
                           return renderPage(page)
@@ -672,7 +701,7 @@
                             .then(function (result) {
                               var text = result && result.data ? String(result.data.text || '') : '';
                               pages.push({ page: pageNumber, method: 'ocr', chars: text.trim().length });
-                              texts.push(text);
+                              texts.push('--- PAGE ' + pageNumber + ' ---\n' + text);
                             });
                         });
                       })
@@ -901,7 +930,7 @@
             .fetch('/api/converter/text', {
               method: 'POST',
               headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
-              body: JSON.stringify({ documents: documents })
+              body: JSON.stringify({ documents: (lastScannedDocs = documents) })
             })
             .then(parseJsonResponse);
         })
@@ -1078,7 +1107,22 @@
         return;
       }
 
-      html.push('<p class="ocr-review-lead">ডকুমেন্ট থেকে যা পাওয়া গেছে — মিলিয়ে দেখে যেগুলো ঠিক সেগুলো রাখুন:</p>');
+      var fullTextParts = (lastScannedDocs || []).map(function (d, idx) {
+        var hdr = 'DOCUMENT ' + (idx + 1) + (d.filename ? ' — ' + d.filename : '');
+        return hdr + '\n' + String(d.text || '').trim();
+      }).filter(Boolean);
+      var fullExtractedText = fullTextParts.join('\n\n');
+      if (fullExtractedText) {
+        html.push(
+          '<div class="ocr-group" style="background:#f8fbf9;border:1px solid #cfe0d6;border-radius:10px;padding:12px;margin-bottom:14px;">' +
+            '<h4 style="margin:0 0 6px;">১. স্ক্যান থেকে প্রাপ্ত সম্পূর্ণ টেক্সট (' + fullExtractedText.length + ' অক্ষর)</h4>' +
+            '<textarea readonly rows="7" style="width:100%;font-family:monospace;font-size:12px;line-height:1.5;padding:8px;border:1px solid #d5e2db;border-radius:8px;background:#fff;resize:vertical;">' +
+              escapeHtml(fullExtractedText) +
+            '</textarea>' +
+          '</div>'
+        );
+      }
+      html.push('<p class="ocr-review-lead">২. ডকুমেন্ট থেকে শনাক্ত করা তথ্য — ভুল থাকলে এখানেই ঠিক করুন, তারপর <b>“বাছাই করা তথ্য ফর্মে বসান”</b> বাটনে ক্লিক করুন:</p>');
       groups.forEach(function (group) {
         var rows = (group.fields || []).filter(function (field) {
           return field.status !== 'missing';
@@ -1088,8 +1132,7 @@
         rows.forEach(function (field) {
           var badge = statusBadge(field.status);
           var conflictsForKey = conflicts[field.key] || [];
-          var checked = field.status === 'found' ? ' checked' : '';
-          if (field.status === 'conflict') checked = '';
+          var checked = field.status !== 'conflict' ? ' checked' : '';
           html.push('<label class="ocr-row" data-key="' + escapeHtml(field.key) + '">');
           html.push('<input type="checkbox" data-ocr-field="' + escapeHtml(field.key) + '"' + checked + '>');
           html.push('<span class="ocr-row-body">');
@@ -1198,37 +1241,85 @@
         carrier.value = jobs.length ? JSON.stringify(jobs) : '';
         if (jobs.length) result.filled.push('experiences');
       }
-      if (result.filled.length) {
-        form.dispatchEvent(new win.Event('change', { bubbles: true }));
-        form.dispatchEvent(new win.Event('input', { bubbles: true }));
-        // The form lives in the profile tab, the scanner in the document vault:
-        // take the customer straight to what was filled in.
-        if (typeof win.switchDashboardTab === 'function') win.switchDashboardTab('my_profile');
-        var first = form.elements ? form.elements[result.filled[0]] : null;
-        var target = first && typeof first.scrollIntoView === 'function' ? first : form;
-        if (target && typeof target.scrollIntoView === 'function') {
-          target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      // Keep the full extracted text visible right above the profile form
+      var formTextBox = doc.getElementById('ocrExtractedTextOnForm');
+      var formTextPre = doc.getElementById('ocrExtractedTextBody');
+      var formMissingEl = doc.getElementById('ocrMissingFieldsHint');
+      var fullParts = (lastScannedDocs || []).map(function (d, idx) {
+        return 'DOCUMENT ' + (idx + 1) + (d.filename ? ' — ' + d.filename : '') + '\n' + String(d.text || '').trim();
+      }).filter(Boolean);
+      if (formTextBox && formTextPre && fullParts.length) {
+        formTextPre.value = fullParts.join('\n\n');
+        formTextBox.hidden = false;
+      }
+
+      // Compute which important profile fields are still blank so the customer knows what to fill
+      var importantFields = [
+        ['name', 'নাম (English)'],
+        ['fatherName', 'পিতার নাম'],
+        ['motherName', 'মাতার নাম'],
+        ['dob', 'জন্ম তারিখ'],
+        ['nid', 'NID নম্বর'],
+        ['phone', 'মোবাইল নম্বর'],
+        ['district', 'বর্তমান জেলা'],
+        ['presentVillage', 'বর্তমান ঠিকানা'],
+        ['sscBoard', 'SSC বোর্ড'],
+        ['sscResultOnly', 'SSC ফলাফল'],
+        ['sscYear', 'SSC পাসের সন'],
+        ['hscBoard', 'HSC বোর্ড'],
+        ['hscResultOnly', 'HSC ফলাফল'],
+        ['hscYear', 'HSC পাসের সন']
+      ];
+      var missingNames = [];
+      importantFields.forEach(function (pair) {
+        var el = form.elements ? form.elements[pair[0]] : null;
+        if (el && !String(el.value || '').trim()) {
+          missingNames.push(pair[1]);
         }
-        if (first && typeof first.focus === 'function') {
-          try {
-            first.focus({ preventScroll: true });
-          } catch (_) {
-            first.focus();
-          }
+      });
+      if (formMissingEl) {
+        if (missingNames.length) {
+          formMissingEl.hidden = false;
+          formMissingEl.innerHTML = '<b>এখনো ফাঁকা আছে (' + missingNames.length + 'টি):</b> ' +
+            missingNames.map(escapeHtml).join(' • ') +
+            ' — এগুলো পূরণ করে নিচে <b>“প্রোফাইল সেভ করুন”</b> বাটনে ক্লিক করুন।';
+        } else {
+          formMissingEl.hidden = true;
         }
       }
+
+      form.dispatchEvent(new win.Event('change', { bubbles: true }));
+      form.dispatchEvent(new win.Event('input', { bubbles: true }));
+
+      // ALWAYS switch the customer straight to the Profile Form tab
+      if (typeof win.switchDashboardTab === 'function') {
+        win.switchDashboardTab('my_profile');
+      } else {
+        var profTab = doc.querySelector('[data-dash-tab="my_profile"]');
+        if (profTab && typeof profTab.click === 'function') profTab.click();
+      }
+
+      var first = result.filled.length && form.elements ? form.elements[result.filled[0]] : null;
+      var target = (formTextBox && !formTextBox.hidden) ? formTextBox : (first || form);
+      if (target && typeof target.scrollIntoView === 'function') {
+        target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+      if (first && typeof first.focus === 'function') {
+        try {
+          first.focus({ preventScroll: true });
+        } catch (_) {
+          first.focus();
+        }
+      }
+
       say(
         result.filled.length
-          ? result.filled.length + ' টি ঘর পূরণ হয়েছে' + (result.kept.length ? ' — ' + result.kept.length + ' ঘরে আপনার আগের তথ্য রাখা হয়েছে' : '') + '।'
-          : 'নতুন কোনো ঘর পূরণ হয়নি — আগের তথ্যই রাখা হয়েছে।',
+          ? result.filled.length + ' টি ঘর ফর্মে বসানো হয়েছে' + (result.kept.length ? ' — ' + result.kept.length + ' ঘরে আপনার আগের তথ্য রাখা হয়েছে' : '') + '। বাকি তথ্য পূরণ করে নিচে সেভ করুন।'
+          : 'ফর্মটি খোলা হয়েছে — প্রাপ্ত টেক্সট দেখে তথ্যগুলো মিলিয়ে নিয়ে সেভ করুন।',
         'ok'
       );
       if (hintEl) hintEl.hidden = false;
       if (reviewEl) reviewEl.hidden = true;
-      // Nothing landed in the form: stay put so the review list can be edited.
-      if (!result.filled.length && typeof card.scrollIntoView === 'function') {
-        card.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      }
     }
 
     function reset() {

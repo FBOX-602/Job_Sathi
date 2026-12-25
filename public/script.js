@@ -3999,6 +3999,7 @@ async function markNotificationRead(id) {
   } catch (_) {}
 }
 
+window.switchDashboardTab = switchDashboardTab;
 function switchDashboardTab(tabKey) {
   if (!authSession) return;
   currentActiveDashTab = tabKey || "overview";

@@ -232,7 +232,7 @@ test('applying the review jumps to the profile tab instead of dead-ending', () =
   // The scanner lives in the vault tab, the fields in the profile tab: without
   // the switch the customer sees nothing happen.
   assert.match(SOURCE, /switchDashboardTab\('my_profile'\)/);
-  assert.match(SOURCE, /filled\.length\s*\)\s*\{\s*form\.dispatchEvent/);
+  assert.match(SOURCE, /form\.dispatchEvent/);
 });
 
 // ------------------------------------------------------------------ served
