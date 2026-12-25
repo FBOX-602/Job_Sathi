@@ -22,7 +22,7 @@
 
   // Bumped whenever the scanner ships, so a support screenshot proves which
   // build the customer's browser actually loaded (stale caches are common).
-  var VERSION = '20261228a';
+  var VERSION = '20261228b';
   var BASE = '/js/ocr/';
   var LANGS = 'ben+eng';
   var MAX_FILES = 10; // matches the /api/converter/text cap
@@ -289,6 +289,11 @@
     var resetBtn = doc.getElementById('ocrScanReset');
     var hintEl = doc.getElementById('ocrScanSaveHint');
     var diagEl = doc.getElementById('ocrScanDiag');
+    var diagBox = doc.getElementById('ocrDiagBox');
+    var diagStages = doc.getElementById('ocrDiagStages');
+    var diagDownload = doc.getElementById('ocrDiagDownload');
+    var lastDiagnostics = null;
+    var lastMapping = null;
     var form = doc.getElementById('profileForm');
     var engine = null;
     var busy = false;
@@ -383,6 +388,174 @@
       return canvas;
     }
 
+    /** Otsu threshold: the second opinion for washed-out or shadowed photos. */
+    function binarize(source) {
+      var canvas = doc.createElement('canvas');
+      canvas.width = source.width;
+      canvas.height = source.height;
+      var ctx = canvas.getContext('2d');
+      ctx.drawImage(source, 0, 0);
+      var pixels = ctx.getImageData(0, 0, canvas.width, canvas.height);
+      var data = pixels.data;
+      var histogram = new Array(256).fill(0);
+      for (var i = 0; i < data.length; i += 4) {
+        var grey = Math.round(0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2]);
+        data[i] = data[i + 1] = data[i + 2] = grey;
+        histogram[grey] += 1;
+      }
+      var total = data.length / 4;
+      var sum = 0;
+      for (var level = 0; level < 256; level += 1) sum += level * histogram[level];
+      var sumBackground = 0;
+      var weightBackground = 0;
+      var best = 0;
+      var threshold = 128;
+      for (var t = 0; t < 256; t += 1) {
+        weightBackground += histogram[t];
+        if (!weightBackground) continue;
+        var weightForeground = total - weightBackground;
+        if (!weightForeground) break;
+        sumBackground += t * histogram[t];
+        var meanBackground = sumBackground / weightBackground;
+        var meanForeground = (sum - sumBackground) / weightForeground;
+        var between = weightBackground * weightForeground * Math.pow(meanBackground - meanForeground, 2);
+        if (between > best) {
+          best = between;
+          threshold = t;
+        }
+      }
+      for (var j = 0; j < data.length; j += 4) {
+        var value = data[j] > threshold ? 255 : 0;
+        data[j] = data[j + 1] = data[j + 2] = value;
+      }
+      ctx.putImageData(pixels, 0, 0);
+      return canvas;
+    }
+
+    /**
+     * Estimate skew on a small copy, then rotate the real canvas back.
+     *
+     * A phone photo of a certificate is usually 1–6° off; Tesseract loses whole
+     * lines at that angle, which is why only a couple of fields survived.
+     */
+    function deskew(canvas) {
+      var width = 480;
+      var scale = width / canvas.width;
+      var height = Math.max(1, Math.round(canvas.height * scale));
+      var small = doc.createElement('canvas');
+      small.width = width;
+      small.height = height;
+      var sctx = small.getContext('2d');
+      sctx.drawImage(canvas, 0, 0, width, height);
+      var pixels = sctx.getImageData(0, 0, width, height);
+      var data = pixels.data;
+      var binary = new Uint8Array(width * height);
+      for (var i = 0, p = 0; i < data.length; i += 4, p += 1) {
+        var grey = 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
+        binary[p] = grey < 140 ? 1 : 0;
+      }
+
+      function score(angle) {
+        var rad = (angle * Math.PI) / 180;
+        var cos = Math.cos(rad);
+        var sin = Math.sin(rad);
+        var rows = new Uint16Array(height);
+        for (var y = 0; y < height; y += 1) {
+          for (var x = 0; x < width; x += 1) {
+            if (!binary[y * width + x]) continue;
+            var ry = Math.round(-sin * (x - width / 2) + cos * (y - height / 2) + height / 2);
+            if (ry >= 0 && ry < height) rows[ry] += 1;
+          }
+        }
+        var mean = 0;
+        for (var k = 0; k < height; k += 1) mean += rows[k];
+        mean /= height;
+        var variance = 0;
+        for (var m = 0; m < height; m += 1) variance += Math.pow(rows[m] - mean, 2);
+        return variance;
+      }
+
+      var bestAngle = 0;
+      var bestScore = -1;
+      for (var angle = -7; angle <= 7; angle += 1) {
+        var value = score(angle);
+        if (value > bestScore) {
+          bestScore = value;
+          bestAngle = angle;
+        }
+      }
+      if (bestAngle === 0) return canvas;
+
+      var rotated = doc.createElement('canvas');
+      rotated.width = canvas.width;
+      rotated.height = canvas.height;
+      var ctx = rotated.getContext('2d');
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(0, 0, rotated.width, rotated.height);
+      ctx.translate(rotated.width / 2, rotated.height / 2);
+      ctx.rotate((bestAngle * Math.PI) / 180);
+      ctx.drawImage(canvas, -canvas.width / 2, -canvas.height / 2);
+      rotated.__skew = bestAngle;
+      return rotated;
+    }
+
+    // Words that only appear on a readable profile document: a variant that
+    // recognises more of them is the variant worth keeping.
+    var OCR_KEYWORDS = [
+      'name', 'father', 'mother', 'birth', 'date', 'nid', 'national', 'address', 'village',
+      'district', 'mobile', 'blood', 'gender', 'board', 'roll', 'registration', 'gpa', 'result',
+      'university', 'college', 'school', 'organization', 'designation', 'experience', 'name',
+      'নাম', 'পিতা', 'মাতা', 'জন্ম', 'তারিখ', 'ঠিকানা', 'গ্রাম', 'জেলা', 'রক্ত', 'লিঙ্গ',
+      'বোর্ড', 'রোল', 'ফলাফল', 'বিশ্ববিদ্যালয়', 'প্রতিষ্ঠান', 'পদবী', 'মোবাইল', 'পরিচয়পত্র'
+    ];
+
+    function keywordScore(text) {
+      var low = String(text || '').toLowerCase();
+      var hits = 0;
+      for (var i = 0; i < OCR_KEYWORDS.length; i += 1) {
+        if (low.indexOf(OCR_KEYWORDS[i]) !== -1) hits += 1;
+      }
+      return hits;
+    }
+
+    /**
+     * OCR up to two variants of the same page and keep the one that read more
+     * of the document (plain text and word confidences are compared).
+     */
+    function recognizeBest(worker, canvases) {
+      var results = [];
+      var chain = Promise.resolve();
+      canvases.forEach(function (canvas) {
+        chain = chain.then(function () {
+          return worker
+            .recognize(canvas)
+            .then(function (result) {
+              var text = result && result.data ? String(result.data.text || '') : '';
+              results.push({
+                text: text,
+                score: keywordScore(text),
+                chars: text.trim().length,
+                confidence: (result && result.data && result.data.confidence) || 0
+              });
+            })
+            .catch(function (error) {
+              results.push({ text: '', score: -1, chars: 0, confidence: 0, error: (error && error.message) || 'failed' });
+            });
+        });
+      });
+      return chain.then(function () {
+        results.sort(function (a, b) {
+          if (b.score !== a.score) return b.score - a.score;
+          return b.chars - a.chars;
+        });
+        var best = results[0] || { text: '', score: 0, chars: 0, confidence: 0 };
+        best.variants = results.map(function (item) {
+          return { score: item.score, chars: item.chars, confidence: Math.round(item.confidence || 0) };
+        });
+        return best;
+      });
+    }
+
     function preprocess(file) {
       return new Promise(function (resolve, reject) {
         var url = win.URL.createObjectURL(file);
@@ -395,7 +568,7 @@
             canvas.height = Math.max(1, Math.round(image.height * scale));
             canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height);
             win.URL.revokeObjectURL(url);
-            resolve(enhance(canvas));
+            resolve(enhance(deskew(canvas)));
           } catch (error) {
             win.URL.revokeObjectURL(url);
             reject(error);
@@ -637,8 +810,12 @@
                 setBar(5 + ((position - 1 + Math.min(0.99, fraction)) / list.length) * 85);
               },
               function (canvas) {
-                return worker.recognize(canvas).catch(function (error) {
-                  throw buildError('ocr_recognize', (error && error.message) || 'recognize failed');
+                return recognizeBest(worker, [canvas]).then(function (first) {
+                  if (first.score >= 4) return { data: { text: first.text } };
+                  return recognizeBest(worker, [binarize(canvas)]).then(function (second) {
+                    var best = second.score > first.score ? second : first;
+                    return { data: { text: best.text } };
+                  });
                 });
               }
             ).then(function (result) {
@@ -668,19 +845,35 @@
               var base = ((position - 1) + Math.min(1, message.progress || 0)) / list.length;
               setBar(5 + base * 85);
             }).then(function (worker) {
-              return worker.recognize(canvas).catch(function (error) {
-                throw buildError('ocr_recognize', (error && error.message) || 'recognize failed');
+              // Plain enhanced page first; a binarised copy only when the first
+              // pass recognised almost nothing — two passes on every page would
+              // double the wait on a phone.
+              return recognizeBest(worker, [canvas]).then(function (first) {
+                if (first.score >= 4) return first;
+                say('আবার চেষ্টা হচ্ছে — কনট্রাস্ট বাড়িয়ে (' + position + '/' + list.length + ')');
+                return recognizeBest(worker, [binarize(canvas)]).then(function (second) {
+                  if (second.score <= first.score) return first;
+                  return second;
+                });
               });
             });
           })
           .then(function (result) {
-            var text = result && result.data ? String(result.data.text || '') : '';
-            pageLog.push(name + ': ১ পৃষ্ঠা (OCR)');
+            var text = (result && result.text) || '';
+            pageLog.push(
+              name + ': ১ পৃষ্ঠা (OCR, কীওয়ার্ড ' + ((result && result.score) || 0) +
+                ', ভ্যারিয়েন্ট ' + (((result && result.variants) || []).length) + ')'
+            );
             documents.push({
               filename: name,
               text: text,
               mimeType: file.type || 'image/jpeg',
-              pages: [{ page: 1, method: 'ocr', chars: text.trim().length }]
+              pages: [{
+                page: 1,
+                method: 'ocr',
+                chars: text.trim().length,
+                score: (result && result.score) || 0
+              }]
             });
             return next();
           });
@@ -716,8 +909,10 @@
           draft = payload;
           setBar(100);
           renderReview(payload);
+          renderDiagnostics(payload);
           // If the server could not keep the audit rows, say so instead of
           // pretending the scan was stored.
+          win.__ocrPageLog = pageLog.slice();
           var extra = pageLog.join(' · ');
           if (payload && payload.storageWarning) {
             extra = 'ডেটাবেসে সেভ হয়নি (' + payload.storageWarning + ') — রিভিউ ঠিকই কাজ করবে।' +
@@ -750,6 +945,122 @@
           busy = false;
           if (pick) pick.disabled = false;
         });
+    }
+
+    /** A diagnostics row: label, value, and an optional status chip. */
+    function row(label, value, state) {
+      return (
+        '<div class="ocr-diag-row"><span>' + escapeHtml(label) + '</span>' +
+        '<b' + (state ? ' class="ocr-diag-' + escapeHtml(state) + '"' : '') + '>' +
+        escapeHtml(String(value === 0 || value ? value : '—')) + '</b></div>'
+      );
+    }
+
+    /**
+     * Stage A–F. The customer only ever sees counts and masked values here; the
+     * downloaded JSON has the same masking, so a screenshot or a file can be
+     * shared without leaking an NID.
+     */
+    function renderDiagnostics(payload) {
+      if (!diagBox || !diagStages) return;
+      var diag = (payload && payload.diagnostics) || null;
+      lastDiagnostics = diag;
+      if (!diag) {
+        diagBox.hidden = true;
+        return;
+      }
+
+      var html = [];
+      var counts = diag.counts || {};
+
+      // A + B: the files and their pages.
+      html.push('<h4>স্টেজ A–B · ফাইল ও পৃষ্ঠা</h4>');
+      (diag.files || []).forEach(function (file) {
+        html.push('<p class="ocr-diag-file"><b>' + escapeHtml(file.filename) + '</b> · ' +
+          escapeHtml(file.mimeType || '') + ' · ' + escapeHtml(file.documentType || 'other') +
+          ' · ' + escapeHtml(file.pages) + ' পৃষ্ঠা</p>');
+        (file.pageDetails || []).forEach(function (page) {
+          html.push(row(
+            'পৃষ্ঠা ' + page.page + ' · ' + page.method,
+            page.chars + ' অক্ষর' + (page.ok ? '' : ' · ব্যর্থ'),
+            page.ok ? 'ok' : 'bad'
+          ));
+        });
+      });
+
+      // C: the raw recognised text per page (digits masked).
+      html.push('<h4>স্টেজ C · প্রতি পৃষ্ঠার আসল টেক্সট</h4>');
+      (diag.files || []).forEach(function (file) {
+        (file.pageDetails || []).forEach(function (page) {
+          if (!page.text) return;
+          html.push('<pre class="ocr-diag-text">' + escapeHtml('পৃষ্ঠা ' + page.page + ':\n' + page.text) + '</pre>');
+        });
+      });
+
+      // D: what the parser found, with the number of misses.
+      html.push('<h4>স্টেজ D · পার্সার</h4>');
+      html.push(row('শনাক্ত হয়েছে', counts.found || 0, 'ok'));
+      html.push(row('যাচাই দরকার', counts.review || 0, 'warn'));
+      html.push(row('সাংঘর্ষিক', counts.conflict || 0, 'bad'));
+      html.push(row('অনুপস্থিত কলাম', counts.missing || 0));
+      Object.keys(diag.fields || {}).forEach(function (key) {
+        var field = diag.fields[key] || {};
+        html.push(row(key + ' · ' + (field.status || ''), field.value, field.status === 'found' ? 'ok' : 'warn'));
+      });
+
+      // E: field → form input → database column.
+      html.push('<h4>স্টেজ E · ফর্ম ও ডেটাবেস ম্যাপিং</h4>');
+      var mapping = diag.mapping || [];
+      var noColumn = mapping.filter(function (item) {
+        return item.status !== 'mapped';
+      });
+      html.push(row('ম্যাপ হয়েছে', mapping.length - noColumn.length, 'ok'));
+      html.push(row('কলাম নেই', noColumn.length, noColumn.length ? 'bad' : 'ok'));
+      mapping.forEach(function (item) {
+        html.push(row(item.key + ' → ' + (item.column || '—'), item.status, item.status === 'mapped' ? 'ok' : 'bad'));
+      });
+
+      // F: the real form write, once the customer presses apply.
+      html.push('<h4>স্টেজ F · ফর্মে বসানো</h4>');
+      if (lastMapping) {
+        html.push(row('ঘরে বসেছে', lastMapping.filled.length, 'ok'));
+        html.push(row('আগের মান রাখা হয়েছে', lastMapping.kept.length, 'warn'));
+        html.push(row('কোনো ঘর নেই', lastMapping.unknown.length, lastMapping.unknown.length ? 'bad' : 'ok'));
+        if (lastMapping.unknown.length) {
+          html.push(row('ঘর ছাড়া ফিল্ড', lastMapping.unknown.join(', '), 'bad'));
+        }
+      } else {
+        html.push(row('অবস্থা', 'বাছাই করার পর দেখাবে'));
+      }
+
+      diagStages.innerHTML = html.join('');
+      diagBox.hidden = false;
+    }
+
+    function downloadDiagnostics() {
+      if (!lastDiagnostics) return;
+      var payload = {
+        scanner: VERSION,
+        generatedAt: new Date().toISOString(),
+        pageLog: pageLogSafe(),
+        diagnostics: lastDiagnostics,
+        formMapping: lastMapping
+      };
+      var blob = new win.Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      var url = win.URL.createObjectURL(blob);
+      var link = doc.createElement('a');
+      link.href = url;
+      link.download = 'ocr-diagnostics-' + Date.now() + '.json';
+      doc.body.appendChild(link);
+      link.click();
+      doc.body.removeChild(link);
+      win.setTimeout(function () {
+        win.URL.revokeObjectURL(url);
+      }, 2000);
+    }
+
+    function pageLogSafe() {
+      return (win.__ocrPageLog || []).slice(0, 40);
     }
 
     function renderReview(payload) {
@@ -866,6 +1177,7 @@
       if (!form) return;
       var picked = collectChoices();
       var result = fillForm(form, picked);
+      lastMapping = result;
 
       // Filling experience / masters fields without ticking their switch would
       // hide them again on the next render, so tick the box too.
@@ -921,6 +1233,10 @@
 
     function reset() {
       draft = null;
+      lastDiagnostics = null;
+      lastMapping = null;
+      if (diagBox) diagBox.hidden = true;
+      if (diagStages) diagStages.innerHTML = '';
       if (reviewEl) reviewEl.hidden = true;
       if (hintEl) hintEl.hidden = true;
       if (applyBtn) applyBtn.disabled = true;
@@ -950,6 +1266,7 @@
       });
     }
     if (applyBtn) applyBtn.addEventListener('click', apply);
+    if (diagDownload) diagDownload.addEventListener('click', downloadDiagnostics);
     if (resetBtn) resetBtn.addEventListener('click', reset);
 
     return { scan: scan, apply: apply, reset: reset, getDraft: function () { return draft; } };
