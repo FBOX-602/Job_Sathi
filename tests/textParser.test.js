@@ -137,3 +137,77 @@ test('parser does not invent fields from random words', () => {
   assert.equal(result.fields.phone, undefined);
   assert.equal(result.fields.dob, undefined);
 });
+
+// --------------------------------------------------- career-profile fields
+test('the extra profile columns are read from a NID', () => {
+  const text = [
+    'NATIONAL ID CARD',
+    'Name: MD RAHIM UDDIN',
+    'Blood Group: B+',
+    'Marital Status: Married',
+    'Nationality: Bangladeshi',
+    'Religion: Islam',
+    'Occupation: Teacher',
+    'ঠিকানা: গ্রাম: রামপুর, ডাকঘর: সদর, উপজেলা: কুমিল্লা সদর, জেলা: কুমিল্লা, পোস্ট কোড: ৩৫০০'
+  ].join('\n');
+
+  const { fields } = parser.parseDocument(text, 'nid.jpg');
+  assert.equal(fields.bloodGroup.value, 'B+');
+  assert.equal(fields.maritalStatus.value, 'Married');
+  assert.equal(fields.nationality.value, 'Bangladeshi');
+  assert.equal(fields.religion.value, 'Islam');
+  assert.equal(fields.occupation.value, 'Teacher');
+  assert.equal(fields.presentVillage.value, 'রামপুর');
+  assert.equal(fields.presentUpazila.value, 'কুমিল্লা সদর');
+  assert.equal(fields.presentPostOffice.value, 'সদর');
+  // "জেলা" must not be read out of "উপজেলা".
+  assert.equal(fields.district.value, 'কুমিল্লা');
+  assert.equal(fields.presentPostCode.value, '3500', 'the post code is sent as ASCII');
+});
+
+test('the address block is not confused with an office address', () => {
+  const text = ['CURRICULUM VITAE', 'Name: MD RAHIM', 'Office Address: Motijheel, Dhaka 1000'].join('\n');
+  const { fields } = parser.parseDocument(text, 'cv.jpg');
+  assert.equal(fields.presentPostCode, undefined);
+  assert.equal(fields.district, undefined);
+});
+
+test('two jobs in one CV become two experiences, not one merged blob', () => {
+  const text = [
+    'CURRICULUM VITAE',
+    'Organization: ABC Ltd',
+    'Designation: Officer',
+    'From: 01/02/2019',
+    'To: 31/12/2021',
+    'Office Address: Motijheel, Dhaka',
+    'Organization: XYZ Bank',
+    'Designation: Assistant Manager',
+    'From: 05 January 2022',
+    'To: present'
+  ].join('\n');
+
+  const result = parser.parseDocument(text, 'cv.jpg');
+  assert.equal(result.experiences.length, 2);
+  assert.deepEqual(
+    result.experiences.map((entry) => [entry.organization, entry.designation, entry.from]),
+    [
+      ['ABC Ltd', 'Officer', '2019-02-01'],
+      ['XYZ Bank', 'Assistant Manager', '2022-01-05']
+    ]
+  );
+  // Dates must not leak from the previous job into the next one.
+  assert.equal(result.experiences[1].to, '');
+  assert.equal(result.experiences[1].current, true);
+  // The single form block shows the newest job.
+  assert.equal(result.fields.expOrganization.value, 'ABC Ltd');
+});
+
+test('experiences from separate documents are unioned, not overwritten', () => {
+  const a = parser.parseDocument('Organization: ABC Ltd\nDesignation: Officer', 'a.jpg');
+  const b = parser.parseDocument('Organization: XYZ Bank\nDesignation: Manager', 'b.jpg');
+  const merged = parser.mergeDocuments([a, b], ['a.jpg', 'b.jpg']);
+  assert.equal(merged.experiences.length, 2);
+  // The same job in two documents is stored once.
+  const again = parser.mergeDocuments([a, a], ['a.jpg', 'a2.jpg']);
+  assert.equal(again.experiences.length, 1);
+});

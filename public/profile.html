@@ -12,7 +12,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=20261227b">
+  <link rel="stylesheet" href="style.css?v=20261227d">
 </head>
 <body>
   <div class="page-loader" id="pageLoader" role="status" aria-live="polite" aria-label="Loading">
@@ -349,6 +349,21 @@
               </label>
               <label><span data-i18n="spouseName">স্বামী/স্ত্রীর নাম (প্রযোজ্য হলে)</span><input name="spouseName" placeholder="Spouse Name"></label>
 
+              <label><span data-i18n="bloodGroup">রক্তের গ্রুপ (Blood Group)</span>
+                <select name="bloodGroup">
+                  <option value="">নির্বাচন করুন</option>
+                  <option value="A+">A+</option>
+                  <option value="A-">A-</option>
+                  <option value="B+">B+</option>
+                  <option value="B-">B-</option>
+                  <option value="AB+">AB+</option>
+                  <option value="AB-">AB-</option>
+                  <option value="O+">O+</option>
+                  <option value="O-">O-</option>
+                </select>
+              </label>
+              <label><span data-i18n="occupation">পেশা (Occupation)</span><input name="occupation" placeholder="যেমন: শিক্ষক / ছাত্র / চাকরিজীবী"></label>
+
               <label><span data-i18n="mobile">মোবাইল নম্বর *</span><input name="phone" required inputmode="tel" placeholder="01XXXXXXXXX"></label>
               <label><span data-i18n="confirmMobile">মোবাইল নম্বর নিশ্চিত করুন / বিকল্প</span><input name="confirmPhone" inputmode="tel" placeholder="01XXXXXXXXX"></label>
               <label><span data-i18n="email">ইমেইল (Email)</span><input name="email" type="email" readonly placeholder="name@example.com"></label>
@@ -532,6 +547,10 @@
               <label class="full"><span>অতিরিক্ত তথ্য / নোট (Extra Notes)</span><textarea name="extraNotes" rows="2" placeholder="আবেদন সম্পর্কিত কোনো অতিরিক্ত তথ্য থাকলে লিখুন..."></textarea></label>
             </div>
           </div>
+
+          <!-- The scan can find several jobs; the form has one block, so the
+               full list travels with the save in this hidden field. -->
+          <input type="hidden" name="experiences" id="profileExperiencesField" value="">
 
           <label class="consent-row" style="display:flex;gap:10px;align-items:flex-start;margin:0 0 14px;font-size:13.5px;line-height:1.6;">
             <input type="checkbox" name="consent" id="profileConsent" required style="margin-top:3px;flex:0 0 auto;">
@@ -805,8 +824,8 @@
 
   <script src="/vendor/supabase.js"></script>
   <script src="/js/shared.js"></script>
-  <script src="/js/errors.js?v=20261227b"></script>
-  <script src="/js/ocrScanner.js?v=20261227b"></script>
-  <script src="script.js?v=20261227b"></script>
+  <script src="/js/errors.js?v=20261227d"></script>
+  <script src="/js/ocrScanner.js?v=20261227d"></script>
+  <script src="script.js?v=20261227d"></script>
 </body>
 </html>

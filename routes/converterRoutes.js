@@ -24,6 +24,7 @@ const multer = require('multer');
 const { badRequest, notFound, unavailable } = require('../lib/errors');
 const { createRateLimiter } = require('../lib/rateLimit');
 const { getOrCreateProfile } = require('../lib/profile');
+const { saveProfileUploadData } = require('../lib/profileUploadData');
 const { matchesMagicBytes } = require('../lib/uploads');
 const { buildReviewView, mergeApprovedProfile, sanitizeApproved, sanitizeDraft } = require('../lib/converter');
 const { createConverterStore } = require('../lib/converterStore');
@@ -441,6 +442,19 @@ function createConverterRoutes({ client, config, auth, logger, fetchImpl }) {
         }
         if (error) throw new Error(error.message);
 
+        // Same fields, second home: the career-profile tables the customer
+        // actually works with (one profile row + one row per job).
+        const draftExperiences = Array.isArray(session.draft?.experiences) ? session.draft.experiences : [];
+        const uploadData = await saveProfileUploadData({
+          client,
+          userId: req.user.id,
+          data: {
+            ...merged.applicationData,
+            ...(draftExperiences.length ? { experiences: draftExperiences } : {})
+          },
+          logger
+        });
+
         await store.updateSession(session.id, req.user.id, {
           status: 'confirmed',
           approved,
@@ -463,7 +477,8 @@ function createConverterRoutes({ client, config, auth, logger, fetchImpl }) {
           sessionId: session.id,
           applied: merged.applied,
           skipped: merged.skipped,
-          profile: data
+          profile: data,
+          uploadData
         });
       } catch (error) {
         next(error);
