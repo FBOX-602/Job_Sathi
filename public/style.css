@@ -7,6 +7,10 @@
 }
 
 :root {
+  /* Bengali needs a Bengali face: if a rule stops at a Latin-only family the
+     browser borrows whatever it finds and the text looks italic / CJK. */
+  --font-bn: "Hind Siliguri", "Noto Sans Bengali", "Nirmala UI", "Vrinda", "SolaimanLipi", system-ui, sans-serif;
+  --font-latin: Manrope, "Hind Siliguri", "Noto Sans Bengali", system-ui, sans-serif;
   --green: #0b3b2e;
   --green2: #145b43;
   --lime: #c9ef83;
@@ -155,7 +159,7 @@ textarea {
 }
 
 .brand-copy small {
-  font: 700 9.5px Manrope, sans-serif;
+  font: 700 9.5px Manrope, "Hind Siliguri", sans-serif;
   letter-spacing: 1.8px;
   color: #158044;
   margin-top: 4px;
@@ -209,7 +213,7 @@ textarea {
   background: white;
   border-radius: 8px;
   padding: 8px 12px;
-  font: 700 11px Manrope;
+  font: 700 11px Manrope, "Hind Siliguri", sans-serif;
   cursor: pointer;
 }
 
@@ -624,7 +628,7 @@ textarea {
 }
 
 .float-card b {
-  font: 800 15px Manrope;
+  font: 800 15px Manrope, "Hind Siliguri", sans-serif;
 }
 
 .float-card small {
@@ -657,7 +661,7 @@ textarea {
 }
 
 .hero-stats b {
-  font: 700 19px Manrope;
+  font: 700 19px Manrope, "Hind Siliguri", sans-serif;
   color: var(--lime);
 }
 
@@ -739,7 +743,7 @@ textarea {
 
 .hero-pill b {
   display: block;
-  font: 700 18px Manrope;
+  font: 700 18px Manrope, "Hind Siliguri", sans-serif;
   color: var(--lime);
 }
 
@@ -1290,7 +1294,7 @@ textarea {
   position: absolute;
   right: 22px;
   top: 19px;
-  font: 700 12px Manrope;
+  font: 700 12px Manrope, "Hind Siliguri", sans-serif;
   color: #a0b29f;
 }
 
@@ -1640,7 +1644,7 @@ textarea {
 }
 
 .form-badge {
-  font: 700 9px Manrope;
+  font: 700 9px Manrope, "Hind Siliguri", sans-serif;
   color: #548052;
   background: #eff7e9;
   padding: 7px 9px;
@@ -1762,7 +1766,7 @@ textarea {
 
 .faq-list summary:after {
   content: "+";
-  font: 20px Manrope;
+  font: 20px Manrope, "Hind Siliguri", sans-serif;
   color: #59805c;
 }
 
@@ -2163,7 +2167,7 @@ footer {
 .cart-badge {
   background: var(--green);
   color: var(--lime);
-  font: 700 10px Manrope, sans-serif;
+  font: 700 10px Manrope, "Hind Siliguri", sans-serif;
   min-width: 20px;
   height: 20px;
   padding: 0 6px;
@@ -2525,7 +2529,7 @@ footer {
 }
 
 .order-id {
-  font: 700 12px Manrope, sans-serif;
+  font: 700 12px Manrope, "Hind Siliguri", sans-serif;
   color: var(--green);
 }
 
@@ -2954,7 +2958,7 @@ footer {
   color: var(--green);
   display: grid;
   place-items: center;
-  font: 800 12px Manrope, sans-serif;
+  font: 800 12px Manrope, "Hind Siliguri", sans-serif;
 }
 
 .auth-gate-card {
@@ -3001,7 +3005,7 @@ footer {
 .client-code-pill {
   background: var(--lime);
   color: var(--green);
-  font: 800 11px Manrope, sans-serif;
+  font: 800 11px Manrope, "Hind Siliguri", sans-serif;
   padding: 5px 10px;
   border-radius: 20px;
   letter-spacing: .5px;
@@ -4014,7 +4018,7 @@ footer {
 }
 
 .order-app-code {
-  font: 700 10.5px Manrope, sans-serif;
+  font: 700 10.5px Manrope, "Hind Siliguri", sans-serif;
   color: var(--muted);
   margin-bottom: 2px;
 }
@@ -5084,12 +5088,12 @@ footer {
   border-radius: 999px;
   background: var(--green);
   color: #fff;
-  font: 700 11px/1 Manrope, sans-serif;
+  font: 700 11px/1 Manrope, "Hind Siliguri", sans-serif;
 }
 
 .nav-lang {
   padding: 0 13px;
-  font: 700 11.5px/1 Manrope, sans-serif;
+  font: 700 11.5px/1 Manrope, "Hind Siliguri", sans-serif;
   letter-spacing: .06em;
   color: #33463c;
 }
@@ -5395,7 +5399,7 @@ footer {
   color: #8a6100;
   border-radius: 999px;
   padding: 4px 10px;
-  font: 700 11px/1 Manrope, sans-serif;
+  font: 700 11px/1 Manrope, "Hind Siliguri", sans-serif;
 }
 
 .product-body {
@@ -5407,7 +5411,7 @@ footer {
 }
 
 .product-cat {
-  font: 700 11.5px/1.2 Manrope, sans-serif;
+  font: 700 11.5px/1.2 Manrope, "Hind Siliguri", sans-serif;
   letter-spacing: .04em;
   text-transform: uppercase;
   color: #0f7a4f;
@@ -5444,7 +5448,7 @@ footer {
 .product-price {
   display: flex;
   flex-direction: column;
-  font: 800 18px/1.1 Manrope, sans-serif;
+  font: 800 18px/1.1 Manrope, "Hind Siliguri", sans-serif;
   color: var(--green);
 }
 
@@ -6109,4 +6113,55 @@ footer {
   .ocr-review-actions .btn {
     flex: 1;
   }
+}
+
+/* ---------------------------------------------------------------- reading text
+   Everything the scanner shows or fills must render in the same Bengali face:
+   mixed families were what made scanned values look italic or CJK. */
+.ocr-scan-card,
+.ocr-review,
+.ocr-diag,
+.ocr-value,
+.ocr-alt,
+.ocr-badge,
+.ocr-job,
+.ocr-job .ocr-alt,
+.profile-form,
+.profile-form input,
+.profile-form select,
+.profile-form textarea,
+.profile-form label {
+  font-family: var(--font-bn);
+  font-style: normal;
+  font-synthesis: none;
+}
+
+.ocr-diag {
+  font-family: ui-monospace, "Hind Siliguri", "Noto Sans Bengali", monospace;
+}
+
+.ocr-value,
+.ocr-alt,
+.ocr-badge,
+.ocr-job {
+  letter-spacing: 0;
+}
+
+.ocr-jobs h4 {
+  color: var(--green2);
+}
+
+.ocr-job {
+  padding: 9px 11px;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  margin-bottom: 7px;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--ink);
+}
+
+.ocr-job .ocr-alt {
+  display: block;
+  margin-top: 2px;
 }

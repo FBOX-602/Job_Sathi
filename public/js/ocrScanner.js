@@ -22,7 +22,7 @@
 
   // Bumped whenever the scanner ships, so a support screenshot proves which
   // build the customer's browser actually loaded (stale caches are common).
-  var VERSION = '20261227b';
+  var VERSION = '20261227c';
   var BASE = '/js/ocr/';
   var LANGS = 'ben+eng';
   var MAX_FILES = 10; // matches the /api/converter/text cap
@@ -632,6 +632,25 @@
         html.push('</div>');
       });
 
+      // Several jobs in one CV: the form has a single block, so show every
+      // entry here and keep the whole list for the save.
+      var jobs = (payload && payload.draft && payload.draft.experiences) || [];
+      if (jobs.length) {
+        html.push('<div class="ocr-group ocr-jobs"><h4>কর্ম অভিজ্ঞতা (' + jobs.length + 'টি)</h4>');
+        jobs.forEach(function (job) {
+          var when = [job.from, job.current ? 'চলমান' : job.to].filter(Boolean).join(' → ');
+          html.push(
+            '<div class="ocr-job"><b>' + escapeHtml(job.designation || 'পদবী নেই') + '</b>' +
+              ' — ' + escapeHtml(job.organization) +
+              (when ? '<span class="ocr-alt">' + escapeHtml(when) + '</span>' : '') +
+              (job.address ? '<span class="ocr-alt">' + escapeHtml(job.address) + '</span>' : '') +
+            '</div>'
+          );
+        });
+        html.push('<p class="ocr-privacy">সেভ করলে এই অভিজ্ঞতাগুলো আপনার প্রোফাইলের অভিজ্ঞতা তালিকায় যোগ হবে।</p>');
+        html.push('</div>');
+      }
+
       var warnings = (payload && payload.files ? payload.files : []).reduce(function (all, file) {
         return all.concat((file.warnings || []).map(function (warning) {
           return (file.filename ? file.filename + ': ' : '') + warning;
@@ -669,6 +688,26 @@
       if (!form) return;
       var picked = collectChoices();
       var result = fillForm(form, picked);
+
+      // Filling experience / masters fields without ticking their switch would
+      // hide them again on the next render, so tick the box too.
+      var filledKeys = result.filled || [];
+      if (filledKeys.some(function (key) { return key.indexOf('exp') === 0; }) && form.elements.expApplicable) {
+        form.elements.expApplicable.checked = true;
+      }
+      if (filledKeys.some(function (key) { return key.indexOf('masters') === 0; }) && form.elements.mastersApplicable) {
+        form.elements.mastersApplicable.checked = true;
+      }
+
+      // The job list is not a set of inputs; it rides along in a hidden field
+      // so `PUT /api/profile` can write profile_work_experiences rows.
+      var jobs = (draft && draft.draft && draft.draft.experiences) || (draft && draft.experiences) || [];
+      var carrier = form.elements ? form.elements.experiences : null;
+      if (carrier) {
+        // A scan without jobs must not leave an older list behind.
+        carrier.value = jobs.length ? JSON.stringify(jobs) : '';
+        if (jobs.length) result.filled.push('experiences');
+      }
       if (result.filled.length) {
         form.dispatchEvent(new win.Event('change', { bubbles: true }));
         form.dispatchEvent(new win.Event('input', { bubbles: true }));

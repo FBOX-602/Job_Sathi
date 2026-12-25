@@ -427,3 +427,89 @@ test('a broken parser cannot hide behind a generic 500', async () => {
   assert.equal(res2.payload.diagnostic, undefined);
   await app.close();
 });
+
+// ------------------------------------------------- career-profile columns
+test('scan output carries the new career fields and the job list', async () => {
+  const app = await boot();
+  try {
+    const cv = [
+      'CURRICULUM VITAE',
+      'Name: MD RAHIM UDDIN',
+      'Blood Group: B+',
+      'Marital Status: Married',
+      'Nationality: Bangladeshi',
+      'Organization: ABC Ltd',
+      'Designation: Officer',
+      'From: 01/02/2019',
+      'To: 31/12/2021',
+      'Organization: XYZ Bank',
+      'Designation: Assistant Manager',
+      'From: 05 January 2022',
+      'To: present'
+    ].join('\n');
+
+    const { status, body } = await app.scan('user-token', [{ filename: 'cv.jpg', text: cv }]);
+    assert.equal(status, 201);
+
+    assert.equal(body.draft.fields.bloodGroup.value, 'B+');
+    assert.equal(body.draft.fields.maritalStatus.value, 'Married');
+    assert.equal(body.draft.fields.nationality.value, 'Bangladeshi');
+
+    assert.equal(body.draft.experiences.length, 2);
+    assert.deepEqual(
+      body.draft.experiences.map((entry) => entry.organization),
+      ['ABC Ltd', 'XYZ Bank']
+    );
+
+    // The review lists the new groups so the customer can pick the fields.
+    const groups = body.review.map((group) => group.id);
+    assert.ok(groups.includes('address'), 'address group is offered');
+    assert.ok(groups.includes('skills'), 'skills group is offered');
+    const work = body.review.find((group) => group.id === 'work');
+    assert.ok(work.fields.some((field) => field.key === 'expFrom' && field.suggested === '2019-02-01'));
+  } finally {
+    await app.close();
+  }
+});
+
+test('confirming a scan also fills the career-profile tables', async () => {
+  const tables = baseTables();
+  tables.profile_upload_data = [];
+  tables.profile_work_experiences = [];
+  const app = await boot({ tables });
+  try {
+    const scan = await app.scan('user-token', [
+      {
+        filename: 'nid.jpg',
+        text: [
+          'NATIONAL ID',
+          'Name: MD RAHIM UDDIN',
+          'Blood Group: B+',
+          'NID: 1998234567'
+        ].join('\n')
+      }
+    ]);
+    assert.equal(scan.status, 201);
+
+    const approved = {
+      name: scan.body.draft.fields.name.value,
+      bloodGroup: scan.body.draft.fields.bloodGroup.value,
+      nid: scan.body.draft.fields.nid.value
+    };
+    const confirm = await app.call(`/api/converter/sessions/${scan.body.sessionId}/confirm`, {
+      token: 'user-token',
+      body: { approved }
+    });
+
+    assert.equal(confirm.status, 200);
+    assert.ok(confirm.body.uploadData, 'the response says what went into the new tables');
+    assert.equal(confirm.body.uploadData.saved, true);
+
+    const row = app.client.__store.tables.profile_upload_data[0];
+    assert.equal(row.full_name, 'MD RAHIM UDDIN');
+    assert.equal(row.blood_group, 'B+');
+    assert.equal(row.nid_number, '1998234567');
+  } finally {
+    await app.close();
+  }
+});

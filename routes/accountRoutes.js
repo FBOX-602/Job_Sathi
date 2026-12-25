@@ -11,6 +11,7 @@ const {
   isAllowedDocType
 } = require('../lib/uploads');
 const { getOrCreateProfile, checkDocumentQuota } = require('../lib/profile');
+const { saveProfileUploadData } = require('../lib/profileUploadData');
 const { serializeNotifications, countUnread } = require('../lib/notifications');
 const { summarizeApplications } = require('../lib/orders');
 const { createRateLimiter } = require('../lib/rateLimit');
@@ -143,7 +144,18 @@ function createAccountRoutes({ client, config, auth, logger, drive }) {
     }
 
     if (error) throw new Error(error.message);
-    res.json({ profile: data });
+
+    // The full career profile lives in its own tables (one profile row +
+    // one row per job). A missing table must not break the save: the customer
+    // already has their data in `profiles`.
+    const uploadData = await saveProfileUploadData({
+      client,
+      userId: req.user.id,
+      data: isPlainObject(body.application_data) ? body.application_data : {},
+      logger
+    });
+
+    res.json({ profile: data, uploadData });
   });
 
   // ----------------------------------------------------------- documents
