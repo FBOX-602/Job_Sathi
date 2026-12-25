@@ -26,7 +26,14 @@ const { createRateLimiter } = require('../lib/rateLimit');
 const { getOrCreateProfile } = require('../lib/profile');
 const { saveProfileUploadData } = require('../lib/profileUploadData');
 const { matchesMagicBytes } = require('../lib/uploads');
-const { buildReviewView, mergeApprovedProfile, sanitizeApproved, sanitizeDraft } = require('../lib/converter');
+const {
+  buildDiagnostics,
+  buildReviewView,
+  mergeApprovedProfile,
+  sanitizeApproved,
+  sanitizeDraft
+} = require('../lib/converter');
+const { COLUMNS: PROFILE_COLUMNS } = require('../lib/profileUploadData');
 const { createConverterStore } = require('../lib/converterStore');
 const textParser = require('../lib/textParser');
 
@@ -271,7 +278,14 @@ function createConverterRoutes({ client, config, auth, logger, fetchImpl }) {
       if (totalChars > 100000) throw badRequest('একবারে অনেক বেশি টেক্সট — কয়েকটি ফাইল দিয়ে চেষ্টা করুন।', 'text_too_long');
       if (totalChars === 0) throw badRequest('ডকুমেন্ট থেকে কোনো টেক্সট পাওয়া যায়নি — ছবি পরিষ্কার কিনা দেখুন।', 'no_text');
 
-      const results = cleaned.map((doc) => textParser.parseDocument(doc.text, doc.filename));
+      const results = cleaned.map((doc) => {
+        const parsed = textParser.parseDocument(doc.text, doc.filename);
+        // The client joins pages with a blank line; keep them apart so the
+        // diagnostics can show the real text of each page.
+        const chunks = String(doc.text || '').split(/\n{2,}/);
+        parsed.pageTexts = chunks.length === (doc.pages?.length || 0) ? chunks : [doc.text];
+        return parsed;
+      });
       const merged = textParser.mergeDocuments(results, cleaned.map((doc) => doc.filename));
       const draft = sanitizeDraft({ ...merged, parserVersion: merged.parserVersion || textParser.PARSER_VERSION });
 
@@ -331,6 +345,12 @@ function createConverterRoutes({ client, config, auth, logger, fetchImpl }) {
         documentIds: clientDocumentIds,
         draft,
         review: buildReviewView(draft, profile),
+        diagnostics: buildDiagnostics({
+          cleaned,
+          results,
+          draft,
+          catalogue: PROFILE_COLUMNS
+        }),
         files: results.map((result, index) => ({
           filename: cleaned[index].filename,
           documentType: result.documentType,

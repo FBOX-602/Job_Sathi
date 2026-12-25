@@ -2791,6 +2791,31 @@ if ($("#profileForm")) {
               lang === "bn"
                 ? "প্রোফাইল সেভ হয়েছে, তবে ক্যারিয়ার টেবিলে যায়নি (" + res.uploadData.reason + ")।"
                 : "Profile saved; the career table was skipped (" + res.uploadData.reason + ").";
+          } else if (res.uploadData && res.uploadData.verify && $("#saveStatus")) {
+            // Read the row back: "saved" alone is not proof, a mismatch is.
+            const verify = res.uploadData.verify;
+            if (verify.readBack && verify.mismatches && verify.mismatches.length === 0) {
+              $("#saveStatus").textContent =
+                lang === "bn"
+                  ? "প্রোফাইল ও ক্যারিয়ার টেবিলে সেভ হয়েছে — ডেটাবেস থেকে ফিরে পড়ে " +
+                    verify.checked + "টি কলাম মিলেছে।"
+                  : "Saved to the profile and career tables; " + verify.checked +
+                    " columns matched on read-back.";
+              $("#saveStatus").classList.remove("is-error");
+            } else if (verify.readBack && verify.mismatches && verify.mismatches.length) {
+              const named = verify.mismatches.map((item) => item.column).slice(0, 4).join(", ");
+              $("#saveStatus").textContent =
+                lang === "bn"
+                  ? "সেভ হয়েছে, তবে ডেটাবেসে ফিরে পড়তে " + verify.mismatches.length +
+                    "টি কলাম মেলেনি (" + named + ")।"
+                  : "Saved, but " + verify.mismatches.length +
+                    " columns did not match on read-back (" + named + ").";
+            } else if (verify.readBack === false) {
+              $("#saveStatus").textContent =
+                lang === "bn"
+                  ? "সেভ হয়েছে, তবে ফিরে পড়ে যাচাই করা যায়নি (" + (verify.reason || "unknown") + ")।"
+                  : "Saved, but read-back could not be verified (" + (verify.reason || "unknown") + ").";
+            }
           }
         } else {
           const { data: updated, error: updErr } = await supabaseClient

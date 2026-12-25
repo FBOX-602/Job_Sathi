@@ -241,3 +241,59 @@ test('an unclear document stays "other" instead of guessing a field', () => {
   const result = parseDocument('কিছু লেখা আছে কিন্তু কোনো লেবেল নেই\n১২৩৪৫', 'misc.jpg');
   assert.equal(result.documentType, 'other');
 });
+
+// ------------------------------------------------ real-world OCR noise
+const NOISY_NID = [
+  'গণপ্রজাতন্ত্রী বাংলাদেশ সরকার',
+  'জাতীয় পরিচয়পত্র',
+  'নাম',
+  'মোঃ রহিম উদ্দিন',
+  'পিতার নাম',
+  'মোঃ করিম উদ্দিন',
+  'মাতার নাম  মোসাঃ রহিমা বেগম',
+  'জন্ম তারিখ  ১৫/০৮/২০০২',
+  'জাতীয় পরিচয়পত্র নং  ১৯৯৮ ২৩৪৫ ৬৭',
+  'রক্তের গ্রুপ  B+',
+  'ঠিকানা: গ্রাম: মিরপুর, ডাকঘর: শেওড়াপাড়া, জেলা: ঢাকা',
+  'Mobile 01 7000000 00'
+].join('\n');
+
+test('a phone photo with dropped colons and split words still yields the card', () => {
+  const result = parseDocument(NOISY_NID, 'nid.jpg');
+  assert.equal(result.documentType, 'nid');
+
+  assert.equal(result.fields.nameBn.value, 'মোঃ রহিম উদ্দিন');
+  assert.equal(result.fields.fatherNameBn.value, 'মোঃ করিম উদ্দিন');
+  assert.equal(result.fields.motherNameBn.value, 'মোসাঃ রহিমা বেগম');
+  assert.equal(result.fields.dob.value, '2002-08-15');
+  assert.equal(result.fields.nid.value, '1998234567');
+  assert.equal(result.fields.phone.value, '01700000000');
+  assert.equal(result.fields.bloodGroup.value, 'B+');
+  assert.equal(result.fields.district.value, 'ঢাকা');
+
+  // A short label must never be cut out of a longer word ("পিতার নাম" ≠ "পিতা").
+  assert.notEqual(result.fields.fatherNameBn.value, 'র নাম');
+});
+
+test('the three label layouts all produce the same value', () => {
+  const layouts = [
+    ["Father's Name: Md. Karim Uddin"],
+    ["Father's Name", 'Md. Karim Uddin'],
+    ['পিতার নাম', 'মোঃ করিম উদ্দিন']
+  ];
+  const values = layouts.map((lines) => {
+    const result = parseDocument(['Name: MD RAHIM UDDIN', ...lines].join('\n'), 'doc.jpg');
+    return (result.fields.fatherName || result.fields.fatherNameBn || {}).value;
+  });
+  assert.deepEqual(values, ['Md. Karim Uddin', 'Md. Karim Uddin', 'মোঃ করিম উদ্দিন']);
+});
+
+test('OCR letter/digit confusions inside a number are repaired, not invented', () => {
+  const result = parseDocument('NID No: 19982345G7\nName: MD RAHIM', 'nid.jpg');
+  // "G" is not a digit and is not one of the known confusions, so the NID must
+  // not be guessed; the field is simply absent.
+  assert.equal(result.fields.nid, undefined);
+
+  const fixed = parseDocument('NID No: l998234567\nName: MD RAHIM', 'nid.jpg');
+  assert.equal(fixed.fields.nid.value, '1998234567');
+});

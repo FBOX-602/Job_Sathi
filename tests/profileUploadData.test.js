@@ -279,3 +279,48 @@ test('a profile without any name is not inserted (full_name is NOT NULL)', async
   });
   assert.deepEqual(result, { saved: false, reason: 'missing_name' });
 });
+
+// ------------------------------------------------------- read-back verification
+test('a save reports what the database actually holds, not what we asked', async () => {
+  const calls = [];
+  const stored = {};
+  const client = {
+    from(table) {
+      const api = {
+        select() { return api; },
+        eq() { return api; },
+        maybeSingle: async () => ({ data: stored[table] || null, error: null }),
+        insert: (payload) => {
+          // Warehouse behaviour we are simulating: the column accepts only 5
+          // characters, so what comes back is not what we sent.
+          stored[table] = { id: 'row-1', ...payload, full_name: (payload.full_name || '').slice(0, 5) };
+          calls.push({ table, op: 'insert', payload });
+          return { select: () => ({ maybeSingle: async () => ({ data: { id: 'row-1' }, error: null }) }) };
+        },
+        update: (payload) => {
+          // The database silently trims one column: read-back must notice.
+          stored[table] = { ...(stored[table] || {}), ...payload, full_name: (payload.full_name || '').slice(0, 5) };
+          calls.push({ table, op: 'update', payload });
+          return { select: () => ({ maybeSingle: async () => ({ data: { id: 'row-1' }, error: null }) }) };
+        },
+        delete() { return { eq: async () => ({ error: null }) }; }
+      };
+      return api;
+    }
+  };
+
+  const result = await saveProfileUploadData({
+    client,
+    userId: 'user-1',
+    data: { name: 'MD RAHIM UDDIN', gender: 'Male', bloodGroup: 'B+' }
+  });
+
+  assert.equal(result.saved, true);
+  assert.equal(result.verify.readBack, true);
+  assert.equal(result.verify.checked, result.writtenColumns.length);
+  assert.deepEqual(
+    result.verify.mismatches.map((item) => item.column),
+    ['full_name'],
+    'a column the database changed is reported'
+  );
+});

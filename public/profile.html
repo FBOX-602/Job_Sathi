@@ -12,7 +12,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=20261228a">
+  <link rel="stylesheet" href="style.css?v=20261228b">
 </head>
 <body>
   <div class="page-loader" id="pageLoader" role="status" aria-live="polite" aria-label="Loading">
@@ -686,6 +686,14 @@
 
           <div class="ocr-review" id="ocrScanReview" hidden></div>
 
+          <details class="ocr-diagnostics" id="ocrDiagBox" hidden>
+            <summary>🔍 ডায়াগনস্টিকস — কোন ধাপে কী পাওয়া গেল (স্টেজ A–F)</summary>
+            <div id="ocrDiagStages"></div>
+            <div class="ocr-diag-actions">
+              <button type="button" class="btn btn-ghost" id="ocrDiagDownload">⬇️ ডায়াগনস্টিক JSON নামান</button>
+            </div>
+          </details>
+
           <div class="ocr-review-actions">
             <button type="button" class="btn btn-light" id="ocrScanApply" disabled>✅ বাছাই করা তথ্য ফর্মে বসান</button>
           </div>
@@ -824,8 +832,8 @@
 
   <script src="/vendor/supabase.js"></script>
   <script src="/js/shared.js"></script>
-  <script src="/js/errors.js?v=20261228a"></script>
-  <script src="/js/ocrScanner.js?v=20261228a"></script>
-  <script src="script.js?v=20261228a"></script>
+  <script src="/js/errors.js?v=20261228b"></script>
+  <script src="/js/ocrScanner.js?v=20261228b"></script>
+  <script src="script.js?v=20261228b"></script>
 </body>
 </html>

@@ -5934,6 +5934,87 @@ footer {
   color: #9a6b12;
 }
 
+.ocr-diagnostics {
+  margin: 14px 0 0;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: #f7f8f4;
+  border: 1px solid var(--line);
+}
+
+.ocr-diagnostics > summary {
+  cursor: pointer;
+  font-weight: 700;
+  font-size: 13px;
+  color: var(--ink);
+  list-style: none;
+}
+
+.ocr-diagnostics > summary::-webkit-details-marker {
+  display: none;
+}
+
+.ocr-diagnostics h4 {
+  margin: 12px 0 6px;
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.ocr-diag-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 3px 0;
+  border-bottom: 1px dotted var(--line);
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.ocr-diag-row b {
+  color: var(--ink);
+  text-align: right;
+}
+
+.ocr-diag-ok {
+  color: #157347;
+}
+
+.ocr-diag-warn {
+  color: #a16207;
+}
+
+.ocr-diag-bad {
+  color: #b42318;
+}
+
+.ocr-diag-file {
+  margin: 6px 0 2px;
+  font-size: 12px;
+  color: var(--ink);
+}
+
+.ocr-diag-text {
+  margin: 6px 0 10px;
+  max-height: 180px;
+  overflow: auto;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: #fff;
+  border: 1px solid var(--line);
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  font-size: 11px;
+  white-space: pre-wrap;
+  color: var(--muted);
+}
+
+.ocr-diag-actions {
+  margin-top: 10px;
+  display: flex;
+  justify-content: flex-end;
+}
+
 .ocr-diag {
   margin: 10px 0 0;
   padding: 10px 12px;

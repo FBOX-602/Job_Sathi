@@ -815,3 +815,57 @@ test('confirming a scan writes the profile row and one row per job', async () =>
   }
 });
 
+
+// ------------------------------------------------------------- diagnostics
+test('the response carries every processing stage, with sensitive values masked', async () => {
+  const app = await boot();
+  try {
+    const text = [
+      'NATIONAL ID',
+      'Name: MD RAHIM UDDIN',
+      'Father Name: MD KARIM UDDIN',
+      'NID No: 1998234567',
+      'Mobile: 01700000000',
+      'Date of Birth: 15/08/1998'
+    ].join('\n');
+    const pages = [{ page: 1, method: 'text-layer', chars: text.length }];
+    const { status, body } = await app.scan('user-token', [
+      { filename: 'nid.pdf', text, mimeType: 'application/pdf', pages }
+    ]);
+    assert.equal(status, 201);
+
+    const diag = body.diagnostics;
+    assert.ok(diag, 'diagnostics are part of the response');
+
+    // Stage A/B: the file and its pages.
+    assert.equal(diag.files.length, 1);
+    assert.equal(diag.files[0].filename, 'nid.pdf');
+    assert.equal(diag.files[0].pages, 1);
+    assert.equal(diag.files[0].pageDetails[0].ok, true);
+    assert.equal(diag.files[0].pageDetails[0].method, 'text-layer');
+
+    // Stage C: the recognised text is there, but the digits are masked.
+    assert.match(diag.files[0].pageDetails[0].text, /Name: MD RAHIM UDDIN/);
+    assert.equal(diag.files[0].pageDetails[0].text.includes('1998234567'), false);
+
+    // Stage D: every field with status/confidence/source.
+    assert.equal(diag.fields.name.value, 'MD RAHIM UDDIN');
+    assert.equal(diag.fields.name.status, 'found');
+    assert.equal(diag.fields.nid.value.endsWith('567'), true);
+    assert.equal(diag.fields.nid.value.includes('1998'), false);
+    assert.equal(diag.counts.found >= 4, true);
+
+    // Stage E: field → form input → database column.
+    const nidRow = diag.mapping.find((item) => item.key === 'nid');
+    assert.deepEqual(nidRow, {
+      key: 'nid',
+      input: 'nid',
+      column: 'nid_number',
+      status: 'mapped',
+      reason: ''
+    });
+    assert.equal(diag.mapping.every((item) => item.status === 'mapped'), true);
+  } finally {
+    await app.close();
+  }
+});
