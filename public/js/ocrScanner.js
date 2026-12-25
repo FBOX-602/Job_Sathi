@@ -22,9 +22,12 @@
 
   // Bumped whenever the scanner ships, so a support screenshot proves which
   // build the customer's browser actually loaded (stale caches are common).
-  var VERSION = '20261227d';
+  var VERSION = '20261227e';
   var BASE = '/js/ocr/';
   var LANGS = 'ben+eng';
+  // After a scan only these two pieces of information may be taken and placed
+  // in the form (the server enforces the same list).
+  var ALLOWED_FIELDS = ['name', 'nameBn', 'gender'];
   var MAX_FILES = 10; // matches the /api/converter/text cap
   var MAX_BYTES = 8 * 1024 * 1024;
   var MAX_SIDE = 1800;
@@ -677,6 +680,7 @@
         var box = boxes[i];
         if (!box.checked) continue;
         var key = box.getAttribute('data-ocr-field');
+        if (ALLOWED_FIELDS.indexOf(key) === -1) continue;
         var valueInput = reviewEl.querySelector('[data-ocr-input="' + key + '"]');
         var value = valueInput ? String(valueInput.value || '').trim() : '';
         if (value) out[key] = { value: value, status: 'found', confidence: 0.9, source: 'ocr' };
@@ -701,7 +705,7 @@
 
       // The job list is not a set of inputs; it rides along in a hidden field
       // so `PUT /api/profile` can write profile_work_experiences rows.
-      var jobs = (draft && draft.draft && draft.draft.experiences) || (draft && draft.experiences) || [];
+      var jobs = [];
       var carrier = form.elements ? form.elements.experiences : null;
       if (carrier) {
         // A scan without jobs must not leave an older list behind.

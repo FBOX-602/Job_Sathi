@@ -117,6 +117,21 @@ mastersUniversity, mastersResult, mastersYear, mastersDuration, expDesignation, 
 (বাংলা অঙ্ক `২০১৮` → `2018`), আর টেবিল/কলাম না থাকলে সেভ ব্যর্থ না হয়ে `uploadData.reason`-এ কারণ জানায়।
 দ্বিতীয়বার সেভ করলে প্রোফাইল রো আপডেট হয় ও চাকরির তালিকা replace হয় — ডুপ্লিকেট হয় না।
 
+### স্ক্যান থেকে এখন শুধু নাম ও লিঙ্গ
+
+ইউজারের নির্দেশ অনুযায়ী স্ক্যান **শুধু দুটো তথ্য** নেয় ও ফর্মে বসায় — আবেদনকারীর নাম
+(`name` / `nameBn`) এবং লিঙ্গ (`gender`)। বাকি সব ফিল্ড (NID, জন্ম তারিখ, ঠিকানা, শিক্ষা,
+অভিজ্ঞতা, স্কিল …) পার্সার এখনও পড়ে — ভবিষ্যতে এক লাইনে চালু করার জন্য সংরক্ষিত — কিন্তু
+রিভিউ লিস্টে আসে না, ফর্মে বসে না, `confirm`-এ সেভ হয় না।
+
+কোথায় নিয়ন্ত্রিত:
+- `lib/converter.js` → `SCAN_FIELD_WHITELIST` + `filterScanDraft()` + `filterApprovedFields()`
+- `POST /api/converter/text` ও `/extract` — রেসপন্স ও সেশন ড্রাফট ফিল্টার করা, `experiences` খালি
+- `POST /api/converter/sessions/:id/confirm` — হোয়াইটলিস্টের বাইরের ফিল্ড নীরবে বাদ
+- `public/js/ocrScanner.js` — `ALLOWED_FIELDS`, বাছাই করার সময়ও একই গার্ড
+
+`PUT /api/profile` অপরিবর্তিত: ব্যবহারকারী নিজে হাতে যা লেখেন, সেটাই তার প্রোফাইলে যায়।
+
 ### স্কিমা ড্রিফট নিজেই সারানো হয়
 
 Supabase পুরনো/অসম্পূর্ণ টেবিলে লেখার সময় `PGRST204` ("Could not find the 'approved'
