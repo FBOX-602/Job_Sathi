@@ -22,7 +22,7 @@
 
   // Bumped whenever the scanner ships, so a support screenshot proves which
   // build the customer's browser actually loaded (stale caches are common).
-  var VERSION = '20261228c';
+  var VERSION = '20261228d';
   var BASE = '/js/ocr/';
   var LANGS = 'ben+eng';
   var MAX_FILES = 10; // matches the /api/converter/text cap
@@ -939,6 +939,10 @@
           setBar(100);
           renderReview(payload);
           renderDiagnostics(payload);
+          // Auto-fill extracted fields directly into the profile form (no manual copy needed)
+          if (payload && payload.draft && payload.draft.fields && Object.keys(payload.draft.fields).length > 0) {
+            apply();
+          }
           // If the server could not keep the audit rows, say so instead of
           // pretending the scan was stored.
           win.__ocrPageLog = pageLog.slice();
