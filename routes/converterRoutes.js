@@ -26,14 +26,7 @@ const { createRateLimiter } = require('../lib/rateLimit');
 const { getOrCreateProfile } = require('../lib/profile');
 const { saveProfileUploadData } = require('../lib/profileUploadData');
 const { matchesMagicBytes } = require('../lib/uploads');
-const {
-  buildReviewView,
-  filterApprovedFields,
-  filterScanDraft,
-  mergeApprovedProfile,
-  sanitizeApproved,
-  sanitizeDraft
-} = require('../lib/converter');
+const { buildReviewView, mergeApprovedProfile, sanitizeApproved, sanitizeDraft } = require('../lib/converter');
 const { createConverterStore } = require('../lib/converterStore');
 const textParser = require('../lib/textParser');
 
@@ -197,7 +190,7 @@ function createConverterRoutes({ client, config, auth, logger, fetchImpl }) {
         assertFiles(files);
 
         const payload = await callService(files);
-        const draft = filterScanDraft(sanitizeDraft(payload.draft));
+        const draft = sanitizeDraft(payload.draft);
         const profile = await getOrCreateProfile(client, req.user, logger);
 
         const { session, storage, warning: sessionWarning } = await store.createSession({
@@ -265,7 +258,14 @@ function createConverterRoutes({ client, config, auth, logger, fetchImpl }) {
           text,
           mimeType: String(doc?.mimeType || 'image/*').slice(0, 60),
           slotKey: optionalSlotKey(doc?.slotKey),
-          documentId: optionalDocumentId(doc?.documentId)
+          documentId: optionalDocumentId(doc?.documentId),
+          pages: Array.isArray(doc?.pages)
+            ? doc.pages.slice(0, 60).map((page) => ({
+                page: Number(page?.page) || 0,
+                method: ['text-layer', 'ocr', 'failed'].includes(String(page?.method)) ? String(page.method) : 'ocr',
+                chars: Number(page?.chars) || 0
+              }))
+            : []
         };
       });
       if (totalChars > 100000) throw badRequest('একবারে অনেক বেশি টেক্সট — কয়েকটি ফাইল দিয়ে চেষ্টা করুন।', 'text_too_long');
@@ -273,10 +273,7 @@ function createConverterRoutes({ client, config, auth, logger, fetchImpl }) {
 
       const results = cleaned.map((doc) => textParser.parseDocument(doc.text, doc.filename));
       const merged = textParser.mergeDocuments(results, cleaned.map((doc) => doc.filename));
-      // Only the applicant's name and gender leave the scanner.
-      const draft = filterScanDraft(
-        sanitizeDraft({ ...merged, parserVersion: merged.parserVersion || textParser.PARSER_VERSION })
-      );
+      const draft = sanitizeDraft({ ...merged, parserVersion: merged.parserVersion || textParser.PARSER_VERSION });
 
       const profile = await getOrCreateProfile(client, req.user, logger);
       const slotKeys = Array.from(new Set(cleaned.map((doc) => doc.slotKey).filter(Boolean)));
@@ -342,6 +339,10 @@ function createConverterRoutes({ client, config, auth, logger, fetchImpl }) {
           slotKey: cleaned[index].slotKey || null,
           documentId: cleaned[index].documentId || null,
           textLength: result.textLength,
+          pages: Array.isArray(cleaned[index].pages) ? cleaned[index].pages.length : 1,
+          includedPages: Array.isArray(cleaned[index].pages)
+            ? cleaned[index].pages.filter((page) => page && page.method !== 'failed').length
+            : 1,
           warnings: result.warnings
         }))
       });
@@ -423,8 +424,8 @@ function createConverterRoutes({ client, config, auth, logger, fetchImpl }) {
           });
         }
 
-        const approved = filterApprovedFields(
-          sanitizeApproved(req.body && Object.keys(req.body).length > 0 ? req.body.approved : session.approved)
+        const approved = sanitizeApproved(
+          req.body && Object.keys(req.body).length > 0 ? req.body.approved : session.approved
         );
         if (Object.keys(approved).length === 0) {
           throw badRequest('সেভ করার আগে অন্তত একটি তথ্য নিশ্চিত করুন।', 'nothing_approved');

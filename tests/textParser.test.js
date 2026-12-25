@@ -9,6 +9,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const parser = require('../lib/textParser');
+const { parseDocument } = parser;
 
 const SSC_EN = `SECONDARY SCHOOL CERTIFICATE
 BOARD OF INTERMEDIATE AND SECONDARY EDUCATION, DHAKA
@@ -210,4 +211,33 @@ test('experiences from separate documents are unioned, not overwritten', () => {
   // The same job in two documents is stored once.
   const again = parser.mergeDocuments([a, a], ['a.jpg', 'a2.jpg']);
   assert.equal(again.experiences.length, 1);
+});
+
+// ------------------------------------------------------- document types
+test('the thirteen document kinds are told apart by their own wording', () => {
+  const cases = [
+    ['NATIONAL ID CARD\nName: MD RAHIM\nNID No: 1998234567', 'nid'],
+    ['BIRTH REGISTRATION CERTIFICATE\nজন্ম নিবন্ধন নং: 19981234567890123', 'birth_certificate'],
+    ['SECONDARY SCHOOL CERTIFICATE\nS.S.C\nBoard: Dhaka\nGPA: 4.83', 'ssc_certificate'],
+    ['S.S.C MARKSHEET\nমাধ্যমিক সার্টিফিকেট\nপ্রাপ্ত নম্বর: ৮৫০', 'ssc_marksheet'],
+    ['HIGHER SECONDARY CERTIFICATE\nH.S.C\nBoard: Rajshahi', 'hsc_certificate'],
+    ['H.S.C MARKSHEET\nউচ্চ মাধ্যমিক সার্টিফিকেট', 'hsc_marksheet'],
+    ['BACHELOR OF SCIENCE\nCERTIFICATE\nUniversity of Dhaka', 'graduation_certificate'],
+    ['ACADEMIC TRANSCRIPT\nBachelor degree\nUniversity of Dhaka\nCGPA: 3.45', 'graduation_transcript'],
+    ['MASTER OF ARTS CERTIFICATE\nUniversity of Dhaka\nসনদপত্র', 'masters_certificate'],
+    ['TRANSCRIPT OF MARKS\nM.A. Final\nUniversity of Dhaka', 'masters_transcript'],
+    ['EXPERIENCE CERTIFICATE\nOrganization: ABC Ltd\nDesignation: Officer', 'experience'],
+    ['CURRICULUM VITAE\nName: MD RAHIM\nExperience', 'cv'],
+    ['PASSPORT\nPassport No: AB1234567', 'passport'],
+    ['একটি সাধারণ চিঠি — কোনো পরিচয় নেই', 'other']
+  ];
+  for (const [text, expected] of cases) {
+    const result = parseDocument(text, 'file.jpg');
+    assert.equal(result.documentType, expected, text.slice(0, 40));
+  }
+});
+
+test('an unclear document stays "other" instead of guessing a field', () => {
+  const result = parseDocument('কিছু লেখা আছে কিন্তু কোনো লেবেল নেই\n১২৩৪৫', 'misc.jpg');
+  assert.equal(result.documentType, 'other');
 });

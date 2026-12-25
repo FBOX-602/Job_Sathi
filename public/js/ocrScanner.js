@@ -22,15 +22,17 @@
 
   // Bumped whenever the scanner ships, so a support screenshot proves which
   // build the customer's browser actually loaded (stale caches are common).
-  var VERSION = '20261227e';
+  var VERSION = '20261228a';
   var BASE = '/js/ocr/';
   var LANGS = 'ben+eng';
-  // After a scan only these two pieces of information may be taken and placed
-  // in the form (the server enforces the same list).
-  var ALLOWED_FIELDS = ['name', 'nameBn', 'gender'];
   var MAX_FILES = 10; // matches the /api/converter/text cap
   var MAX_BYTES = 8 * 1024 * 1024;
+  var MAX_PDF_BYTES = 20 * 1024 * 1024;
   var MAX_SIDE = 1800;
+  var MAX_PDF_PAGES = 30; // one upload, still bounded
+  // A PDF page whose text layer is shorter than this is treated as a scan and
+  // rendered + OCR'd instead of trusting a nearly empty text layer.
+  var MIN_TEXT_LAYER_CHARS = 60;
 
   // wasm-feature-detect's SIMD probe: 1-byte module using v128 ops.
   var SIMD_PROBE = [
@@ -38,6 +40,7 @@
   ];
 
   var STATUS_TEXT = {
+    'reading pdf': 'PDF পড়া হচ্ছে',
     'loading tesseract core': 'OCR ইঞ্জিন প্রস্তুত হচ্ছে',
     'initializing tesseract': 'OCR ইঞ্জিন চালু হচ্ছে',
     'loading language traineddata': 'বাংলা ও ইংরেজি ভাষা ডেটা লোড হচ্ছে',
@@ -232,9 +235,19 @@
     return { key: 'missing', text: 'পাওয়া যায়নি' };
   }
 
-  /** Only images we can decode in a canvas. */
+  function isPdf(file) {
+    var type = String((file && file.type) || '');
+    var name = String((file && file.name) || '');
+    return type === 'application/pdf' || /\.pdf$/i.test(name);
+  }
+
+  /** Images we can decode in a canvas, plus PDF documents. */
   function acceptFile(file) {
     if (!file) return 'invalid_signature';
+    if (isPdf(file)) {
+      if (file.size > MAX_PDF_BYTES) return 'file_too_large';
+      return '';
+    }
     if (file.size > MAX_BYTES) return 'file_too_large';
     var type = String(file.type || '');
     if (type && !/^image\/(jpeg|jpg|png|webp|bmp)$/i.test(type)) return 'unsupported_type';
@@ -356,6 +369,20 @@
         });
     }
 
+    /** Grayscale + contrast: phone photos of laminated cards are low contrast. */
+    function enhance(canvas) {
+      var ctx = canvas.getContext('2d');
+      var pixels = ctx.getImageData(0, 0, canvas.width, canvas.height);
+      var data = pixels.data;
+      for (var i = 0; i < data.length; i += 4) {
+        var grey = 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
+        grey = (grey - 128) * 1.25 + 128;
+        data[i] = data[i + 1] = data[i + 2] = grey < 0 ? 0 : grey > 255 ? 255 : grey;
+      }
+      ctx.putImageData(pixels, 0, 0);
+      return canvas;
+    }
+
     function preprocess(file) {
       return new Promise(function (resolve, reject) {
         var url = win.URL.createObjectURL(file);
@@ -366,19 +393,9 @@
             var canvas = doc.createElement('canvas');
             canvas.width = Math.max(1, Math.round(image.width * scale));
             canvas.height = Math.max(1, Math.round(image.height * scale));
-            var ctx = canvas.getContext('2d');
-            ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
-            // Grayscale + contrast: phone photos of laminated cards are low contrast.
-            var pixels = ctx.getImageData(0, 0, canvas.width, canvas.height);
-            var data = pixels.data;
-            for (var i = 0; i < data.length; i += 4) {
-              var grey = 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
-              grey = (grey - 128) * 1.25 + 128;
-              data[i] = data[i + 1] = data[i + 2] = grey < 0 ? 0 : grey > 255 ? 255 : grey;
-            }
-            ctx.putImageData(pixels, 0, 0);
+            canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height);
             win.URL.revokeObjectURL(url);
-            resolve(canvas);
+            resolve(enhance(canvas));
           } catch (error) {
             win.URL.revokeObjectURL(url);
             reject(error);
@@ -392,8 +409,118 @@
       });
     }
 
-    // ----------------------------------------------------------- preflight
-    /** Every piece the scanner needs, probed before we ask for a photo. */
+    /** pdf.js is served from /js/ocr/pdf/ — never from a CDN. */
+    var pdfjsPromise = null;
+    function loadPdfjs() {
+      if (pdfjsPromise) return pdfjsPromise;
+      pdfjsPromise = import(BASE + 'pdf/pdf.min.mjs')
+        .then(function (lib) {
+          if (lib && lib.GlobalWorkerOptions) {
+            lib.GlobalWorkerOptions.workerSrc = BASE + 'pdf/pdf.worker.min.mjs';
+          }
+          return lib;
+        })
+        .catch(function (error) {
+          pdfjsPromise = null;
+          throw buildError('pdf_engine_failed', (error && error.message) || 'pdf engine failed');
+        });
+      return pdfjsPromise;
+    }
+
+    /** One page's embedded text, in reading order (digital PDFs need no OCR). */
+    function pageText(textContent) {
+      var items = (textContent && textContent.items) || [];
+      var out = '';
+      for (var i = 0; i < items.length; i += 1) {
+        var item = items[i];
+        if (!item || typeof item.str !== 'string') continue;
+        out += item.str;
+        if (item.hasEOL) out += '\n';
+        else out += ' ';
+      }
+      return out;
+    }
+
+    /** Render one page to a canvas, scaled so the short side is readable. */
+    function renderPage(page) {
+      var base = page.getViewport({ scale: 1 });
+      var scale = Math.min(3, Math.max(1, MAX_SIDE / Math.max(base.width, base.height)));
+      var viewport = page.getViewport({ scale: scale });
+      var canvas = doc.createElement('canvas');
+      canvas.width = Math.max(1, Math.round(viewport.width));
+      canvas.height = Math.max(1, Math.round(viewport.height));
+      var ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      return page.render({ canvasContext: ctx, viewport: viewport }).promise.then(function () {
+        return canvas;
+      });
+    }
+
+    /**
+     * Read a PDF page by page.
+     *
+     * Digital pages keep their embedded text; a page with almost no text layer
+     * (a scan) is rendered and OCR'd instead. One failing page never stops the
+     * rest — it is logged in `pages` and the document continues.
+     */
+    function readPdf(file, onStage, recognize) {
+      return file.arrayBuffer().then(function (buffer) {
+        return loadPdfjs().then(function (lib) {
+          var loading = lib.getDocument({
+            data: new Uint8Array(buffer),
+            isEvalSupported: false,
+            useSystemFonts: true
+          });
+          return loading.promise.then(function (pdf) {
+            var total = Math.min(pdf.numPages, MAX_PDF_PAGES);
+            var pages = [];
+            var texts = [];
+            var chain = Promise.resolve();
+            for (var number = 1; number <= total; number += 1) {
+              chain = chain.then(
+                (function (pageNumber) {
+                  return function () {
+                    onStage('পৃষ্ঠা ' + pageNumber + '/' + total + ' পড়া হচ্ছে', (pageNumber - 1) / total);
+                    return pdf
+                      .getPage(pageNumber)
+                      .then(function (page) {
+                        return page.getTextContent().then(function (content) {
+                          var embedded = pageText(content).trim();
+                          if (embedded.length >= MIN_TEXT_LAYER_CHARS) {
+                            pages.push({ page: pageNumber, method: 'text-layer', chars: embedded.length });
+                            texts.push(embedded);
+                            return null;
+                          }
+                          return renderPage(page)
+                            .then(function (canvas) {
+                              return recognize(enhance(canvas));
+                            })
+                            .then(function (result) {
+                              var text = result && result.data ? String(result.data.text || '') : '';
+                              pages.push({ page: pageNumber, method: 'ocr', chars: text.trim().length });
+                              texts.push(text);
+                            });
+                        });
+                      })
+                      .catch(function (error) {
+                        // Keep going: log the page, lose only that page.
+                        console.error('[ocr] page', pageNumber, error && error.message);
+                        pages.push({ page: pageNumber, method: 'failed', chars: 0, error: 'page_failed' });
+                      });
+                  };
+                })(number)
+              );
+            }
+            return chain.then(function () {
+              pdf.destroy();
+              return { text: texts.join('\n\n'), pages: pages };
+            });
+          });
+        });
+      });
+    }
+
     function probe(url) {
       return win
         .fetch(url, { method: 'HEAD', cache: 'no-store' })
@@ -488,18 +615,57 @@
       var documents = [];
       var index = 0;
       var checks = [];
+      var pageLog = [];
 
       function next() {
         if (index >= list.length) return Promise.resolve();
         var file = list[index];
         index += 1;
-        var stage = 'ছবি প্রস্তুত হচ্ছে (' + index + '/' + list.length + ')';
-        say(stage);
+        var position = index;
+        var name = file.name || 'document-' + position;
+
+        if (isPdf(file)) {
+          say('PDF পড়া হচ্ছে (' + position + '/' + list.length + ')');
+          setBar(5 + ((position - 1) / list.length) * 85);
+          return ensureEngine(function (message) {
+            say(progressText(message, position, list.length));
+          }).then(function (worker) {
+            return readPdf(
+              file,
+              function (stage, fraction) {
+                say(stage + ' (' + position + '/' + list.length + ')');
+                setBar(5 + ((position - 1 + Math.min(0.99, fraction)) / list.length) * 85);
+              },
+              function (canvas) {
+                return worker.recognize(canvas).catch(function (error) {
+                  throw buildError('ocr_recognize', (error && error.message) || 'recognize failed');
+                });
+              }
+            ).then(function (result) {
+              var pages = result.pages || [];
+              var text = result.text || '';
+              var usedOcr = pages.filter(function (page) {
+                return page.method === 'ocr';
+              }).length;
+              var failedPages = pages.filter(function (page) {
+                return page.method === 'failed';
+              }).length;
+              pageLog.push(
+                name + ': ' + pages.length + ' পৃষ্ঠা (' + (pages.length - usedOcr - failedPages) +
+                  ' টেক্সট, ' + usedOcr + ' OCR' + (failedPages ? ', ' + failedPages + ' ব্যর্থ' : '') + ')'
+              );
+              documents.push({ filename: name, text: text, mimeType: 'application/pdf', pages: pages });
+              return next();
+            });
+          });
+        }
+
+        say('ছবি প্রস্তুত হচ্ছে (' + position + '/' + list.length + ')');
         return preprocess(file)
           .then(function (canvas) {
             return ensureEngine(function (message) {
-              say(progressText(message, index, list.length));
-              var base = ((index - 1) + Math.min(1, message.progress || 0)) / list.length;
+              say(progressText(message, position, list.length));
+              var base = ((position - 1) + Math.min(1, message.progress || 0)) / list.length;
               setBar(5 + base * 85);
             }).then(function (worker) {
               return worker.recognize(canvas).catch(function (error) {
@@ -509,7 +675,13 @@
           })
           .then(function (result) {
             var text = result && result.data ? String(result.data.text || '') : '';
-            documents.push({ filename: file.name || 'document-' + index + '.jpg', text: text, mimeType: file.type || 'image/jpeg' });
+            pageLog.push(name + ': ১ পৃষ্ঠা (OCR)');
+            documents.push({
+              filename: name,
+              text: text,
+              mimeType: file.type || 'image/jpeg',
+              pages: [{ page: 1, method: 'ocr', chars: text.trim().length }]
+            });
             return next();
           });
       }
@@ -546,9 +718,12 @@
           renderReview(payload);
           // If the server could not keep the audit rows, say so instead of
           // pretending the scan was stored.
+          var extra = pageLog.join(' · ');
           if (payload && payload.storageWarning) {
-            writeDiag(checks, 'ডেটাবেসে সেভ হয়নি (' + payload.storageWarning + ') — রিভিউ ঠিকই কাজ করবে।');
+            extra = 'ডেটাবেসে সেভ হয়নি (' + payload.storageWarning + ') — রিভিউ ঠিকই কাজ করবে।' +
+              (extra ? ' · ' + extra : '');
           }
+          if (extra) writeDiag(checks, extra);
         })
         .catch(function (error) {
           console.error('[ocr]', error && error.code, error && error.message);
@@ -680,7 +855,6 @@
         var box = boxes[i];
         if (!box.checked) continue;
         var key = box.getAttribute('data-ocr-field');
-        if (ALLOWED_FIELDS.indexOf(key) === -1) continue;
         var valueInput = reviewEl.querySelector('[data-ocr-input="' + key + '"]');
         var value = valueInput ? String(valueInput.value || '').trim() : '';
         if (value) out[key] = { value: value, status: 'found', confidence: 0.9, source: 'ocr' };
@@ -705,7 +879,7 @@
 
       // The job list is not a set of inputs; it rides along in a hidden field
       // so `PUT /api/profile` can write profile_work_experiences rows.
-      var jobs = [];
+      var jobs = (draft && draft.draft && draft.draft.experiences) || (draft && draft.experiences) || [];
       var carrier = form.elements ? form.elements.experiences : null;
       if (carrier) {
         // A scan without jobs must not leave an older list behind.

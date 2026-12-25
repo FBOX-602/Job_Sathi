@@ -117,20 +117,44 @@ mastersUniversity, mastersResult, mastersYear, mastersDuration, expDesignation, 
 (বাংলা অঙ্ক `২০১৮` → `2018`), আর টেবিল/কলাম না থাকলে সেভ ব্যর্থ না হয়ে `uploadData.reason`-এ কারণ জানায়।
 দ্বিতীয়বার সেভ করলে প্রোফাইল রো আপডেট হয় ও চাকরির তালিকা replace হয় — ডুপ্লিকেট হয় না।
 
-### স্ক্যান থেকে এখন শুধু নাম ও লিঙ্গ
+### PDF: প্রতিটি পৃষ্ঠা, দুই ধরনের PDF
 
-ইউজারের নির্দেশ অনুযায়ী স্ক্যান **শুধু দুটো তথ্য** নেয় ও ফর্মে বসায় — আবেদনকারীর নাম
-(`name` / `nameBn`) এবং লিঙ্গ (`gender`)। বাকি সব ফিল্ড (NID, জন্ম তারিখ, ঠিকানা, শিক্ষা,
-অভিজ্ঞতা, স্কিল …) পার্সার এখনও পড়ে — ভবিষ্যতে এক লাইনে চালু করার জন্য সংরক্ষিত — কিন্তু
-রিভিউ লিস্টে আসে না, ফর্মে বসে না, `confirm`-এ সেভ হয় না।
+`public/js/ocr/pdf/pdf.min.mjs` (pdf.js, নিজের সার্ভার থেকে) দিয়ে PDF পৃষ্ঠা ধরে
+পড়া হয়:
 
-কোথায় নিয়ন্ত্রিত:
-- `lib/converter.js` → `SCAN_FIELD_WHITELIST` + `filterScanDraft()` + `filterApprovedFields()`
-- `POST /api/converter/text` ও `/extract` — রেসপন্স ও সেশন ড্রাফট ফিল্টার করা, `experiences` খালি
-- `POST /api/converter/sessions/:id/confirm` — হোয়াইটলিস্টের বাইরের ফিল্ড নীরবে বাদ
-- `public/js/ocrScanner.js` — `ALLOWED_FIELDS`, বাছাই করার সময়ও একই গার্ড
+- **ডিজিটাল পৃষ্ঠা** — `getTextContent()` থেকে এমবেডেড টেক্সট সরাসরি নেওয়া হয়, OCR লাগে না।
+- **স্ক্যান করা পৃষ্ঠা** — লেয়ারে টেক্সট ৬০ অক্ষরের কম হলে পৃষ্ঠাটি ক্যানভাসে রেন্ডার
+  (max side ১৮০০px) → গ্রেস্কেল/কনট্রাস্ট → `ben+eng` OCR।
+- **মিক্সড PDF** — প্রতি পৃষ্ঠায় আলাদা সিদ্ধান্ত, তাই দুই ধরন একসাথে চলতে পারে।
+- **এক পৃষ্ঠা ব্যর্থ হলে** বাকি পৃষ্ঠা চলতে থাকে; ব্যর্থ পৃষ্ঠা ডায়াগনস্টিকে
+  `… পৃষ্ঠা (৩ টেক্সট, ২ OCR, ১ ব্যর্থ)` হিসেবে দেখা যায়।
 
-`PUT /api/profile` অপরিবর্তিত: ব্যবহারকারী নিজে হাতে যা লেখেন, সেটাই তার প্রোফাইলে যায়।
+পৃষ্ঠার তথ্য (`page`, `method`, `chars`) `/api/converter/text`-এ পাঠানো হয় এবং
+রেসপন্সে `files[].pages` / `files[].includedPages` হিসেবে ফেরে। একবারে
+সর্বোচ্চ ৩০ পৃষ্ঠা, PDF সাইজ ২০MB পর্যন্ত।
+
+### ডকুমেন্টের ধরন: ১৩টি শ্রেণি
+
+`detectDocumentType()` এখন স্তর (ssc / hsc / graduation / masters) আর কাগজের ধরন
+(সনদ / মার্কশিট / ট্রান্সক্রিপ্ট) আলাদা করে দেখে — একটি keyword-এ অনুমান করে না।
+শ্রেণি: `nid`, `birth_certificate`, `passport`, `cv`, `experience`,
+`ssc_certificate`, `ssc_marksheet`, `hsc_certificate`, `hsc_marksheet`,
+`graduation_certificate`, `graduation_transcript`, `masters_certificate`,
+`masters_transcript`, আর পরিষ্কার না হলে `other` (কোনো ফিল্ড জোর করে বসানো হয় না)।
+
+### স্ক্যান এখন ডকুমেন্টের সব তথ্য নেয়
+
+যোগ্যতা/পেশা/ঠিকানা/শিক্ষা/অভিজ্ঞতা — ডকুমেন্টে যা লেখা আছে এবং নির্ভরযোগ্যভাবে
+শনাক্ত করা যায়, সবই রিভিউ লিস্টে আসে এবং ইউজার টিক দিলে প্রোফাইল ফর্মে ও
+`profile_upload_data`-তে যায়। প্রতিটি ফিল্ডের সঙ্গে থাকে স্টেটাস (`found`,
+`review`, `conflict`), কনফিডেন্স ও সোর্স ডকুমেন্ট।
+
+- **অনুমান নয়:** লেবেল ছাড়া কোনো সংখ্যা/নাম কোনো কলামে বসানো হয় না; অস্পষ্ট হলে
+  ফিল্ডটি `review` বা বাদ।
+- **পুরনো তথ্য নষ্ট হয় না:** ফর্মের ভরা ঘর OCR কখনো overwrite করে না, আর
+  `profile_upload_data`-তে খালি মান কখনো লেখা হয় না।
+- **একাধিক চাকরি:** `profile_work_experiences`-এ প্রতিটি চাকরি আলাদা রো
+  (organization + designation + মেয়াদ মিললে duplicate বাদ)।
 
 ### স্কিমা ড্রিফট নিজেই সারানো হয়
 
@@ -158,7 +182,7 @@ column …") ফেরায়। এখন স্টোর PostgREST-এর �
 ## ৬. যাচাই
 
 ```bash
-npm test                 # ৩৬৯ টেস্ট
+npm test                 # ৩৮২ টেস্ট
 npm run lint
 curl -s /api/ocr/status   # {"ok":true,"ready":true,"missing":[]}
 ```
