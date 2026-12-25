@@ -102,9 +102,9 @@ test('every page points at the same script/style build', () => {
     const text = fs.readFileSync(path.join(PUBLIC_DIR, page), 'utf8');
     for (const match of text.matchAll(/(?:script\.js|style\.css)\?v=([0-9a-z]+)/g)) versions.add(match[1]);
   }
-  assert.deepEqual([...versions], ['20261227c']);
-  assert.match(html, /script\.js\?v=20261227c/);
+  assert.deepEqual([...versions], ['20261227d']);
+  assert.match(html, /script\.js\?v=20261227d/);
   // The scanner module is bumped with the build so the diagnostics line in the
   // UI identifies which file the browser actually loaded.
-  assert.match(fs.readFileSync(path.join(PUBLIC_DIR, 'js', 'ocrScanner.js'), 'utf8'), /VERSION = '20261227c'/);
+  assert.match(fs.readFileSync(path.join(PUBLIC_DIR, 'js', 'ocrScanner.js'), 'utf8'), /VERSION = '20261227d'/);
 });

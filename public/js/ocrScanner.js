@@ -22,7 +22,7 @@
 
   // Bumped whenever the scanner ships, so a support screenshot proves which
   // build the customer's browser actually loaded (stale caches are common).
-  var VERSION = '20261227c';
+  var VERSION = '20261227d';
   var BASE = '/js/ocr/';
   var LANGS = 'ben+eng';
   var MAX_FILES = 10; // matches the /api/converter/text cap

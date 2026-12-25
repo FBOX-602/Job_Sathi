@@ -2784,6 +2784,14 @@ if ($("#profileForm")) {
             body: JSON.stringify(profilePayload)
           });
           currentProfile = res.profile;
+          // The career-profile tables are written right after `profiles`; if
+          // that part could not run the customer should know it, quietly.
+          if (res.uploadData && res.uploadData.saved === false && $("#saveStatus")) {
+            $("#saveStatus").textContent =
+              lang === "bn"
+                ? "প্রোফাইল সেভ হয়েছে, তবে ক্যারিয়ার টেবিলে যায়নি (" + res.uploadData.reason + ")।"
+                : "Profile saved; the career table was skipped (" + res.uploadData.reason + ").";
+          }
         } else {
           const { data: updated, error: updErr } = await supabaseClient
             .from("profiles")
