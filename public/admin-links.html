@@ -1,0 +1,101 @@
+﻿<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0b3b2e">
+  <link rel="icon" type="image/png" sizes="32x32" href="/assets/brand/favicon-32.png?v=20261218a">
+  <meta name="robots" content="noindex,nofollow">
+  <title>লিংক ম্যানেজার — eApplyBD অ্যাডমিন</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css?v=20261228d">
+  <style>
+    body { background: #f4f7f2; }
+    .adp-shell { display: grid; grid-template-columns: 248px minmax(0, 1fr); min-height: 100vh; }
+    .adp-side { background: var(--green); color: #dfeee7; padding: 20px 16px; display: flex; flex-direction: column; gap: 22px; position: sticky; top: 0; height: 100vh; overflow: auto; }
+    .adp-brand { display: flex; align-items: center; gap: 10px; text-decoration: none; }
+    .adp-brand img { height: 34px; width: auto; background: #fff; border-radius: 8px; padding: 4px 8px; }
+    .adp-side h1 { font-family: Manrope, sans-serif; font-size: .95rem; letter-spacing: .04em; text-transform: uppercase; color: #9fc4b3; margin: 0; }
+    .adp-nav { display: grid; gap: 4px; }
+    .adp-nav button, .adp-nav a { display: flex; align-items: center; gap: 9px; width: 100%; padding: 10px 12px; border: 0; border-radius: 10px; background: transparent; color: #d8ebe2; font: 500 .92rem/1.2 'Hind Siliguri', system-ui, sans-serif; text-decoration: none; cursor: pointer; text-align: start; }
+    .adp-nav button:hover, .adp-nav a:hover { background: #13553f; color: #fff; }
+    .adp-nav a.is-active { background: #fff; color: var(--green); font-weight: 700; }
+    .adp-nav-sep { height: 1px; background: #1c6449; margin: 10px 4px; }
+    .adp-side-foot { margin-top: auto; font-size: .76rem; color: #9fc4b3; display: grid; gap: 6px; }
+    .adp-side-foot a { color: #cfe6da; }
+    .adp-main { padding: 24px 26px 64px; min-width: 0; max-width: 780px; }
+    .adp-title { font-family: Manrope, sans-serif; font-size: 1.35rem; font-weight: 800; color: var(--green); margin: 0; }
+    .adp-sub { color: var(--muted); font-size: .88rem; margin: 4px 0 18px; }
+    .adp-card { background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 22px; margin-bottom: 16px; }
+    .adp-field { display: grid; gap: 6px; font-size: .86rem; color: var(--muted); }
+    .adp-field span { font-weight: 700; color: var(--green); }
+    .adp-field input { border: 1px solid var(--line); border-radius: 10px; padding: 11px 13px; font: inherit; font-size: .95rem; color: var(--ink); background: #fff; width: 100%; }
+    .adp-actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px; align-items: center; }
+    .adp-btn { border: 1px solid var(--line); background: #fff; border-radius: 9px; padding: 9px 18px; font: 600 .88rem 'Hind Siliguri', system-ui, sans-serif; color: var(--ink); cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; }
+    .adp-btn[data-variant="primary"] { background: var(--green); border-color: var(--green); color: #fff; }
+    .adp-gate { background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 34px 22px; text-align: center; max-width: 460px; margin: 60px auto; }
+    .adp-gate[hidden], #adlBody[hidden] { display: none; }
+    .adl-status { font-size: .86rem; margin-top: 10px; color: #145b43; font-weight: 600; }
+    .adl-status.is-err { color: #b3261e; }
+    @media (max-width: 780px) {
+      .adp-shell { grid-template-columns: 1fr; }
+      .adp-side { position: static; height: auto; }
+    }
+  </style>
+</head>
+<body>
+  <div class="adp-shell">
+    <aside class="adp-side">
+      <a class="adp-brand" href="index.html" title="সাইটে ফিরে যান">
+        <img src="assets/brand/logo-lockup.png?v=20261218a" alt="eApplyBD">
+      </a>
+      <h1>অ্যাডমিন প্যানেল</h1>
+      <nav class="adp-nav" aria-label="অ্যাডমিন মেনু">
+        <a href="admin-products.html">📦 প্রোডাক্ট ম্যানেজার</a>
+        <a href="admin-circulars.html">📄 সার্কুলার মনিটরিং</a>
+        <a href="admin-teletalk.html">📡 Teletalk ওয়াচার</a>
+        <a href="admin-links.html" class="is-active">🔗 লিংক</a>
+        <div class="adp-nav-sep" role="presentation"></div>
+        <a href="profile.html" target="_blank" rel="noopener">🌐 প্রোফাইল ও ডকুমেন্ট ভল্ট</a>
+      </nav>
+      <div class="adp-side-foot">
+        <span id="adlWho">—</span>
+        <a href="#" id="adlSignOut">সাইন-আউট</a>
+      </div>
+    </aside>
+
+    <main class="adp-main">
+      <div class="adp-gate" id="adlGate" hidden>
+        <h2 class="adp-title" style="font-size:1.15rem">অ্যাডমিন সাইন-ইন দরকার</h2>
+        <p class="adp-sub">এই পেজটি শুধু ADMIN_EMAILS-এ থাকা অ্যাকাউন্টের জন্য। গুগল দিয়ে সাইন-ইন করুন।</p>
+        <button class="adp-btn" data-variant="primary" id="adlSignIn" type="button">গুগল দিয়ে সাইন-ইন ↗</button>
+      </div>
+
+      <div id="adlBody" hidden>
+        <h2 class="adp-title">🔗 লিংক ম্যানেজার</h2>
+        <p class="adp-sub">ক্লায়েন্টের ডকুমেন্ট ভল্টের “ডকুমেন্ট আপলোড করুন” বাটনটি কোন Google Form / Drive লিংকে যাবে, তা এখান থেকে সেট করুন।</p>
+
+        <div class="adp-card">
+          <form id="adlForm">
+            <label class="adp-field">
+              <span>ডকুমেন্ট আপলোড লিংক (Google Form / Google Drive)</span>
+              <input type="url" id="adlDocUploadUrl" required placeholder="https://forms.gle/...">
+            </label>
+            <div class="adp-actions">
+              <button type="submit" class="adp-btn" data-variant="primary" id="adlSaveBtn">লিংক সেভ করুন ✓</button>
+              <a class="adp-btn" id="adlTestLink" href="#" target="_blank" rel="noopener noreferrer" hidden>টেস্ট করে দেখুন ↗</a>
+            </div>
+            <p class="adl-status" id="adlStatus" hidden></p>
+            <p style="margin:12px 0 0;font-size:.8rem;color:var(--muted);" id="adlMeta"></p>
+          </form>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="/js/admin-links.js?v=20261228d"></script>
+</body>
+</html>

@@ -34,6 +34,28 @@ function createAdminRoutes({ client, config, auth, logger, sheets }) {
     next();
   });
 
+  
+  // ------------------------------------------------------------------ links
+  router.get('/api/admin/links', async (req, res) => {
+    const docLink = await getSiteLink(client, 'doc_upload_form');
+    res.json({
+      doc_upload_url: docLink.url || '',
+      updated_at: docLink.updated_at || null,
+      updated_by: docLink.updated_by || null
+    });
+  });
+
+  router.put('/api/admin/links', async (req, res) => {
+    const url = req.body && req.body.doc_upload_url;
+    const saved = await saveSiteLink(client, url, req.user?.email || 'admin', 'doc_upload_form');
+    res.json({
+      ok: true,
+      doc_upload_url: saved.url || '',
+      updated_at: saved.updated_at || null,
+      updated_by: saved.updated_by || null
+    });
+  });
+
   router.get('/api/admin/whoami', (req, res) => {
     res.json({ email: req.user.email, id: req.user.id, isAdmin: true });
   });

@@ -35,6 +35,7 @@ const PUBLIC_FILES = new Set([
   '/admin-circulars.html',
   '/admin-teletalk.html',
   '/admin-products.html',
+  '/admin-links.html',
   '/faq.html',
   '/privacy.html',
   '/terms.html',

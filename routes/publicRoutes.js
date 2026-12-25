@@ -96,6 +96,13 @@ function createPublicRoutes({ client, anonClient, createAnonClient, config, driv
    * files are public assets anyway, so this leaks nothing and stays fast enough
    * to run before every scan (unlike /api/healthz, which probes Drive + DB).
    */
+  
+  router.get('/api/links', async (req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    const docLink = await getSiteLink(client, 'doc_upload_form');
+    res.json({ doc_upload_url: docLink.url || '' });
+  });
+
   router.get('/api/ocr/status', (req, res) => {
     res.setHeader('Cache-Control', 'no-store');
     const status = ocrAssetStatus();

@@ -590,27 +590,31 @@
     <section class="section docs-section" id="documentsSection" data-dash-panel="my_documents" hidden>
       <div class="container">
         <!-- Temporary Google Form upload card (remove hidden from #docVaultLegacyWrap to re-enable full Document Vault & OCR) -->
-        <div id="docVaultGoogleFormCard" style="max-width:680px;margin:0 auto;border:1px solid #cfe0d6;background:#ffffff;border-radius:16px;padding:32px 28px;text-align:center;box-shadow:0 8px 28px rgba(11,59,46,0.06);">
-          <div class="eyebrow muted" style="justify-content:center;margin-bottom:10px;"><span class="live-dot"></span><span>ডকুমেন্ট আপলোড</span></div>
-          <h2 style="margin:0 0 10px;font-size:24px;color:#0b3b2e;">ডকুমেন্ট আপলোড করুন</h2>
-          <p style="margin:0 0 22px;color:#4a5e54;font-size:14.5px;line-height:1.7;">
-            আপনার NID, জন্ম নিবন্ধন, শিক্ষাগত সনদপত্র বা CV নিচের লিংকে ক্লিক করে Google Form-এর মাধ্যমে আপলোড করুন।
-            আমাদের টিম যাচাই করে আপনার প্রোফাইল তথ্য নিরাপদে পূরণ করে দেবে।
-          </p>
+        <div id="docVaultGoogleFormCard" style="max-width:520px;margin:18px auto;text-align:center;padding:34px 20px;">
           <a
             id="docUploadGoogleFormLink"
             href="https://forms.google.com"
             target="_blank"
             rel="noopener noreferrer"
             class="btn btn-primary"
-            style="display:inline-flex;align-items:center;gap:8px;padding:12px 26px;font-size:15px;font-weight:700;text-decoration:none;"
+            style="display:inline-flex;align-items:center;gap:10px;padding:14px 32px;font-size:16px;font-weight:700;text-decoration:none;border-radius:12px;"
           >
-            📄 ডকুমেন্ট আপলোড করুন (Google Form) ↗
+            📄 ডকুমেন্ট আপলোড করুন ↗
           </a>
-          <p style="margin:14px 0 0;color:#6c7d74;font-size:12.5px;">
-            আপনার প্রোফাইল তথ্য নিজে পূরণ বা আপডেট করতে উপরের <b>“আমার প্রোফাইল”</b> ট্যাবে যান।
-          </p>
         </div>
+        <script>
+          (function () {
+            fetch('/api/links', { cache: 'no-store' })
+              .then(function (r) { return r.ok ? r.json() : null; })
+              .then(function (data) {
+                var a = document.getElementById('docUploadGoogleFormLink');
+                if (a && data && data.doc_upload_url && /^https?:\/\//i.test(data.doc_upload_url)) {
+                  a.href = data.doc_upload_url;
+                }
+              })
+              .catch(function () {});
+          })();
+        </script>
 
         <div id="docVaultLegacyWrap" hidden>
         <div class="section-head">
