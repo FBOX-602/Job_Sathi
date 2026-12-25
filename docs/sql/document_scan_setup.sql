@@ -84,6 +84,36 @@ alter table public.document_extractions
   add column if not exists source text not null default 'browser_ocr';
 
 -- ---------------------------------------------------------------------
+-- 3b) পুরনো টেবিলে বাকি কলামগুলোও যোগ করা
+--     (`create table if not exists` আগে থেকে থাকা টেবিল বদলায় না, তাই কোনো
+--      কলাম বাদ পড়ে থাকলে এখানেই পূরণ হয়। আবার চালালেও ক্ষতি নেই।)
+-- ---------------------------------------------------------------------
+alter table public.document_import_sessions
+  add column if not exists status text not null default 'review_required',
+  add column if not exists draft jsonb not null default '{}'::jsonb,
+  add column if not exists approved jsonb not null default '{}'::jsonb,
+  add column if not exists applied_fields jsonb not null default '[]'::jsonb,
+  add column if not exists document_count integer not null default 0,
+  add column if not exists parser_version text not null default '',
+  add column if not exists confirmed_at timestamptz,
+  add column if not exists created_at timestamptz not null default now(),
+  add column if not exists updated_at timestamptz not null default now();
+
+alter table public.document_extractions
+  add column if not exists session_id uuid,
+  add column if not exists user_id uuid,
+  add column if not exists file_name text not null default '',
+  add column if not exists mime_type text not null default '',
+  add column if not exists file_size bigint not null default 0,
+  add column if not exists checksum text not null default '',
+  add column if not exists doc_type text not null default 'other',
+  add column if not exists engine text not null default '',
+  add column if not exists status text not null default 'processed',
+  add column if not exists extracted_text text not null default '',
+  add column if not exists extracted_data jsonb not null default '{}'::jsonb,
+  add column if not exists created_at timestamptz not null default now();
+
+-- ---------------------------------------------------------------------
 -- 4) Constraints (guarded: safe to re-run)
 -- ---------------------------------------------------------------------
 do $$
