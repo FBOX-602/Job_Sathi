@@ -117,6 +117,33 @@ mastersUniversity, mastersResult, mastersYear, mastersDuration, expDesignation, 
 (বাংলা অঙ্ক `২০১৮` → `2018`), আর টেবিল/কলাম না থাকলে সেভ ব্যর্থ না হয়ে `uploadData.reason`-এ কারণ জানায়।
 দ্বিতীয়বার সেভ করলে প্রোফাইল রো আপডেট হয় ও চাকরির তালিকা replace হয় — ডুপ্লিকেট হয় না।
 
+### স্ক্যান থেকে এখন শুধু নাম ও লিঙ্গ
+
+ইউজারের নির্দেশ অনুযায়ী স্ক্যান **শুধু দুটো তথ্য** নেয় ও ফর্মে বসায় — আবেদনকারীর নাম
+(`name` / `nameBn`) এবং লিঙ্গ (`gender`)। বাকি সব ফিল্ড (NID, জন্ম তারিখ, ঠিকানা, শিক্ষা,
+অভিজ্ঞতা, স্কিল …) পার্সার এখনও পড়ে — ভবিষ্যতে এক লাইনে চালু করার জন্য সংরক্ষিত — কিন্তু
+রিভিউ লিস্টে আসে না, ফর্মে বসে না, `confirm`-এ সেভ হয় না।
+
+কোথায় নিয়ন্ত্রিত:
+- `lib/converter.js` → `SCAN_FIELD_WHITELIST` + `filterScanDraft()` + `filterApprovedFields()`
+- `POST /api/converter/text` ও `/extract` — রেসপন্স ও সেশন ড্রাফট ফিল্টার করা, `experiences` খালি
+- `POST /api/converter/sessions/:id/confirm` — হোয়াইটলিস্টের বাইরের ফিল্ড নীরবে বাদ
+- `public/js/ocrScanner.js` — `ALLOWED_FIELDS`, বাছাই করার সময়ও একই গার্ড
+
+`PUT /api/profile` অপরিবর্তিত: ব্যবহারকারী নিজে হাতে যা লেখেন, সেটাই তার প্রোফাইলে যায়।
+
+### স্কিমা ড্রিফট নিজেই সারানো হয়
+
+Supabase পুরনো/অসম্পূর্ণ টেবিলে লেখার সময় `PGRST204` ("Could not find the 'approved'
+column …") ফেরায়। এখন স্টোর PostgREST-এর বলা কলামটাই বাদ দিয়ে আবার চেষ্টা করে — যে
+কলামগুলো ওই ডেটাবেসে সত্যিই আছে, সেগুলো দিয়েই রো সেভ হয়, আর ডায়াগনস্টিকে কোন কলাম
+বাদ পড়ল তা লগে ওঠে। ফলে পুরনো টেবিলেও স্ক্যান ডেটাবেসে জমা হয় (মেমরিতে হারায় না)।
+
+তা সত্ত্বেও মূল কারণটা একবারে ঠিক করতে `docs/sql/document_scan_setup.sql`-এ **৩b ধাপ**
+যোগ হয়েছে: `add column if not exists` দিয়ে সেশন ও এক্সট্রাকশন টেবিলের **সব** কলাম
+পূরণ করা হয় (পুরনো টেবিলে কোনো কলাম বাদ থাকলে এতে যোগ হয়ে যাবে, আবার চালালেও ক্ষতি নেই)।
+`tests/sqlScanSetup.test.js` কোড যে কলাম লেখে আর SQL-এ যা আছে — দুটো মিলিয়ে দেখে।
+
 ### ডেটাবেসে সেভ না হলেও স্ক্যান থামে না
 
 `POST /api/converter/text` এখন সেশন/এক্সট্রাকশন লেখা ব্যর্থ হলে (কলাম মিসিং, কনস্ট্রেইন্ট, পারমিশন —
@@ -131,7 +158,7 @@ mastersUniversity, mastersResult, mastersYear, mastersDuration, expDesignation, 
 ## ৬. যাচাই
 
 ```bash
-npm test                 # ৩৬৬ টেস্ট
+npm test                 # ৩৬৯ টেস্ট
 npm run lint
 curl -s /api/ocr/status   # {"ok":true,"ready":true,"missing":[]}
 ```

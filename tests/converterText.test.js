@@ -127,6 +127,7 @@ async function boot({ tables = baseTables(), wrapClient } = {}) {
 }
 
 const CATALOGUE = new Set(FIELD_GROUPS.flatMap((group) => group.fields));
+const WHITELIST = ['name', 'nameBn', 'gender'];
 
 // -------------------------------------------------------------------- guards
 test('text mode requires a signed-in customer', async () => {
@@ -178,18 +179,17 @@ test('an NID photo becomes a review draft with normalised fields', async () => {
     assert.match(body.sessionId, /^[0-9a-f-]{36}$/);
     assert.equal(body.status, 'review_required');
 
-    // Bengali digits and dates are normalised for the form inputs.
-    assert.equal(body.draft.fields.nid.value, '1998234567');
-    assert.equal(body.draft.fields.dob.value, '2002-08-15');
+    // Only the applicant's name (and gender when printed) may be taken.
     assert.equal(body.draft.fields.nameBn.value, 'মোঃ রহিম উদ্দিন');
-    assert.equal(body.draft.fields.fatherNameBn.value, 'মোঃ করিম উদ্দিন');
+    assert.ok(Object.keys(body.draft.fields).every((key) => ['name', 'nameBn', 'gender'].includes(key)));
 
-    // Review view is grouped and labelled in Bangla for the UI.
+    // Everything else stays in the document — not in the draft, not in review.
+    assert.equal(body.draft.fields.nid, undefined);
+    assert.equal(body.draft.fields.dob, undefined);
+    assert.equal(body.draft.fields.fatherNameBn, undefined);
     const personal = body.review.find((group) => group.id === 'personal');
-    const nidRow = personal.fields.find((field) => field.key === 'nid');
-    assert.equal(nidRow.status, 'found');
-    assert.equal(nidRow.labelBn, 'জাতীয় পরিচয়পত্র নম্বর');
-    assert.equal(nidRow.suggested, '1998234567');
+    const offered = personal.fields.filter((field) => field.status !== 'missing').map((field) => field.key);
+    assert.deepEqual(offered, ['nameBn']);
 
     assert.equal(body.files.length, 1);
     assert.equal(body.files[0].engine, 'browser-ocr');
@@ -203,13 +203,15 @@ test('a certificate fills examination fields and drops unknown keys', async () =
   const app = await boot();
   try {
     const { body } = await app.scan('user-token', [{ filename: 'ssc.jpg', text: SSC_TEXT }]);
-    assert.equal(body.draft.fields.sscBoard.value, 'Dhaka');
-    assert.equal(body.draft.fields.sscYear.value, '2018');
-    assert.equal(body.draft.fields.sscResultOnly.value, '4.83');
+    // The name is the one thing a certificate may contribute.
     assert.equal(body.draft.fields.name.value, 'MD RAHIM UDDIN');
+    assert.equal(body.draft.fields.sscBoard, undefined);
+    assert.equal(body.draft.fields.sscYear, undefined);
+    assert.equal(body.draft.fields.sscResultOnly, undefined);
 
     for (const key of Object.keys(body.draft.fields)) {
       assert.ok(CATALOGUE.has(key), `${key} must be a real profile field`);
+      assert.ok(WHITELIST.includes(key), `${key} must be allowed after a scan`);
     }
   } finally {
     await app.close();
@@ -293,14 +295,15 @@ test('confirming a scan stamps which fields were applied', async () => {
     const scan = await app.scan('user-token', [{ filename: 'nid.jpg', text: NID_TEXT }]);
     const confirm = await app.call(`/api/converter/sessions/${scan.body.sessionId}/confirm`, {
       token: 'user-token',
+      // `nid` is not allowed after a scan, so it must be dropped, not saved.
       body: { approved: { nid: '1998234567', nameBn: 'মোঃ রহিম উদ্দিন' } }
     });
     assert.equal(confirm.status, 200);
-    assert.deepEqual(confirm.body.applied.sort(), ['nameBn', 'nid']);
+    assert.deepEqual(confirm.body.applied, ['nameBn']);
 
     const session = app.client.__store.tables.document_import_sessions[0];
     assert.equal(session.status, 'confirmed');
-    assert.deepEqual([...session.applied_keys].sort(), ['nameBn', 'nid']);
+    assert.deepEqual([...session.applied_keys], ['nameBn']);
   } finally {
     await app.close();
   }
@@ -428,73 +431,73 @@ test('a broken parser cannot hide behind a generic 500', async () => {
   await app.close();
 });
 
-// ------------------------------------------------- career-profile columns
-test('scan output carries the new career fields and the job list', async () => {
+// ------------------------------------------------- what a scan may take
+test('a scan offers only the applicant name and gender', async () => {
   const app = await boot();
   try {
     const cv = [
       'CURRICULUM VITAE',
       'Name: MD RAHIM UDDIN',
+      'Gender: Male',
       'Blood Group: B+',
       'Marital Status: Married',
       'Nationality: Bangladeshi',
       'Organization: ABC Ltd',
       'Designation: Officer',
       'From: 01/02/2019',
-      'To: 31/12/2021',
-      'Organization: XYZ Bank',
-      'Designation: Assistant Manager',
-      'From: 05 January 2022',
-      'To: present'
+      'To: 31/12/2021'
     ].join('\n');
 
     const { status, body } = await app.scan('user-token', [{ filename: 'cv.jpg', text: cv }]);
     assert.equal(status, 201);
 
-    assert.equal(body.draft.fields.bloodGroup.value, 'B+');
-    assert.equal(body.draft.fields.maritalStatus.value, 'Married');
-    assert.equal(body.draft.fields.nationality.value, 'Bangladeshi');
+    assert.deepEqual(Object.keys(body.draft.fields).sort(), ['gender', 'name']);
+    assert.equal(body.draft.fields.name.value, 'MD RAHIM UDDIN');
+    assert.equal(body.draft.fields.gender.value, 'Male');
 
-    assert.equal(body.draft.experiences.length, 2);
-    assert.deepEqual(
-      body.draft.experiences.map((entry) => entry.organization),
-      ['ABC Ltd', 'XYZ Bank']
+    // Blood group, marital status, nationality and the job list are not taken.
+    assert.equal(body.draft.fields.bloodGroup, undefined);
+    assert.equal(body.draft.fields.maritalStatus, undefined);
+    assert.equal(body.draft.fields.nationality, undefined);
+    assert.deepEqual(body.draft.experiences, []);
+
+    // No other group has anything to offer.
+    const offered = body.review.flatMap((group) =>
+      group.fields.filter((field) => field.status !== 'missing').map((field) => field.key)
     );
-
-    // The review lists the new groups so the customer can pick the fields.
-    const groups = body.review.map((group) => group.id);
-    assert.ok(groups.includes('address'), 'address group is offered');
-    assert.ok(groups.includes('skills'), 'skills group is offered');
-    const work = body.review.find((group) => group.id === 'work');
-    assert.ok(work.fields.some((field) => field.key === 'expFrom' && field.suggested === '2019-02-01'));
+    assert.deepEqual(offered.sort(), ['gender', 'name']);
   } finally {
     await app.close();
   }
 });
 
-test('confirming a scan also fills the career-profile tables', async () => {
+test('the parser still reads everything for later use', () => {
+  const { parseDocument } = require('../lib/textParser');
+  const parsed = parseDocument(
+    ['Name: MD RAHIM', 'Blood Group: B+', 'Organization: ABC Ltd', 'Designation: Officer'].join('\n'),
+    'cv.jpg'
+  );
+  assert.equal(parsed.fields.bloodGroup.value, 'B+');
+  assert.equal(parsed.experiences.length, 1);
+});
+
+test('confirming a scan saves only the name and gender it was allowed to take', async () => {
   const tables = baseTables();
   tables.profile_upload_data = [];
   tables.profile_work_experiences = [];
   const app = await boot({ tables });
   try {
     const scan = await app.scan('user-token', [
-      {
-        filename: 'nid.jpg',
-        text: [
-          'NATIONAL ID',
-          'Name: MD RAHIM UDDIN',
-          'Blood Group: B+',
-          'NID: 1998234567'
-        ].join('\n')
-      }
+      { filename: 'nid.jpg', text: ['NATIONAL ID', 'Name: MD RAHIM UDDIN', 'Gender: Male', 'Blood Group: B+'].join('\n') }
     ]);
     assert.equal(scan.status, 201);
 
     const approved = {
       name: scan.body.draft.fields.name.value,
-      bloodGroup: scan.body.draft.fields.bloodGroup.value,
-      nid: scan.body.draft.fields.nid.value
+      gender: scan.body.draft.fields.gender.value,
+      // Sent by an old client / a custom form: must be refused.
+      bloodGroup: 'B+',
+      nid: '1998234567'
     };
     const confirm = await app.call(`/api/converter/sessions/${scan.body.sessionId}/confirm`, {
       token: 'user-token',
@@ -502,14 +505,17 @@ test('confirming a scan also fills the career-profile tables', async () => {
     });
 
     assert.equal(confirm.status, 200);
-    assert.ok(confirm.body.uploadData, 'the response says what went into the new tables');
+    assert.deepEqual(confirm.body.applied.sort(), ['gender', 'name']);
+    assert.ok(confirm.body.uploadData);
     assert.equal(confirm.body.uploadData.saved, true);
 
     const row = app.client.__store.tables.profile_upload_data[0];
     assert.equal(row.full_name, 'MD RAHIM UDDIN');
-    assert.equal(row.blood_group, 'B+');
-    assert.equal(row.nid_number, '1998234567');
+    assert.equal(row.gender, 'Male');
+    assert.ok(!('blood_group' in row), 'a non-whitelisted field never reaches the table');
+    assert.ok(!('nid_number' in row));
   } finally {
     await app.close();
   }
 });
+
